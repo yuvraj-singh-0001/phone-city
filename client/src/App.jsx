@@ -12,6 +12,7 @@ import {
   WhatsAppIcon,
 } from './components/Icons'
 import { CashDealsRibbon, TopValueBadge } from './components/PromoGraphics'
+import { ViewAllView } from './components/ViewAllView'
 
 const QUICK_ACTION_STYLES = [
   {
@@ -112,7 +113,7 @@ function App() {
     brand.name.toLowerCase().includes(search.trim().toLowerCase()),
   )
 
-  const visibleBrands = viewAllOpen ? filteredBrands : filteredBrands.slice(0, 10)
+  const visibleBrands = filteredBrands.slice(0, 10)
 
   const triggerToast = (msg) => setToast(msg)
 
@@ -461,10 +462,10 @@ function App() {
             </h2>
             <button
               type="button"
-              onClick={() => setViewAllOpen((prev) => !prev)}
+              onClick={() => setViewAllOpen(true)}
               className="cursor-pointer text-[12px] font-semibold text-[#6D28D9] transition hover:text-[#5B21B6] sm:text-sm"
             >
-              {viewAllOpen ? t.showLess : t.viewAll} <span className="text-sm">›</span>
+              {t.viewAll} <span className="text-sm">›</span>
             </button>
           </div>
 
@@ -684,7 +685,16 @@ function App() {
         </div>
       )}
 
-      {/* Brand Quote Modal / Mobile Bottom Sheet */}
+      {/* Full View All Brands & Devices Screen */}
+      {viewAllOpen && (
+        <ViewAllView
+          lang={lang}
+          onClose={() => setViewAllOpen(false)}
+          onSelectItem={(item) => setSelectedBrand(item)}
+        />
+      )}
+
+      {/* Brand / Device Quote Modal / Mobile Bottom Sheet */}
       {selectedBrand && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[1px] md:items-center md:p-4"
@@ -696,11 +706,23 @@ function App() {
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 md:hidden" />
             <div className="flex items-center gap-4">
-              <img
-                src={selectedBrand.image}
-                alt={selectedBrand.name}
-                className="h-20 w-20 object-contain mix-blend-multiply"
-              />
+              {selectedBrand.image ? (
+                <img
+                  src={selectedBrand.image}
+                  alt={selectedBrand.name}
+                  className="h-20 w-20 object-contain mix-blend-multiply"
+                />
+              ) : (
+                <div
+                  className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-sm ${selectedBrand.color || 'from-purple-500 to-indigo-600'}`}
+                >
+                  {selectedBrand.badge ? (
+                    <span className="text-2xl font-extrabold">{selectedBrand.badge}</span>
+                  ) : (
+                    <span className="text-3xl">{selectedBrand.icon}</span>
+                  )}
+                </div>
+              )}
               <div>
                 <h3 className="text-lg font-extrabold text-slate-900">{selectedBrand.name}</h3>
                 <p className="text-xs text-slate-500">
