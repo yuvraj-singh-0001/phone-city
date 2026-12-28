@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ALL_CATALOG_ITEMS,
   BUY_CATALOG_ITEMS,
+  BUY_CONDITION_FILTERS,
   REPAIR_CATEGORIES,
   REPAIR_SERVICES,
+  formatINR,
 } from '../../data/catalogData'
 import { PHONE_BRAND_META, PHONE_MODELS } from '../../data/phoneModels'
 import brandApple from '../../assets/brand-apple.jpg'
@@ -99,10 +101,36 @@ const MODE_CONFIG = {
   },
 }
 
+// Deterministic hash so every condition pill creates a unique shuffled order
+// and smoothly FLIP-glides cards to fresh slots every time!
+function stableShuffleScore(seedStr, idStr) {
+  const s = `${seedStr}:${idStr}`
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return (h >>> 0) % 10000
+}
+
+const BADGE_STYLE_MAP = {
+  new: { en: 'New', hi: 'नया', cls: 'bg-emerald-500 text-white' },
+  '3m': { en: '3m Old', hi: '3म.', cls: 'bg-teal-500 text-white' },
+  '6m': { en: '6m Old', hi: '6म.', cls: 'bg-sky-500 text-white' },
+  '8m': { en: '8m Old', hi: '8म.', cls: 'bg-indigo-500 text-white' },
+  '10m': { en: '10m Old', hi: '10म.', cls: 'bg-violet-500 text-white' },
+  '1y': { en: '1y Old', hi: '1सा.', cls: 'bg-amber-500 text-slate-950' },
+  '18m': { en: '18m Old', hi: '1.5सा.', cls: 'bg-orange-500 text-white' },
+  '2y': { en: '2y Old', hi: '2सा.', cls: 'bg-slate-600 text-white' },
+  superb: { en: 'Superb', hi: 'सुपर्ब', cls: 'bg-[#BE185D] text-white' },
+}
+
 export function CategoriesPage({
   lang,
   activeService = 'sell',
   initialSection = 'for-you',
+  buyCondition = 'all',
+  onChangeBuyCondition,
   onSelectService,
   onSelectItem,
   onOpenCart,
@@ -117,6 +145,7 @@ export function CategoriesPage({
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [paneReady, setPaneReady] = useState(true)
+  const [revealTick, setRevealTick] = useState(0)
 
   const cardRefs = useRef({})
   const prevRectsRef = useRef({})
@@ -130,12 +159,17 @@ export function CategoriesPage({
     prevRectsRef.current = rects
   }
 
-  const triggerPaneTransition = () => {
-    snapshotCards()
+  const triggerReveal = () => {
     setPaneReady(false)
+    setRevealTick((prev) => prev + 1)
     requestAnimationFrame(() => {
       requestAnimationFrame(() => setPaneReady(true))
     })
+  }
+
+  const triggerPaneTransition = () => {
+    snapshotCards()
+    triggerReveal()
   }
 
   useEffect(() => {
@@ -146,6 +180,7 @@ export function CategoriesPage({
       rightScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' })
     }
     setPaneReady(false)
+    setRevealTick((prev) => prev + 1)
     const id = requestAnimationFrame(() => {
       requestAnimationFrame(() => setPaneReady(true))
     })
@@ -171,7 +206,18 @@ export function CategoriesPage({
       !q ||
       item.name.toLowerCase().includes(q) ||
       item.popular.toLowerCase().includes(q) ||
-      (item.brandName || '').toLowerCase().includes(q)
+      (item.brandName || '').toLowerCase().includes(q) ||
+      (item.conditionBadgeEn || '').toLowerCase().includes(q)
+
+    const sortByQueryRelevance = (list) => {
+      if (!q) return list
+      return [...list].sort((a, b) => {
+        const aStarts = a.name.toLowerCase().startsWith(q) ? 0 : 1
+        const bStarts = b.name.toLowerCase().startsWith(q) ? 0 : 1
+        if (aStarts !== bStarts) return aStarts - bStarts
+        return (b.priceValue || 0) - (a.priceValue || 0)
+      })
+    }
 
     // REPAIR MODE
     if (mode === 'repair') {
@@ -184,18 +230,20 @@ export function CategoriesPage({
       }))
 
       if (q) {
+        const sortedServices = sortByQueryRelevance(matchedServices)
+        const sortedModels = sortByQueryRelevance(matchedModels)
         return [
           {
             id: 'repair-svc-search',
-            titleEn: `Repair Services (${matchedServices.length})`,
-            titleHi: `रिपेयर सर्विस (${matchedServices.length})`,
-            items: matchedServices,
+            titleEn: `Repair Services (${sortedServices.length})`,
+            titleHi: `रिपेयर सर्विस (${sortedServices.length})`,
+            items: sortedServices,
           },
           {
             id: 'repair-model-search',
-            titleEn: `Phone Model Repairs (${matchedModels.length})`,
-            titleHi: `फ़ोन मॉडल रिपेयर (${matchedModels.length})`,
-            items: matchedModels,
+            titleEn: `Phone Model Repairs (${sortedModels.length})`,
+            titleHi: `फ़ोन मॉडल रिपेयर (${sortedModels.length})`,
+            items: sortedModels,
           },
         ].filter((s) => s.items.length > 0)
       }
@@ -246,16 +294,50 @@ export function CategoriesPage({
     }
 
     // SELL OR BUY MODE
-    const dataset = mode === 'buy' ? BUY_CATALOG_ITEMS : ALL_CATALOG_ITEMS
+    const transformAndSortBuy = (list) => {
+      if (mode !== 'buy' || buyCondition === 'all') return list
+
+      const activeFilter =
+        BUY_CONDITION_FILTERS.find((f) => f.id === buyCondition) || BUY_CONDITION_FILTERS[0]
+      const mult = activeFilter.multiplier || 1
+
+      const mapped = list.map((item) => {
+        const score = stableShuffleScore(buyCondition, item.id)
+        // New Phone = 100% marked "New"; other month filters = ~80% matching selected badge
+        const useSelected = buyCondition === 'new' ? true : score % 10 < 8
+        const appliedTag = useSelected ? buyCondition : item.conditionTag
+        const badgeMeta = BADGE_STYLE_MAP[appliedTag] || BADGE_STYLE_MAP.superb
+        const newBuyVal = Math.round(((item.buyPriceValue || 0) * mult) / 100) * 100
+        return {
+          ...item,
+          _shuffleScore: score,
+          _isPrimaryMatch: useSelected,
+          conditionTag: appliedTag,
+          conditionBadgeEn: badgeMeta.en,
+          conditionBadgeHi: badgeMeta.hi,
+          conditionBadgeClass: badgeMeta.cls,
+          buyPriceValue: newBuyVal,
+          buyPrice: formatINR(newBuyVal),
+        }
+      })
+
+      // Sort uniquely per condition so every card smoothly glides to a fresh slot
+      return mapped.sort((a, b) => {
+        if (a._isPrimaryMatch !== b._isPrimaryMatch) return a._isPrimaryMatch ? -1 : 1
+        return a._shuffleScore - b._shuffleScore
+      })
+    }
+
+    const dataset = mode === 'buy' ? transformAndSortBuy(BUY_CATALOG_ITEMS) : ALL_CATALOG_ITEMS
     const priceKey = mode === 'buy' ? 'buyPriceValue' : 'priceValue'
 
     if (q) {
-      const matched = dataset.filter(matchQuery)
+      const matched = sortByQueryRelevance(dataset.filter(matchQuery))
       return [
         {
           id: 'search-results',
-          titleEn: `Search Results (${matched.length})`,
-          titleHi: `खोज परिणाम (${matched.length})`,
+          titleEn: `Matches for "${query.trim()}" (${matched.length})`,
+          titleHi: `"${query.trim()}" के परिणाम (${matched.length})`,
           items: matched,
         },
       ].filter((s) => s.items.length > 0)
@@ -332,12 +414,19 @@ export function CategoriesPage({
     }
 
     // Default "For You" view:
-    // 1) Top flagship showcase (1 model from every brand)
+    // 1) Top flagship showcase (1 model from every brand — shuffles smoothly on Buy filter!)
     // 2) Full remaining lineup grouped by company name
     // 3) Laptops & Earbuds
     const topFromEachBrand = PHONE_BRAND_META.map((b) =>
       dataset.find((i) => i.category === 'phones' && i.brandId === b.id),
     ).filter(Boolean)
+
+    const orderedTopShowcase =
+      mode === 'buy' && buyCondition !== 'all'
+        ? [...topFromEachBrand].sort(
+            (a, b) => (a._shuffleScore ?? 0) - (b._shuffleScore ?? 0),
+          )
+        : topFromEachBrand
 
     const brandSections = PHONE_BRAND_META.map((b) => ({
       id: `fy-brand-${b.id}`,
@@ -351,7 +440,7 @@ export function CategoriesPage({
         id: 'fy-top-models',
         titleEn: mode === 'buy' ? 'Top Flagships to Buy' : 'Top Models From Every Brand',
         titleHi: mode === 'buy' ? 'टॉप फ्लैगशिप डील्स' : 'हर ब्रांड के टॉप मॉडल',
-        items: topFromEachBrand,
+        items: orderedTopShowcase,
       },
       ...brandSections,
       {
@@ -367,9 +456,9 @@ export function CategoriesPage({
         items: dataset.filter((i) => i.category === 'audio'),
       },
     ]
-  }, [mode, query, selectedRail])
+  }, [mode, query, selectedRail, buyCondition])
 
-  // Run silky-smooth FLIP glide animation whenever cards move across Sell / Buy / Repair or rail changes
+  // Pure silky-slow FLIP glide animation (identical feel to Buy Phone home!)
   useLayoutEffect(() => {
     const prevRects = prevRectsRef.current
     if (!prevRects || Object.keys(prevRects).length === 0) return
@@ -388,7 +477,7 @@ export function CategoriesPage({
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          el.style.transition = 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)'
+          el.style.transition = 'transform 720ms cubic-bezier(0.22, 1, 0.36, 1)'
           el.style.transform = 'translate3d(0, 0, 0) scale(1)'
         })
       })
@@ -399,11 +488,11 @@ export function CategoriesPage({
         el.style.zIndex = ''
       }
       el.addEventListener('transitionend', cleanup, { once: true })
-      setTimeout(cleanup, 600)
+      setTimeout(cleanup, 800)
     })
 
     prevRectsRef.current = {}
-  }, [mode, selectedRail])
+  }, [mode, selectedRail, buyCondition, query])
 
   const modeIndex = mode === 'sell' ? 0 : mode === 'buy' ? 1 : 2
 
@@ -502,7 +591,39 @@ export function CategoriesPage({
             ))}
           </div>
 
-          {/* Expandable Inline Search */}
+          {/* Buy Condition Filter Pills (synced directly with Buy Phone home!) */}
+          {mode === 'buy' && (
+            <div
+              className={`mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 transition-all duration-300 ease-out [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+                paneReady ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-1 scale-95 opacity-0'
+              }`}
+            >
+              {BUY_CONDITION_FILTERS.map((f) => {
+                const isActive = buyCondition === f.id
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      if (buyCondition !== f.id) {
+                        snapshotCards()
+                        onChangeBuyCondition?.(f.id)
+                      }
+                    }}
+                    className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-bold transition active:scale-95 ${
+                      isActive
+                        ? 'border-[#BE185D] bg-gradient-to-r from-[#9D174D] to-[#DB2777] text-white shadow-[0_2px_8px_rgba(190,24,93,0.28)]'
+                        : 'border-pink-200 bg-pink-50/50 text-[#701A43] hover:border-pink-300 hover:bg-pink-50'
+                    }`}
+                  >
+                    {lang === 'en' ? f.labelEn : f.labelHi}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Expandable Inline Search with Smooth Keystroke FLIP Sorting */}
           {searchOpen && (
             <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
               <svg
@@ -519,14 +640,20 @@ export function CategoriesPage({
                 type="text"
                 autoFocus
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  snapshotCards()
+                  setQuery(e.target.value)
+                }}
                 placeholder={lang === 'en' ? cfg.searchEn : cfg.searchHi}
                 className="w-full bg-transparent text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
               />
               {query && (
                 <button
                   type="button"
-                  onClick={() => setQuery('')}
+                  onClick={() => {
+                    snapshotCards()
+                    setQuery('')
+                  }}
                   className="cursor-pointer text-xs font-bold text-slate-400 hover:text-slate-600"
                 >
                   ✕
@@ -611,18 +738,26 @@ export function CategoriesPage({
             </div>
           ) : (
             <div
-              className={`space-y-6 transition-all duration-300 ease-out ${
-                paneReady ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-60'
-              }`}
+              key={`${mode}-${selectedRail}-${revealTick}`}
+              className="space-y-6"
             >
-              {sections.map((section) => (
+              {sections.map((section, sectionIdx) => (
                 <section key={section.id}>
-                  <h3 className="mb-3 text-[14.5px] font-extrabold tracking-tight text-slate-900 sm:text-base md:text-lg">
+                  <h3
+                    style={{
+                      transitionDelay: `${Math.min(sectionIdx * 40, 120)}ms`,
+                    }}
+                    className={`mb-3 text-[14.5px] font-extrabold tracking-tight text-slate-900 transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-base md:text-lg ${
+                      paneReady
+                        ? 'translate-x-0 scale-100 opacity-100'
+                        : '-translate-x-2 scale-95 opacity-0'
+                    }`}
+                  >
                     {lang === 'en' ? section.titleEn : section.titleHi}
                   </h3>
 
                   <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5">
-                    {section.items.map((item) => {
+                    {section.items.map((item, itemIdx) => {
                       const priceLabel =
                         mode === 'buy'
                           ? lang === 'en'
@@ -637,19 +772,41 @@ export function CategoriesPage({
                               : `${item.topPrice}${cfg.priceSuffixHi}`
 
                       const cardKey = `${section.id}-${item.id}`
+                      const staggerMs = query ? 0 : Math.min((sectionIdx * 4 + itemIdx) * 18, 220)
                       return (
                         <button
                           key={cardKey}
                           ref={(el) => {
-                            if (el) cardRefs.current[item.id] = el
+                            if (el) cardRefs.current[cardKey] = el
+                            else delete cardRefs.current[cardKey]
                           }}
                           type="button"
                           onClick={() => onSelectItem({ ...item, mode })}
-                          className="group relative flex cursor-pointer flex-col items-center text-center will-change-transform active:scale-95"
+                          style={{
+                            transitionDelay: query ? '0ms' : `${staggerMs}ms`,
+                          }}
+                          className={`group relative flex cursor-pointer flex-col items-center text-center will-change-transform active:scale-95 ${
+                            paneReady
+                              ? 'translate-y-0 scale-100 opacity-100 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                              : 'translate-y-4 scale-[0.82] opacity-0'
+                          }`}
                         >
-                          <div className="relative w-full overflow-hidden rounded-2xl border border-slate-100 bg-[#F7F6FB] pt-2 pb-6 shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition group-hover:border-slate-300 group-hover:shadow-md">
+                          <div
+                            className={`relative w-full overflow-hidden rounded-2xl border bg-[#F7F6FB] pt-2 pb-6 shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition group-hover:shadow-md ${
+                              mode === 'buy' && buyCondition !== 'all' && item.conditionTag === buyCondition
+                                ? 'border-pink-400 ring-2 ring-pink-200'
+                                : 'border-slate-100 group-hover:border-slate-300'
+                            }`}
+                          >
+                            {mode === 'buy' && item.conditionBadgeEn && (
+                              <span
+                                className={`absolute top-1.5 left-1.5 z-10 rounded-full px-1.5 py-0.5 text-[8px] leading-none font-extrabold shadow-xs ${item.conditionBadgeClass}`}
+                              >
+                                {lang === 'en' ? item.conditionBadgeEn : item.conditionBadgeHi}
+                              </span>
+                            )}
                             {item.time && mode === 'repair' && (
-                              <span className="absolute top-1.5 right-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[8.5px] font-bold text-cyan-800 shadow-xs">
+                              <span className="absolute top-1.5 right-1.5 z-10 rounded-full bg-white/90 px-1.5 py-0.5 text-[8.5px] font-bold text-cyan-800 shadow-xs">
                                 {item.time}
                               </span>
                             )}

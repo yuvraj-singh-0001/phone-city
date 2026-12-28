@@ -22,12 +22,22 @@ function App() {
   const [activeTab, setActiveTab] = useState('home')
   const [activeService, setActiveService] = useState('sell')
   const [categorySection, setCategorySection] = useState('for-you')
+  const [buyCondition, setBuyCondition] = useState('all')
   const [selectedBrand, setSelectedBrand] = useState(null)
   const [showLocationSheet, setShowLocationSheet] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const [toast, setToast] = useState('')
+  const [viewEntered, setViewEntered] = useState(true)
 
   const t = UI_TEXT[lang]
+
+  useEffect(() => {
+    setViewEntered(false)
+    const id = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setViewEntered(true))
+    })
+    return () => cancelAnimationFrame(id)
+  }, [activeTab, activeService])
 
   const triggerToast = (msg) => setToast(msg)
 
@@ -219,11 +229,18 @@ function App() {
         navItems={navItems}
       />
 
+      <div
+        className={`flex flex-1 flex-col transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          viewEntered ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-3 scale-[0.98] opacity-0'
+        }`}
+      >
       {activeTab === 'categories' ? (
         <CategoriesPage
           lang={lang}
           activeService={activeService}
           initialSection={categorySection}
+          buyCondition={buyCondition}
+          onChangeBuyCondition={setBuyCondition}
           onSelectService={(svc) => handleSelectService(svc, false)}
           onSelectItem={openQuote}
           onOpenCart={() => {
@@ -237,6 +254,8 @@ function App() {
             lang={lang}
             search={search}
             onSearchChange={setSearch}
+            condition={buyCondition}
+            onChangeCondition={setBuyCondition}
             onSelectBrand={openBrandCatalog}
             onSlideAction={handleBuySlideAction}
             onViewAllCategories={() => {
@@ -265,6 +284,7 @@ function App() {
           <Footer t={t} location={location} />
         </>
       )}
+      </div>
 
       <BottomNav
         activeTab={activeTab}

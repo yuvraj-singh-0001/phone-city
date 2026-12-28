@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BRANDS } from '../../data/homeData'
+import { BUY_CONDITION_FILTERS } from '../../data/catalogData'
 import { CashDealsRibbon, TopValueBadge } from '../../components/common/PromoGraphics'
 import heroApple from '../../assets/hero-apple.png'
 import heroSamsung from '../../assets/hero-samsung.png'
@@ -9,20 +10,17 @@ import laptopMacbook from '../../assets/laptop-macbook.webp'
 import brandVivo from '../../assets/brand-vivo.jpg'
 import brandGoogle from '../../assets/brand-google.jpg'
 
-const CONDITION_FILTERS = [
-  { id: 'all', labelEn: 'All Phones', labelHi: 'सभी फ़ोन', discount: 1 },
-  { id: 'new', labelEn: 'New Phone', labelHi: 'नया फ़ोन', discount: 1.08 },
-  { id: '6m', labelEn: '6 Months Old', labelHi: '6 महीने पुराना', discount: 0.96 },
-  { id: '1y', labelEn: '1 Year Old', labelHi: '1 साल पुराना', discount: 0.9 },
-  { id: 'superb', labelEn: 'Superb', labelHi: 'सुपर्ब', discount: 0.94 },
-]
-
-// Each filter pill dynamically reorders the brand grid with smooth FLIP motion
+// Each filter pill dynamically reorders the brand grid with smooth slow FLIP motion
 const BRAND_ORDERS_BY_CONDITION = {
   all: ['apple', 'samsung', 'oneplus', 'vivo', 'oppo', 'poco', 'motorola', 'realme', 'nothing', 'xiaomi'],
   new: ['samsung', 'vivo', 'apple', 'oneplus', 'xiaomi', 'oppo', 'realme', 'motorola', 'nothing', 'poco'],
+  '3m': ['apple', 'oneplus', 'vivo', 'samsung', 'nothing', 'oppo', 'xiaomi', 'realme', 'motorola', 'poco'],
   '6m': ['oneplus', 'apple', 'samsung', 'nothing', 'realme', 'vivo', 'poco', 'oppo', 'xiaomi', 'motorola'],
+  '8m': ['vivo', 'oppo', 'samsung', 'apple', 'xiaomi', 'oneplus', 'motorola', 'realme', 'poco', 'nothing'],
+  '10m': ['oppo', 'realme', 'motorola', 'vivo', 'xiaomi', 'poco', 'oneplus', 'samsung', 'apple', 'nothing'],
   '1y': ['xiaomi', 'poco', 'realme', 'motorola', 'oppo', 'vivo', 'samsung', 'oneplus', 'apple', 'nothing'],
+  '18m': ['poco', 'xiaomi', 'motorola', 'realme', 'oppo', 'oneplus', 'vivo', 'samsung', 'nothing', 'apple'],
+  '2y': ['motorola', 'realme', 'poco', 'xiaomi', 'oppo', 'vivo', 'nothing', 'oneplus', 'samsung', 'apple'],
   superb: ['nothing', 'apple', 'oneplus', 'vivo', 'samsung', 'motorola', 'oppo', 'xiaomi', 'realme', 'poco'],
 }
 
@@ -170,12 +168,13 @@ export function BuyPhonePage({
   lang,
   search,
   onSearchChange,
+  condition = 'all',
+  onChangeCondition,
   onSelectBrand,
   onViewAllCategories,
   onSlideAction,
   onTriggerToast,
 }) {
-  const [condition, setCondition] = useState('all')
   const [trackIndex, setTrackIndex] = useState(1)
   const [isAnimating, setIsAnimating] = useState(true)
   const touchStartX = useRef(0)
@@ -183,18 +182,18 @@ export function BuyPhonePage({
   const cardRefs = useRef({})
   const prevRectsRef = useRef({})
 
-  const activeCondition = CONDITION_FILTERS.find((c) => c.id === condition) || CONDITION_FILTERS[0]
+  const activeCondition =
+    BUY_CONDITION_FILTERS.find((c) => c.id === condition) || BUY_CONDITION_FILTERS[0]
   const activeDot = (trackIndex - 1 + BUY_SLIDE_COUNT) % BUY_SLIDE_COUNT
 
   const handleSelectCondition = (nextId) => {
     if (nextId === condition) return
-    // Snapshot current card positions (First step of FLIP)
     const rects = {}
     Object.entries(cardRefs.current).forEach(([id, el]) => {
       if (el) rects[id] = el.getBoundingClientRect()
     })
     prevRectsRef.current = rects
-    setCondition(nextId)
+    onChangeCondition(nextId)
   }
 
   const moveTrack = (nextIndex) => {
@@ -260,7 +259,7 @@ export function BuyPhonePage({
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          el.style.transition = 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)'
+          el.style.transition = 'transform 720ms cubic-bezier(0.22, 1, 0.36, 1)'
           el.style.transform = 'translate3d(0, 0, 0) scale(1)'
         })
       })
@@ -271,7 +270,7 @@ export function BuyPhonePage({
         el.style.zIndex = ''
       }
       el.addEventListener('transitionend', cleanup, { once: true })
-      setTimeout(cleanup, 650)
+      setTimeout(cleanup, 800)
     })
 
     prevRectsRef.current = {}
@@ -349,7 +348,7 @@ export function BuyPhonePage({
 
           {/* Condition Filter Pills */}
           <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {CONDITION_FILTERS.map((item) => {
+            {BUY_CONDITION_FILTERS.map((item) => {
               const active = condition === item.id
               return (
                 <button
@@ -438,7 +437,7 @@ export function BuyPhonePage({
 
                         <p className="mt-0.5 text-[14px] leading-tight font-extrabold text-amber-300 sm:text-xl md:mt-1.5 md:text-2xl">
                           {lang === 'en' ? 'Starting at ' : 'शुरुआती '}
-                          {formatINR(item.basePrice * activeCondition.discount)}
+                          {formatINR(item.basePrice * activeCondition.multiplier)}
                         </p>
 
                         <p className="mt-1 line-clamp-2 text-[10px] font-medium text-pink-50/90 sm:text-xs md:mt-2 md:text-sm">

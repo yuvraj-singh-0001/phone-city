@@ -76,10 +76,62 @@ export const ALL_CATALOG_ITEMS = [
   ...OTHER_DEVICES,
 ]
 
-export const BUY_CATALOG_ITEMS = ALL_CATALOG_ITEMS.map((item) => ({
-  ...item,
-  mode: 'buy',
-}))
+export const BUY_CONDITION_FILTERS = [
+  { id: 'all', labelEn: 'All Phones', labelHi: 'सभी फ़ोन', badgeEn: '', badgeHi: '', multiplier: 1 },
+  { id: 'new', labelEn: 'New Phone', labelHi: 'नया फ़ोन', badgeEn: 'New', badgeHi: 'नया', multiplier: 1.08 },
+  { id: '3m', labelEn: '3 Months Old', labelHi: '3 महीने पुराना', badgeEn: '3m Old', badgeHi: '3म.', multiplier: 1.03 },
+  { id: '6m', labelEn: '6 Months Old', labelHi: '6 महीने पुराना', badgeEn: '6m Old', badgeHi: '6म.', multiplier: 0.98 },
+  { id: '8m', labelEn: '8 Months Old', labelHi: '8 महीने पुराना', badgeEn: '8m Old', badgeHi: '8म.', multiplier: 0.95 },
+  { id: '10m', labelEn: '10 Months Old', labelHi: '10 महीने पुराना', badgeEn: '10m Old', badgeHi: '10म.', multiplier: 0.93 },
+  { id: '1y', labelEn: '1 Year Old', labelHi: '1 साल पुराना', badgeEn: '1y Old', badgeHi: '1सा.', multiplier: 0.9 },
+  { id: '18m', labelEn: '18 Months Old', labelHi: '1.5 साल पुराना', badgeEn: '18m Old', badgeHi: '1.5सा.', multiplier: 0.86 },
+  { id: '2y', labelEn: '2 Years Old', labelHi: '2 साल पुराना', badgeEn: '2y Old', badgeHi: '2सा.', multiplier: 0.82 },
+  { id: 'superb', labelEn: 'Superb', labelHi: 'सुपर्ब', badgeEn: 'Superb', badgeHi: 'सुपर्ब', multiplier: 0.96 },
+]
+
+const CONDITION_ROTATION = [
+  'new',
+  '3m',
+  'superb',
+  '6m',
+  '8m',
+  '10m',
+  '1y',
+  '18m',
+  '2y',
+  'superb',
+  '3m',
+  '6m',
+  'new',
+  '8m',
+  '10m',
+  '1y',
+]
+
+const CONDITION_BADGE_MAP = {
+  new: { labelEn: 'New', labelHi: 'नया', cls: 'bg-emerald-500 text-white' },
+  '3m': { labelEn: '3m Old', labelHi: '3म.', cls: 'bg-teal-500 text-white' },
+  '6m': { labelEn: '6m Old', labelHi: '6म.', cls: 'bg-sky-500 text-white' },
+  '8m': { labelEn: '8m Old', labelHi: '8म.', cls: 'bg-indigo-500 text-white' },
+  '10m': { labelEn: '10m Old', labelHi: '10म.', cls: 'bg-violet-500 text-white' },
+  '1y': { labelEn: '1y Old', labelHi: '1सा.', cls: 'bg-amber-500 text-slate-950' },
+  '18m': { labelEn: '18m Old', labelHi: '1.5सा.', cls: 'bg-orange-500 text-white' },
+  '2y': { labelEn: '2y Old', labelHi: '2सा.', cls: 'bg-slate-600 text-white' },
+  superb: { labelEn: 'Superb', labelHi: 'सुपर्ब', cls: 'bg-[#BE185D] text-white' },
+}
+
+export const BUY_CATALOG_ITEMS = ALL_CATALOG_ITEMS.map((item, idx) => {
+  const conditionTag = CONDITION_ROTATION[idx % CONDITION_ROTATION.length]
+  const badgeInfo = CONDITION_BADGE_MAP[conditionTag]
+  return {
+    ...item,
+    mode: 'buy',
+    conditionTag,
+    conditionBadgeEn: badgeInfo.labelEn,
+    conditionBadgeHi: badgeInfo.labelHi,
+    conditionBadgeClass: badgeInfo.cls,
+  }
+})
 
 // Dynamic Repair categories & sub-services
 export const REPAIR_CATEGORIES = [
