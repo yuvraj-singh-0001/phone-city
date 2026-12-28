@@ -298,32 +298,29 @@ export function CategoriesPage({
       ]
     }
 
-    // Default "For You" view — grouped cleanly by top brands + Laptops + Earbuds
+    // Default "For You" view:
+    // 1) Top flagship showcase (1 model from every brand)
+    // 2) Full remaining lineup grouped by company name
+    // 3) Laptops & Earbuds
+    const topFromEachBrand = PHONE_BRAND_META.map((b) =>
+      dataset.find((i) => i.category === 'phones' && i.brandId === b.id),
+    ).filter(Boolean)
+
+    const brandSections = PHONE_BRAND_META.map((b) => ({
+      id: `fy-brand-${b.id}`,
+      titleEn: b.name,
+      titleHi: b.name,
+      items: dataset.filter((i) => i.category === 'phones' && i.brandId === b.id),
+    })).filter((s) => s.items.length > 0)
+
     return [
       {
-        id: 'fy-apple',
-        titleEn: 'Apple iPhones',
-        titleHi: 'Apple iPhones',
-        items: dataset.filter((i) => i.category === 'phones' && i.brandId === 'apple'),
+        id: 'fy-top-models',
+        titleEn: mode === 'buy' ? 'Top Flagships to Buy' : 'Top Models From Every Brand',
+        titleHi: mode === 'buy' ? 'टॉप फ्लैगशिप डील्स' : 'हर ब्रांड के टॉप मॉडल',
+        items: topFromEachBrand,
       },
-      {
-        id: 'fy-samsung',
-        titleEn: 'Samsung Galaxy',
-        titleHi: 'Samsung Galaxy',
-        items: dataset.filter((i) => i.category === 'phones' && i.brandId === 'samsung'),
-      },
-      {
-        id: 'fy-oneplus',
-        titleEn: 'OnePlus',
-        titleHi: 'OnePlus',
-        items: dataset.filter((i) => i.category === 'phones' && i.brandId === 'oneplus'),
-      },
-      {
-        id: 'fy-xiaomi',
-        titleEn: 'Xiaomi / Redmi',
-        titleHi: 'Xiaomi / Redmi',
-        items: dataset.filter((i) => i.category === 'phones' && i.brandId === 'xiaomi'),
-      },
+      ...brandSections,
       {
         id: 'fy-laptops',
         titleEn: mode === 'buy' ? 'Certified Laptops' : 'Laptops to Sell',
