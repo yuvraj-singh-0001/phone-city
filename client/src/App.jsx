@@ -13,6 +13,7 @@ import {
 } from './components/Icons'
 import { CashDealsRibbon, TopValueBadge } from './components/PromoGraphics'
 import { ViewAllView } from './components/ViewAllView'
+import { ALL_CATALOG_ITEMS } from './data/catalogData'
 
 const QUICK_ACTION_STYLES = [
   {
@@ -64,6 +65,79 @@ function App() {
 
   const t = UI_TEXT[lang]
   const activeDot = (trackIndex - 1 + SLIDE_COUNT) % SLIDE_COUNT
+
+  // Keep mobile hardware/gesture Back button synced with in-app screens & modals
+  const pushNavState = (patch) => {
+    const current = window.history.state?.pc || {
+      tab: 'home',
+      viewAll: false,
+      quoteId: null,
+      location: false,
+      menu: false,
+    }
+    window.history.pushState({ pc: { ...current, ...patch } }, '')
+  }
+
+  const openViewAll = () => {
+    setViewAllOpen(true)
+    pushNavState({ viewAll: true, quoteId: null, location: false, menu: false })
+  }
+
+  const openQuote = (item) => {
+    setSelectedBrand(item)
+    pushNavState({ quoteId: item.id, location: false, menu: false })
+  }
+
+  const openLocationSheet = () => {
+    setShowLocationSheet(true)
+    pushNavState({ location: true, menu: false })
+  }
+
+  const openMenuDrawer = () => {
+    setShowMenu(true)
+    pushNavState({ menu: true, location: false })
+  }
+
+  const selectTab = (tabId) => {
+    if (tabId === activeTab) return
+    setActiveTab(tabId)
+    pushNavState({ tab: tabId, viewAll: false, quoteId: null, location: false, menu: false })
+  }
+
+  const closeTopOverlay = (fallback) => {
+    if (window.history.state?.pc) {
+      window.history.back()
+    } else {
+      fallback()
+    }
+  }
+
+  useEffect(() => {
+    const handlePopState = (e) => {
+      const s = e.state?.pc
+      if (!s) {
+        setActiveTab('home')
+        setViewAllOpen(false)
+        setSelectedBrand(null)
+        setShowLocationSheet(false)
+        setShowMenu(false)
+        return
+      }
+      setActiveTab(s.tab || 'home')
+      setViewAllOpen(Boolean(s.viewAll))
+      setShowLocationSheet(Boolean(s.location))
+      setShowMenu(Boolean(s.menu))
+      if (s.quoteId) {
+        const found = ALL_CATALOG_ITEMS.find((item) => item.id === s.quoteId) || null
+        setSelectedBrand(found)
+      } else {
+        setSelectedBrand(null)
+      }
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
 
   const moveTrack = (nextIndex) => {
     setIsAnimating(true)
@@ -138,7 +212,7 @@ function App() {
               href="#top"
               onClick={(e) => {
                 e.preventDefault()
-                setActiveTab('home')
+                selectTab('home')
               }}
               aria-label="Phone City Home"
               className="flex shrink-0 items-center gap-2 transition active:scale-95 md:gap-2.5"
@@ -165,7 +239,7 @@ function App() {
                   key={item.id}
                   type="button"
                   onClick={() => {
-                    setActiveTab(item.id)
+                    selectTab(item.id)
                     if (item.id !== 'home') triggerToast(`${item.label} selected`)
                   }}
                   className={`relative flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
@@ -215,7 +289,7 @@ function App() {
               {/* Hamburger Menu (Mobile & Tablet) */}
               <button
                 type="button"
-                onClick={() => setShowMenu(true)}
+                onClick={openMenuDrawer}
                 aria-label="Open menu"
                 className="flex h-8 w-8 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-lg transition hover:bg-white/15 active:scale-95 md:hidden"
               >
@@ -255,7 +329,7 @@ function App() {
           <div className="mt-3 flex items-center justify-between gap-2 pt-0.5 md:mt-4">
             <button
               type="button"
-              onClick={() => setShowLocationSheet(true)}
+              onClick={openLocationSheet}
               className="flex min-w-0 cursor-pointer items-center gap-1 text-left text-[11.5px] font-medium text-white/95 transition hover:text-white sm:text-xs md:text-sm"
             >
               <LocationPinIcon className="h-3.5 w-3.5 shrink-0 text-white md:h-4 md:w-4" />
@@ -462,7 +536,7 @@ function App() {
             </h2>
             <button
               type="button"
-              onClick={() => setViewAllOpen(true)}
+              onClick={openViewAll}
               className="cursor-pointer text-[12px] font-semibold text-[#6D28D9] transition hover:text-[#5B21B6] sm:text-sm"
             >
               {t.viewAll} <span className="text-sm">›</span>
@@ -479,7 +553,7 @@ function App() {
                 <button
                   key={brand.id}
                   type="button"
-                  onClick={() => setSelectedBrand(brand)}
+                  onClick={() => openQuote(brand)}
                   className="group flex cursor-pointer flex-col items-center rounded-xl py-1 transition hover:bg-purple-50/80 active:scale-95 sm:rounded-2xl sm:border sm:border-transparent sm:p-3 sm:hover:border-purple-200 sm:hover:shadow-sm"
                 >
                   <div className="flex h-[64px] w-[64px] items-center justify-center sm:h-22 sm:w-22 md:h-26 md:w-26">
@@ -526,7 +600,7 @@ function App() {
         {/* Home */}
         <button
           type="button"
-          onClick={() => setActiveTab('home')}
+          onClick={() => selectTab('home')}
           className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
         >
           {activeTab === 'home' && (
@@ -557,7 +631,7 @@ function App() {
         <button
           type="button"
           onClick={() => {
-            setActiveTab('categories')
+            selectTab('categories')
             triggerToast('Categories view')
           }}
           className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
@@ -592,7 +666,7 @@ function App() {
         <button
           type="button"
           onClick={() => {
-            setActiveTab('account')
+            selectTab('account')
             triggerToast('Account profile')
           }}
           className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
@@ -624,7 +698,7 @@ function App() {
         <button
           type="button"
           onClick={() => {
-            setActiveTab('cart')
+            selectTab('cart')
             triggerToast('2 items in your Cart')
           }}
           className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
@@ -665,7 +739,7 @@ function App() {
         <button
           type="button"
           onClick={() => {
-            setActiveTab('support')
+            selectTab('support')
             triggerToast('WhatsApp Support connecting...')
           }}
           className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
@@ -689,8 +763,8 @@ function App() {
       {viewAllOpen && (
         <ViewAllView
           lang={lang}
-          onClose={() => setViewAllOpen(false)}
-          onSelectItem={(item) => setSelectedBrand(item)}
+          onClose={() => closeTopOverlay(() => setViewAllOpen(false))}
+          onSelectItem={(item) => openQuote(item)}
         />
       )}
 
@@ -698,7 +772,7 @@ function App() {
       {selectedBrand && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[1px] md:items-center md:p-4"
-          onClick={() => setSelectedBrand(null)}
+          onClick={() => closeTopOverlay(() => setSelectedBrand(null))}
         >
           <div
             className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl md:rounded-3xl"
@@ -706,23 +780,11 @@ function App() {
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 md:hidden" />
             <div className="flex items-center gap-4">
-              {selectedBrand.image ? (
-                <img
-                  src={selectedBrand.image}
-                  alt={selectedBrand.name}
-                  className="h-20 w-20 object-contain mix-blend-multiply"
-                />
-              ) : (
-                <div
-                  className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-sm ${selectedBrand.color || 'from-purple-500 to-indigo-600'}`}
-                >
-                  {selectedBrand.badge ? (
-                    <span className="text-2xl font-extrabold">{selectedBrand.badge}</span>
-                  ) : (
-                    <span className="text-3xl">{selectedBrand.icon}</span>
-                  )}
-                </div>
-              )}
+              <img
+                src={selectedBrand.image}
+                alt={selectedBrand.name}
+                className={`h-20 w-20 object-contain mix-blend-multiply ${selectedBrand.imgClass || ''}`}
+              />
               <div>
                 <h3 className="text-lg font-extrabold text-slate-900">{selectedBrand.name}</h3>
                 <p className="text-xs text-slate-500">
@@ -732,6 +794,11 @@ function App() {
                 <p className="mt-1 text-sm font-bold text-[#6D28D9]">
                   {t.estUpto} {selectedBrand.topPrice}
                 </p>
+                <p className="mt-0.5 text-[11px] font-medium text-slate-400">
+                  {lang === 'en'
+                    ? 'Final price depends on device condition'
+                    : 'अंतिम कीमत डिवाइस की कंडीशन पर निर्भर करेगी'}
+                </p>
               </div>
             </div>
             <div className="mt-4 flex gap-2.5">
@@ -739,7 +806,7 @@ function App() {
                 type="button"
                 onClick={() => {
                   triggerToast(`Opening 60s quote for ${selectedBrand.name}`)
-                  setSelectedBrand(null)
+                  closeTopOverlay(() => setSelectedBrand(null))
                 }}
                 className="flex-1 cursor-pointer rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] py-2.5 text-sm font-bold text-white shadow-md active:scale-95"
               >
@@ -747,7 +814,7 @@ function App() {
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedBrand(null)}
+                onClick={() => closeTopOverlay(() => setSelectedBrand(null))}
                 className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600"
               >
                 Close
@@ -761,7 +828,7 @@ function App() {
       {showLocationSheet && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[1px] md:items-center md:p-4"
-          onClick={() => setShowLocationSheet(false)}
+          onClick={() => closeTopOverlay(() => setShowLocationSheet(false))}
         >
           <div
             className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl md:rounded-3xl"
@@ -776,7 +843,7 @@ function App() {
                   type="button"
                   onClick={() => {
                     setLocation(city)
-                    setShowLocationSheet(false)
+                    closeTopOverlay(() => setShowLocationSheet(false))
                     triggerToast(`Pickup city set to ${city}`)
                   }}
                   className={`cursor-pointer rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
@@ -797,7 +864,7 @@ function App() {
       {showMenu && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[1px]"
-          onClick={() => setShowMenu(false)}
+          onClick={() => closeTopOverlay(() => setShowMenu(false))}
         >
           <div
             className="flex h-full w-64 flex-col bg-white p-5 shadow-2xl"
@@ -807,7 +874,7 @@ function App() {
               <span className="text-base font-extrabold text-[#5B21B6]">{t.menuTitle}</span>
               <button
                 type="button"
-                onClick={() => setShowMenu(false)}
+                onClick={() => closeTopOverlay(() => setShowMenu(false))}
                 className="cursor-pointer rounded-lg p-1 text-slate-500 hover:bg-slate-100"
               >
                 ✕
@@ -819,7 +886,7 @@ function App() {
                   key={item}
                   type="button"
                   onClick={() => {
-                    setShowMenu(false)
+                    closeTopOverlay(() => setShowMenu(false))
                     triggerToast(item)
                   }}
                   className="cursor-pointer rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-purple-50 hover:text-[#6D28D9]"
