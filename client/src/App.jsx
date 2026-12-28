@@ -19,26 +19,30 @@ const QUICK_ACTION_STYLES = [
   {
     id: 'sell',
     icon: SellPhoneIcon,
-    card: 'border-amber-200/90 bg-gradient-to-b from-[#FFFBEA] via-[#FEF1BA] to-[#FADB73] shadow-[0_3px_10px_rgba(217,119,6,0.16)]',
-    label: 'text-amber-950',
+    accentBar: 'border-b-[#F59E0B]',
+    checkBg: 'bg-[#F59E0B]',
+    activeText: 'text-[#4C1D95]',
   },
   {
     id: 'buy',
     icon: BuyRefurbIcon,
-    card: 'border-rose-200/90 bg-gradient-to-b from-[#FFF2F6] via-[#FFD8E6] to-[#F8B4CD] shadow-[0_3px_10px_rgba(190,24,93,0.14)]',
-    label: 'text-rose-950',
+    accentBar: 'border-b-[#EC4899]',
+    checkBg: 'bg-[#EC4899]',
+    activeText: 'text-[#4C1D95]',
   },
   {
     id: 'repair',
     icon: RepairIcon,
-    card: 'border-cyan-200/90 bg-gradient-to-b from-[#EFFCFF] via-[#CEF3FA] to-[#9FE3F2] shadow-[0_3px_10px_rgba(8,145,178,0.14)]',
-    label: 'text-cyan-950',
+    accentBar: 'border-b-[#06B6D4]',
+    checkBg: 'bg-[#06B6D4]',
+    activeText: 'text-[#4C1D95]',
   },
   {
     id: 'quote',
     icon: QuoteClockIcon,
-    card: 'border-purple-200/90 bg-gradient-to-b from-white via-[#F7F4FF] to-[#EAE3FF] shadow-[0_3px_10px_rgba(109,40,217,0.13)]',
-    label: 'text-purple-950',
+    accentBar: 'border-b-[#7C3AED]',
+    checkBg: 'bg-[#7C3AED]',
+    activeText: 'text-[#4C1D95]',
   },
 ]
 
@@ -56,6 +60,7 @@ function App() {
   const [trackIndex, setTrackIndex] = useState(1)
   const [isAnimating, setIsAnimating] = useState(true)
   const [activeTab, setActiveTab] = useState('home')
+  const [activeService, setActiveService] = useState('sell')
   const [selectedBrand, setSelectedBrand] = useState(null)
   const [showLocationSheet, setShowLocationSheet] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
@@ -300,23 +305,48 @@ function App() {
             </div>
           </div>
 
-          {/* 4 Quick Action Soft Smooth Cards */}
+          {/* 4 Service Switcher Cards — Solid White Active vs Frosted Inactive */}
           <div className="mt-3 grid grid-cols-4 gap-2 sm:gap-2.5 md:mt-4 md:gap-3.5">
             {QUICK_ACTION_STYLES.map((item, idx) => {
               const Icon = item.icon
+              const isSelected = activeService === item.id
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => triggerToast(`${t.actions[idx]} selected`)}
-                  className={`group relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border px-1 py-1.5 transition hover:-translate-y-0.5 active:scale-95 sm:flex-row sm:gap-2 sm:px-3 sm:py-2 md:px-4 md:py-2.5 ${item.card}`}
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    setActiveService(item.id)
+                    if (item.id !== 'sell') {
+                      triggerToast(`${t.actions[idx]} screen coming soon`)
+                    }
+                  }}
+                  className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-xl border px-1 py-1.5 transition-all duration-200 active:scale-95 sm:flex-row sm:gap-2 sm:px-3 sm:py-2 md:px-4 md:py-2.5 ${
+                    isSelected
+                      ? `border-white border-b-[3px] bg-white shadow-[0_8px_20px_rgba(25,8,60,0.28)] -translate-y-0.5 z-10 ${item.accentBar}`
+                      : 'border-white/20 bg-white/15 backdrop-blur-sm hover:border-white/35 hover:bg-white/25'
+                  }`}
                 >
-                  <span className="pointer-events-none absolute inset-x-1 top-0.5 h-3 rounded-full bg-white/40 blur-[1px]" />
-                  <span className="relative z-10 shrink-0 transition group-hover:scale-105">
+                  {isSelected && (
+                    <span
+                      className={`absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-black text-white shadow-sm ring-2 ring-white ${item.checkBg}`}
+                      aria-hidden="true"
+                    >
+                      ✓
+                    </span>
+                  )}
+
+                  <span
+                    className={`relative z-10 shrink-0 transition duration-200 ${
+                      isSelected ? 'scale-105' : 'opacity-90 group-hover:scale-105 group-hover:opacity-100'
+                    }`}
+                  >
                     <Icon />
                   </span>
                   <span
-                    className={`relative z-10 mt-0.5 text-center text-[10px] leading-tight font-bold tracking-tight sm:mt-0 sm:text-left sm:text-xs md:text-sm ${item.label}`}
+                    className={`relative z-10 mt-0.5 text-center text-[10px] leading-tight tracking-tight sm:mt-0 sm:text-left sm:text-xs md:text-sm ${
+                      isSelected ? `font-extrabold ${item.activeText}` : 'font-semibold text-white'
+                    }`}
                   >
                     {t.actions[idx]}
                   </span>
