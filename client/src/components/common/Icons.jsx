@@ -1,6 +1,6 @@
-import sellPhoneImg from '../assets/icon-sell-phone.png'
-import buyPhoneImg from '../assets/icon-buy-phone.png'
-import repairImg from '../assets/icon-repair.png'
+import sellPhoneImg from '../../assets/icon-sell-phone.png'
+import buyPhoneImg from '../../assets/icon-buy-phone.png'
+import repairImg from '../../assets/icon-repair.png'
 
 export function SellPhoneIcon() {
   return (

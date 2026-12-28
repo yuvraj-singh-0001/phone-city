@@ -1,4 +1,14 @@
 import { BRANDS } from './homeData'
+import brandApple from '../assets/brand-apple.jpg'
+import brandSamsung from '../assets/brand-samsung.jpg'
+import brandVivo from '../assets/brand-vivo.jpg'
+import brandOppo from '../assets/brand-oppo.jpg'
+import brandPoco from '../assets/brand-poco.jpg'
+import brandMotorola from '../assets/brand-motorola.jpg'
+import brandOnePlus from '../assets/brand-oneplus.jpg'
+import brandRealme from '../assets/brand-realme.jpg'
+import brandNothing from '../assets/brand-nothing.jpg'
+import brandXiaomi from '../assets/brand-xiaomi.jpg'
 import brandGoogle from '../assets/brand-google.jpg'
 import brandIqoo from '../assets/brand-iqoo.jpg'
 import brandInfinix from '../assets/brand-infinix.jpg'
@@ -62,3 +72,66 @@ export const ALL_CATALOG_ITEMS = [
   ...EXTRA_PHONE_BRANDS,
   ...OTHER_DEVICES,
 ]
+
+// Helper to format INR cleanly
+export function formatINR(amount) {
+  return `₹${amount.toLocaleString('en-IN')}`
+}
+
+// Certified Refurbished Buy listings derived dynamically from catalog items
+// Realistic Indian refurbished buyer price (~10% above market resale, rounded to nearest ₹100)
+export const BUY_CATALOG_ITEMS = ALL_CATALOG_ITEMS.map((item) => {
+  const buyPriceValue = Math.round((item.marketPrice * 1.1) / 100) * 100
+  return {
+    ...item,
+    mode: 'buy',
+    buyPriceValue,
+    buyPrice: formatINR(buyPriceValue),
+    warranty: item.category === 'laptops' ? '12-Mo Warranty' : '6-Mo Warranty',
+  }
+})
+
+// Dynamic Repair categories & sub-services with realistic Indian starting rates
+export const REPAIR_CATEGORIES = [
+  { id: 'all-repairs', labelEn: 'All Repairs', labelHi: 'सभी रिपेयर' },
+  { id: 'screen', labelEn: 'Screen Fix', labelHi: 'स्क्रीन रिपेयर' },
+  { id: 'battery', labelEn: 'Battery', labelHi: 'बैटरी' },
+  { id: 'charging', labelEn: 'Charging', labelHi: 'चार्जिंग' },
+  { id: 'audio-mic', labelEn: 'Speaker & Mic', labelHi: 'स्पीकर/माइक' },
+  { id: 'camera', labelEn: 'Camera', labelHi: 'कैमरा' },
+  { id: 'back-glass', labelEn: 'Back Glass', labelHi: 'बैक ग्लास' },
+  { id: 'software', labelEn: 'Water & OS', labelHi: 'वाटर/सॉफ्टवेयर' },
+  { id: 'laptop-fix', labelEn: 'Laptop Fix', labelHi: 'लैपटॉप रिपेयर' },
+]
+
+export const REPAIR_SERVICES = [
+  { id: 'rep-screen-lcd', category: 'screen', name: 'Display / LCD', popular: 'Cracked or dead touch', priceValue: 1199, topPrice: '₹1,199', time: '45 mins', image: brandApple },
+  { id: 'rep-screen-oled', category: 'screen', name: 'AMOLED Screen', popular: 'Original grade display', priceValue: 2499, topPrice: '₹2,499', time: '45 mins', image: brandSamsung },
+  { id: 'rep-touch-glass', category: 'screen', name: 'Outer Glass', popular: 'Display works, glass cracked', priceValue: 799, topPrice: '₹799', time: '60 mins', image: brandOnePlus },
+
+  { id: 'rep-battery-std', category: 'battery', name: 'Phone Battery', popular: 'Fast drain or swelling', priceValue: 699, topPrice: '₹699', time: '30 mins', image: brandXiaomi },
+  { id: 'rep-battery-iphone', category: 'battery', name: 'iPhone Battery', popular: 'High-capacity cell', priceValue: 1499, topPrice: '₹1,499', time: '30 mins', image: brandApple },
+  { id: 'rep-battery-fast', category: 'battery', name: 'Fast-Charge Cell', popular: '65W–120W certified cell', priceValue: 1099, topPrice: '₹1,099', time: '40 mins', image: brandIqoo },
+
+  { id: 'rep-charge-port', category: 'charging', name: 'Charging Port', popular: 'Type-C / Lightning jack', priceValue: 599, topPrice: '₹599', time: '30 mins', image: brandOppo },
+  { id: 'rep-charge-ic', category: 'charging', name: 'Charging IC', popular: 'Not charging / slow charge', priceValue: 1299, topPrice: '₹1,299', time: '90 mins', image: brandVivo },
+  { id: 'rep-power-btn', category: 'charging', name: 'Power / Volume', popular: 'Stuck or broken buttons', priceValue: 499, topPrice: '₹499', time: '30 mins', image: brandRealme },
+
+  { id: 'rep-speaker', category: 'audio-mic', name: 'Loud Speaker', popular: 'Low or crackling sound', priceValue: 499, topPrice: '₹499', time: '30 mins', image: audioAirpods },
+  { id: 'rep-earpiece', category: 'audio-mic', name: 'Call Earpiece', popular: 'Can’t hear caller voice', priceValue: 449, topPrice: '₹449', time: '30 mins', image: brandMotorola },
+  { id: 'rep-mic', category: 'audio-mic', name: 'Mic Replacement', popular: 'Voice not clear on calls', priceValue: 499, topPrice: '₹499', time: '30 mins', image: brandNokia },
+
+  { id: 'rep-rear-cam', category: 'camera', name: 'Rear Camera', popular: 'Blurry / shaky photo fix', priceValue: 999, topPrice: '₹999', time: '45 mins', image: brandGoogle },
+  { id: 'rep-front-cam', category: 'camera', name: 'Selfie Camera', popular: 'Front lens replacement', priceValue: 799, topPrice: '₹799', time: '40 mins', image: brandNothing },
+  { id: 'rep-cam-glass', category: 'camera', name: 'Camera Glass', popular: 'Cracked lens cover fix', priceValue: 399, topPrice: '₹399', time: '20 mins', image: brandPoco },
+
+  { id: 'rep-back-glass', category: 'back-glass', name: 'Back Glass', popular: 'Laser removal & fit', priceValue: 899, topPrice: '₹899', time: '60 mins', image: brandApple },
+  { id: 'rep-body-frame', category: 'back-glass', name: 'Body Housing', popular: 'Bent frame or panel', priceValue: 1399, topPrice: '₹1,399', time: '90 mins', image: brandHonor },
+
+  { id: 'rep-water', category: 'software', name: 'Water Damage', popular: 'Deep board cleaning', priceValue: 799, topPrice: '₹799', time: '120 mins', image: brandTecno },
+  { id: 'rep-os-flash', category: 'software', name: 'Software / OS', popular: 'Bootloop, hang, update', priceValue: 499, topPrice: '₹499', time: '45 mins', image: brandInfinix },
+
+  { id: 'rep-lap-screen', category: 'laptop-fix', name: 'Laptop Screen', popular: 'LCD / IPS panel swap', priceValue: 3499, topPrice: '₹3,499', time: '60 mins', image: laptopMacbook },
+  { id: 'rep-lap-battery', category: 'laptop-fix', name: 'Laptop Battery', popular: 'OEM replacement pack', priceValue: 1999, topPrice: '₹1,999', time: '45 mins', image: laptopDell },
+  { id: 'rep-lap-keyboard', category: 'laptop-fix', name: 'Keyboard / SSD', popular: 'Sticky keys or upgrade', priceValue: 1499, topPrice: '₹1,499', time: '45 mins', image: laptopLenovo },
+].map((s) => ({ ...s, mode: 'repair' }))
