@@ -119,13 +119,8 @@ function App() {
       setShowLocationSheet(Boolean(s.location))
       setShowMenu(Boolean(s.menu))
       if (s.quoteId) {
-        const pool =
-          s.quoteMode === 'buy'
-            ? BUY_CATALOG_ITEMS
-            : s.quoteMode === 'repair'
-              ? REPAIR_SERVICES
-              : ALL_CATALOG_ITEMS
-        const found = pool.find((item) => item.id === s.quoteId) || null
+        const allItems = [...ALL_CATALOG_ITEMS, ...BUY_CATALOG_ITEMS, ...REPAIR_SERVICES]
+        const found = allItems.find((item) => item.id === s.quoteId) || null
         setSelectedBrand(found ? { ...found, mode: s.quoteMode || 'sell' } : null)
       } else {
         setSelectedBrand(null)
@@ -208,11 +203,12 @@ function App() {
         lang={lang}
         t={t}
         onClose={() => closeTopOverlay(() => setSelectedBrand(null))}
-        onGetQuote={() => {
+        onGetQuote={(chosenMode) => {
+          const modeUsed = chosenMode || selectedBrand.mode
           const actionMsg =
-            selectedBrand.mode === 'buy'
+            modeUsed === 'buy'
               ? `${selectedBrand.name} added to Cart`
-              : selectedBrand.mode === 'repair'
+              : modeUsed === 'repair'
                 ? `${selectedBrand.name} repair booking started`
                 : `Opening 60s quote for ${selectedBrand.name}`
           triggerToast(actionMsg)

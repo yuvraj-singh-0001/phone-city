@@ -1,4 +1,4 @@
-import { BRANDS } from './homeData'
+import { PHONE_MODELS } from './phoneModels'
 import brandApple from '../assets/brand-apple.jpg'
 import brandSamsung from '../assets/brand-samsung.jpg'
 import brandVivo from '../assets/brand-vivo.jpg'
@@ -31,6 +31,10 @@ import audioBeats from '../assets/audio-beats.webp'
 // Buyback offers are calculated at ~20% below typical Indian market resale value
 export const BUYBACK_DISCOUNT_PERCENT = 20
 
+export function formatINR(amount) {
+  return `₹${amount.toLocaleString('en-IN')}`
+}
+
 export const CATALOG_CATEGORIES = [
   { id: 'all', labelEn: 'All Devices', labelHi: 'सभी डिवाइस' },
   { id: 'phones', labelEn: 'Smartphones', labelHi: 'स्मार्टफ़ोन' },
@@ -38,62 +42,49 @@ export const CATALOG_CATEGORIES = [
   { id: 'audio', labelEn: 'Earbuds', labelHi: 'ईयरबड्स' },
 ]
 
-export const EXTRA_PHONE_BRANDS = [
-  { id: 'google', name: 'Google Pixel', category: 'phones', image: brandGoogle, marketPrice: 32000, priceValue: 25500, topPrice: '₹25,500', popular: 'Pixel 8 Pro' },
-  { id: 'iqoo', name: 'iQOO', category: 'phones', image: brandIqoo, marketPrice: 23000, priceValue: 18400, topPrice: '₹18,400', popular: 'iQOO Neo 9 Pro' },
-  { id: 'infinix', name: 'Infinix', category: 'phones', image: brandInfinix, marketPrice: 12000, priceValue: 9600, topPrice: '₹9,600', popular: 'Zero 30 5G' },
-  { id: 'tecno', name: 'TECNO', category: 'phones', image: brandTecno, marketPrice: 11000, priceValue: 8800, topPrice: '₹8,800', popular: 'Camon 20 Pro' },
-  { id: 'honor', name: 'HONOR', category: 'phones', image: brandHonor, marketPrice: 16000, priceValue: 12800, topPrice: '₹12,800', popular: 'HONOR 90 5G' },
-  { id: 'asus', name: 'ASUS ROG', category: 'phones', image: brandAsus, marketPrice: 36000, priceValue: 28800, topPrice: '₹28,800', popular: 'ROG Phone 7' },
-  { id: 'sony', name: 'Sony Xperia', category: 'phones', image: brandSony, marketPrice: 34000, priceValue: 27200, topPrice: '₹27,200', popular: 'Xperia 1 V' },
-  { id: 'nokia', name: 'Nokia', category: 'phones', image: brandNokia, marketPrice: 10000, priceValue: 8000, topPrice: '₹8,000', popular: 'Nokia X30 5G' },
+// Additional phone brands (1 hero model each)
+export const EXTRA_PHONE_MODELS = [
+  { id: 'infinix-zero-30', brandId: 'infinix', brandName: 'Infinix', name: 'Infinix Zero 30', popular: 'Infinix • 256GB', storage: '256GB', category: 'phones', image: brandInfinix, marketPrice: 12000, priceValue: 9600, topPrice: '₹9,600', buyPriceValue: 13200, buyPrice: '₹13,200', repairPriceValue: 1699, repairPrice: '₹1,699', warranty: '6-Mo Warranty', time: '45 mins' },
+  { id: 'tecno-camon-20', brandId: 'tecno', brandName: 'TECNO', name: 'TECNO Camon 20', popular: 'TECNO • 256GB', storage: '256GB', category: 'phones', image: brandTecno, marketPrice: 11000, priceValue: 8800, topPrice: '₹8,800', buyPriceValue: 12100, buyPrice: '₹12,100', repairPriceValue: 1599, repairPrice: '₹1,599', warranty: '6-Mo Warranty', time: '45 mins' },
+  { id: 'honor-90', brandId: 'honor', brandName: 'HONOR', name: 'HONOR 90 5G', popular: 'HONOR • 256GB', storage: '256GB', category: 'phones', image: brandHonor, marketPrice: 16000, priceValue: 12800, topPrice: '₹12,800', buyPriceValue: 17600, buyPrice: '₹17,600', repairPriceValue: 2299, repairPrice: '₹2,299', warranty: '6-Mo Warranty', time: '45 mins' },
+  { id: 'asus-rog-7', brandId: 'asus', brandName: 'ASUS ROG', name: 'ROG Phone 7', popular: 'ASUS • 256GB', storage: '256GB', category: 'phones', image: brandAsus, marketPrice: 36000, priceValue: 28800, topPrice: '₹28,800', buyPriceValue: 39600, buyPrice: '₹39,600', repairPriceValue: 4999, repairPrice: '₹4,999', warranty: '6-Mo Warranty', time: '60 mins' },
+  { id: 'sony-xperia-1v', brandId: 'sony', brandName: 'Sony Xperia', name: 'Xperia 1 V', popular: 'Sony • 256GB', storage: '256GB', category: 'phones', image: brandSony, marketPrice: 34000, priceValue: 27200, topPrice: '₹27,200', buyPriceValue: 37400, buyPrice: '₹37,400', repairPriceValue: 4799, repairPrice: '₹4,799', warranty: '6-Mo Warranty', time: '60 mins' },
+  { id: 'nokia-x30', brandId: 'nokia', brandName: 'Nokia', name: 'Nokia X30 5G', popular: 'Nokia • 256GB', storage: '256GB', category: 'phones', image: brandNokia, marketPrice: 10000, priceValue: 8000, topPrice: '₹8,000', buyPriceValue: 11000, buyPrice: '₹11,000', repairPriceValue: 1499, repairPrice: '₹1,499', warranty: '6-Mo Warranty', time: '45 mins' },
 ]
 
 export const OTHER_DEVICES = [
-  // Laptops (market × 0.80)
-  { id: 'macbook', name: 'MacBook', category: 'laptops', image: laptopMacbook, marketPrice: 60000, priceValue: 48000, topPrice: '₹48,000', popular: 'MacBook Air M2' },
-  { id: 'dell', name: 'Dell Laptop', category: 'laptops', image: laptopDell, marketPrice: 48000, priceValue: 38400, topPrice: '₹38,400', popular: 'Dell XPS 13' },
-  { id: 'hp', name: 'HP Laptop', category: 'laptops', image: laptopHp, marketPrice: 34000, priceValue: 27200, topPrice: '₹27,200', popular: 'HP Pavilion 15' },
-  { id: 'lenovo', name: 'Lenovo', category: 'laptops', image: laptopLenovo, marketPrice: 42000, priceValue: 33600, topPrice: '₹33,600', popular: 'ThinkPad X1' },
-  { id: 'asus-lap', name: 'ASUS Laptop', category: 'laptops', image: laptopAsus, marketPrice: 55000, priceValue: 44000, topPrice: '₹44,000', popular: 'ROG Zephyrus' },
-  { id: 'acer', name: 'Acer', category: 'laptops', image: laptopHp, imgClass: 'hue-rotate-[-45deg] saturate-125', marketPrice: 30000, priceValue: 24000, topPrice: '₹24,000', popular: 'Swift Go 14' },
+  // Laptops (Sell = market × 0.80, Buy = market × 1.10)
+  { id: 'macbook', brandId: 'apple', name: 'MacBook Air M2', category: 'laptops', image: laptopMacbook, marketPrice: 62000, priceValue: 49600, topPrice: '₹49,600', buyPriceValue: 68800, buyPrice: '₹68,800', repairPriceValue: 7499, repairPrice: '₹7,499', popular: 'Apple • 8GB / 256GB', warranty: '12-Mo Warranty', time: '60 mins' },
+  { id: 'dell', brandId: 'dell', name: 'Dell XPS 13', category: 'laptops', image: laptopDell, marketPrice: 48000, priceValue: 38400, topPrice: '₹38,400', buyPriceValue: 52800, buyPrice: '₹52,800', repairPriceValue: 4999, repairPrice: '₹4,999', popular: 'Dell • i5 / 512GB', warranty: '12-Mo Warranty', time: '60 mins' },
+  { id: 'hp', brandId: 'hp', name: 'HP Pavilion 15', category: 'laptops', image: laptopHp, marketPrice: 34000, priceValue: 27200, topPrice: '₹27,200', buyPriceValue: 37400, buyPrice: '₹37,400', repairPriceValue: 3499, repairPrice: '₹3,499', popular: 'HP • Ryzen 5 / 512GB', warranty: '12-Mo Warranty', time: '60 mins' },
+  { id: 'lenovo', brandId: 'lenovo', name: 'ThinkPad X1', category: 'laptops', image: laptopLenovo, marketPrice: 42000, priceValue: 33600, topPrice: '₹33,600', buyPriceValue: 46200, buyPrice: '₹46,200', repairPriceValue: 3999, repairPrice: '₹3,999', popular: 'Lenovo • i7 / 512GB', warranty: '12-Mo Warranty', time: '60 mins' },
+  { id: 'asus-lap', brandId: 'asus', name: 'ROG Zephyrus', category: 'laptops', image: laptopAsus, marketPrice: 55000, priceValue: 44000, topPrice: '₹44,000', buyPriceValue: 60500, buyPrice: '₹60,500', repairPriceValue: 5499, repairPrice: '₹5,499', popular: 'ASUS • RTX / 1TB', warranty: '12-Mo Warranty', time: '90 mins' },
+  { id: 'acer', brandId: 'acer', name: 'Acer Swift Go', category: 'laptops', image: laptopHp, imgClass: 'hue-rotate-[-45deg] saturate-125', marketPrice: 30000, priceValue: 24000, topPrice: '₹24,000', buyPriceValue: 33000, buyPrice: '₹33,000', repairPriceValue: 2999, repairPrice: '₹2,999', popular: 'Acer • i5 / 512GB', warranty: '12-Mo Warranty', time: '60 mins' },
 
-  // Earbuds & Audio (market × 0.80)
-  { id: 'airpods', name: 'AirPods', category: 'audio', image: audioAirpods, marketPrice: 11500, priceValue: 9200, topPrice: '₹9,200', popular: 'AirPods Pro (2nd)' },
-  { id: 'sony-audio', name: 'Sony Audio', category: 'audio', image: audioAirpodsMax, marketPrice: 14000, priceValue: 11200, topPrice: '₹11,200', popular: 'WH / WF-1000XM5' },
-  { id: 'jbl', name: 'JBL Audio', category: 'audio', image: audioBeats, imgClass: 'hue-rotate-[-35deg] saturate-150', marketPrice: 6500, priceValue: 5200, topPrice: '₹5,200', popular: 'JBL Tour Pro 2' },
-  { id: 'galaxy-buds', name: 'Galaxy Buds', category: 'audio', image: audioAirpods, imgClass: 'hue-rotate-180 brightness-95 contrast-105', marketPrice: 6500, priceValue: 5200, topPrice: '₹5,200', popular: 'Buds 2 Pro' },
-  { id: 'oneplus-buds', name: 'OnePlus Buds', category: 'audio', image: audioBeats, imgClass: 'hue-rotate-[-95deg] saturate-150', marketPrice: 5000, priceValue: 4000, topPrice: '₹4,000', popular: 'Buds Pro 2' },
-  { id: 'nothing-ear', name: 'Nothing Ear', category: 'audio', image: audioAirpodsMax, imgClass: 'grayscale contrast-125 brightness-95', marketPrice: 4800, priceValue: 3800, topPrice: '₹3,800', popular: 'Nothing Ear (2)' },
+  // Earbuds & Audio
+  { id: 'airpods', brandId: 'apple', name: 'AirPods Pro 2', category: 'audio', image: audioAirpods, marketPrice: 11500, priceValue: 9200, topPrice: '₹9,200', buyPriceValue: 12700, buyPrice: '₹12,700', repairPriceValue: 1499, repairPrice: '₹1,499', popular: 'Apple • USB-C Case', warranty: '6-Mo Warranty', time: '30 mins' },
+  { id: 'sony-audio', brandId: 'sony', name: 'Sony XM5', category: 'audio', image: audioAirpodsMax, marketPrice: 14000, priceValue: 11200, topPrice: '₹11,200', buyPriceValue: 15400, buyPrice: '₹15,400', repairPriceValue: 1699, repairPrice: '₹1,699', popular: 'Sony • ANC Wireless', warranty: '6-Mo Warranty', time: '30 mins' },
+  { id: 'jbl', brandId: 'jbl', name: 'JBL Tour Pro 2', category: 'audio', image: audioBeats, imgClass: 'hue-rotate-[-35deg] saturate-150', marketPrice: 6500, priceValue: 5200, topPrice: '₹5,200', buyPriceValue: 7200, buyPrice: '₹7,200', repairPriceValue: 899, repairPrice: '₹899', popular: 'JBL • Spatial Sound', warranty: '6-Mo Warranty', time: '30 mins' },
+  { id: 'galaxy-buds', brandId: 'samsung', name: 'Galaxy Buds 2 Pro', category: 'audio', image: audioAirpods, imgClass: 'hue-rotate-180 brightness-95 contrast-105', marketPrice: 6500, priceValue: 5200, topPrice: '₹5,200', buyPriceValue: 7200, buyPrice: '₹7,200', repairPriceValue: 999, repairPrice: '₹999', popular: 'Samsung • 24-bit Hi-Fi', warranty: '6-Mo Warranty', time: '30 mins' },
+  { id: 'oneplus-buds', brandId: 'oneplus', name: 'OnePlus Buds Pro 2', category: 'audio', image: audioBeats, imgClass: 'hue-rotate-[-95deg] saturate-150', marketPrice: 5000, priceValue: 4000, topPrice: '₹4,000', buyPriceValue: 5500, buyPrice: '₹5,500', repairPriceValue: 799, repairPrice: '₹799', popular: 'OnePlus • Dual Driver', warranty: '6-Mo Warranty', time: '30 mins' },
+  { id: 'nothing-ear', brandId: 'nothing', name: 'Nothing Ear (2)', category: 'audio', image: audioAirpodsMax, imgClass: 'grayscale contrast-125 brightness-95', marketPrice: 4800, priceValue: 3800, topPrice: '₹3,800', buyPriceValue: 5300, buyPrice: '₹5,300', repairPriceValue: 799, repairPrice: '₹799', popular: 'Nothing • Transparent', warranty: '6-Mo Warranty', time: '30 mins' },
 ]
 
 export const ALL_CATALOG_ITEMS = [
-  ...BRANDS.map((b) => ({ ...b, category: 'phones' })),
-  ...EXTRA_PHONE_BRANDS,
+  ...PHONE_MODELS,
+  ...EXTRA_PHONE_MODELS,
   ...OTHER_DEVICES,
 ]
 
-// Helper to format INR cleanly
-export function formatINR(amount) {
-  return `₹${amount.toLocaleString('en-IN')}`
-}
+export const BUY_CATALOG_ITEMS = ALL_CATALOG_ITEMS.map((item) => ({
+  ...item,
+  mode: 'buy',
+}))
 
-// Certified Refurbished Buy listings derived dynamically from catalog items
-// Realistic Indian refurbished buyer price (~10% above market resale, rounded to nearest ₹100)
-export const BUY_CATALOG_ITEMS = ALL_CATALOG_ITEMS.map((item) => {
-  const buyPriceValue = Math.round((item.marketPrice * 1.1) / 100) * 100
-  return {
-    ...item,
-    mode: 'buy',
-    buyPriceValue,
-    buyPrice: formatINR(buyPriceValue),
-    warranty: item.category === 'laptops' ? '12-Mo Warranty' : '6-Mo Warranty',
-  }
-})
-
-// Dynamic Repair categories & sub-services with realistic Indian starting rates
+// Dynamic Repair categories & sub-services
 export const REPAIR_CATEGORIES = [
   { id: 'all-repairs', labelEn: 'All Repairs', labelHi: 'सभी रिपेयर' },
+  { id: 'by-phone', labelEn: 'By Phone', labelHi: 'मॉडल अनुसार' },
   { id: 'screen', labelEn: 'Screen Fix', labelHi: 'स्क्रीन रिपेयर' },
   { id: 'battery', labelEn: 'Battery', labelHi: 'बैटरी' },
   { id: 'charging', labelEn: 'Charging', labelHi: 'चार्जिंग' },

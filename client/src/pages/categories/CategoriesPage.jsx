@@ -5,6 +5,7 @@ import {
   REPAIR_CATEGORIES,
   REPAIR_SERVICES,
 } from '../../data/catalogData'
+import { PHONE_BRAND_META, PHONE_MODELS } from '../../data/phoneModels'
 import brandApple from '../../assets/brand-apple.jpg'
 import brandSamsung from '../../assets/brand-samsung.jpg'
 import brandOnePlus from '../../assets/brand-oneplus.jpg'
@@ -18,19 +19,22 @@ import iconRepair from '../../assets/icon-repair.png'
 
 const SELL_BUY_RAIL = [
   { id: 'for-you', labelEn: 'For You', labelHi: 'आपके लिए', icon: 'home' },
-  { id: 'phones', labelEn: 'Smartphones', labelHi: 'स्मार्टफ़ोन', image: brandApple },
+  ...PHONE_BRAND_META.map((b) => ({
+    id: `brand-${b.id}`,
+    brandId: b.id,
+    labelEn: b.name,
+    labelHi: b.name,
+    image: b.image,
+  })),
   { id: 'laptops', labelEn: 'Laptops', labelHi: 'लैपटॉप', image: laptopMacbook },
   { id: 'audio', labelEn: 'Earbuds', labelHi: 'ईयरबड्स', image: audioAirpods },
-  { id: 'apple', labelEn: 'Apple', labelHi: 'Apple', image: brandApple },
-  { id: 'samsung', labelEn: 'Samsung', labelHi: 'Samsung', image: brandSamsung },
-  { id: 'oneplus', labelEn: 'OnePlus', labelHi: 'OnePlus', image: brandOnePlus },
-  { id: 'nothing', labelEn: 'Nothing', labelHi: 'Nothing', image: brandNothing },
-  { id: 'top-payout', labelEn: 'Top Value', labelHi: 'टॉप वैल्यू', image: laptopMacbook },
+  { id: 'top-payout', labelEn: 'Top Value', labelHi: 'टॉप वैल्यू', image: brandApple },
   { id: 'budget', labelEn: 'Under ₹15K', labelHi: '₹15K तक', image: audioAirpods },
 ]
 
 const REPAIR_RAIL_IMAGES = {
   'all-repairs': iconRepair,
+  'by-phone': brandApple,
   screen: brandSamsung,
   battery: brandApple,
   charging: brandOnePlus,
@@ -54,8 +58,8 @@ const MODE_CONFIG = {
     stripGrad: 'from-[#5E22B8] to-[#7C3AED]',
     pricePrefixEn: 'Up to ',
     priceSuffixHi: ' तक',
-    searchEn: 'Search phone, laptop, earbuds to sell...',
-    searchHi: 'बेचने के लिए फ़ोन, लैपटॉप, ईयरबड्स खोजें...',
+    searchEn: 'Search iPhone 15, S23 Ultra, OnePlus 12...',
+    searchHi: 'iPhone 15, S23 Ultra, OnePlus 12 खोजें...',
     noteEn: '* Estimated Up To prices (~20% below market resale). Final price depends on device condition.',
     noteHi: '* अनुमानित Up To कीमतें (बाज़ार रीसेल से ~20% कम)। अंतिम कीमत कंडीशन पर निर्भर करेगी।',
   },
@@ -71,8 +75,8 @@ const MODE_CONFIG = {
     stripGrad: 'from-[#BE185D] to-[#EC4899]',
     pricePrefixEn: 'Starts ',
     priceSuffixHi: ' से',
-    searchEn: 'Search certified phones, laptops, earbuds...',
-    searchHi: 'सर्टिफाइड फ़ोन, लैपटॉप, ईयरबड्स खोजें...',
+    searchEn: 'Search certified iPhone, Galaxy, MacBook...',
+    searchHi: 'सर्टिफाइड iPhone, Galaxy, MacBook खोजें...',
     noteEn: '* Certified refurbished starting prices. Includes warranty & doorstep delivery.',
     noteHi: '* सर्टिफाइड रिफ़र्ब शुरुआती कीमतें। वारंटी और डोरस्टेप डिलीवरी शामिल।',
   },
@@ -88,8 +92,8 @@ const MODE_CONFIG = {
     stripGrad: 'from-[#0E7490] to-[#06B6D4]',
     pricePrefixEn: 'From ',
     priceSuffixHi: ' से',
-    searchEn: 'Search screen, battery, camera, laptop fix...',
-    searchHi: 'स्क्रीन, बैटरी, कैमरा, लैपटॉप रिपेयर खोजें...',
+    searchEn: 'Search iPhone screen, battery, camera fix...',
+    searchHi: 'स्क्रीन, बैटरी, कैमरा रिपेयर खोजें...',
     noteEn: '* Starting service charges incl. doorstep visit. Final estimate confirmed before repair.',
     noteHi: '* शुरुआती रिपेयर चार्ज। रिपेयर से पहले अंतिम कीमत बताई जाएगी।',
   },
@@ -103,7 +107,6 @@ export function CategoriesPage({
   onOpenCart,
   cartCount = '2',
 }) {
-  // Map 'quote' to 'sell' catalog mode smoothly
   const mode = activeService === 'buy' ? 'buy' : activeService === 'repair' ? 'repair' : 'sell'
   const cfg = MODE_CONFIG[mode]
 
@@ -111,7 +114,6 @@ export function CategoriesPage({
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
 
-  // Reset sidebar selection cleanly when switching between Sell / Buy / Repair
   useEffect(() => {
     setSelectedRail(mode === 'repair' ? 'all-repairs' : 'for-you')
     setQuery('')
@@ -133,21 +135,47 @@ export function CategoriesPage({
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase()
     const matchQuery = (item) =>
-      !q || item.name.toLowerCase().includes(q) || item.popular.toLowerCase().includes(q)
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.popular.toLowerCase().includes(q) ||
+      (item.brandName || '').toLowerCase().includes(q)
 
     // REPAIR MODE
     if (mode === 'repair') {
-      const matched = REPAIR_SERVICES.filter(matchQuery)
+      const matchedServices = REPAIR_SERVICES.filter(matchQuery)
+      const matchedModels = PHONE_MODELS.filter(matchQuery).map((m) => ({
+        ...m,
+        topPrice: m.repairPrice,
+        priceValue: m.repairPriceValue,
+        mode: 'repair',
+      }))
+
       if (q) {
         return [
           {
-            id: 'repair-search',
-            titleEn: `Repair Services (${matched.length})`,
-            titleHi: `रिपेयर सर्विस (${matched.length})`,
-            items: matched,
+            id: 'repair-svc-search',
+            titleEn: `Repair Services (${matchedServices.length})`,
+            titleHi: `रिपेयर सर्विस (${matchedServices.length})`,
+            items: matchedServices,
+          },
+          {
+            id: 'repair-model-search',
+            titleEn: `Phone Model Repairs (${matchedModels.length})`,
+            titleHi: `फ़ोन मॉडल रिपेयर (${matchedModels.length})`,
+            items: matchedModels,
           },
         ].filter((s) => s.items.length > 0)
       }
+
+      if (selectedRail === 'by-phone') {
+        return PHONE_BRAND_META.map((b) => ({
+          id: `rep-brand-${b.id}`,
+          titleEn: `${b.name} Repair Prices`,
+          titleHi: `${b.name} रिपेयर कीमतें`,
+          items: matchedModels.filter((m) => m.brandId === b.id),
+        })).filter((s) => s.items.length > 0)
+      }
+
       if (selectedRail !== 'all-repairs') {
         const cat = REPAIR_CATEGORIES.find((c) => c.id === selectedRail)
         return [
@@ -155,154 +183,160 @@ export function CategoriesPage({
             id: selectedRail,
             titleEn: cat?.labelEn || 'Repairs',
             titleHi: cat?.labelHi || 'रिपेयर',
-            items: matched.filter((i) => i.category === selectedRail),
+            items: matchedServices.filter((i) => i.category === selectedRail),
           },
         ].filter((s) => s.items.length > 0)
       }
-      return REPAIR_CATEGORIES.filter((c) => c.id !== 'all-repairs')
-        .map((cat) => ({
-          id: cat.id,
-          titleEn: cat.labelEn,
-          titleHi: cat.labelHi,
-          items: matched.filter((i) => i.category === cat.id),
-        }))
-        .filter((s) => s.items.length > 0)
+
+      return [
+        ...REPAIR_CATEGORIES.filter((c) => c.id !== 'all-repairs' && c.id !== 'by-phone')
+          .map((cat) => ({
+            id: cat.id,
+            titleEn: cat.labelEn,
+            titleHi: cat.labelHi,
+            items: matchedServices.filter((i) => i.category === cat.id),
+          }))
+          .filter((s) => s.items.length > 0),
+        {
+          id: 'rep-top-iphones',
+          titleEn: 'Apple iPhone Repairs',
+          titleHi: 'Apple iPhone रिपेयर',
+          items: matchedModels.filter((m) => m.brandId === 'apple'),
+        },
+        {
+          id: 'rep-top-samsung',
+          titleEn: 'Samsung Galaxy Repairs',
+          titleHi: 'Samsung Galaxy रिपेयर',
+          items: matchedModels.filter((m) => m.brandId === 'samsung'),
+        },
+      ]
     }
 
     // SELL OR BUY MODE
     const dataset = mode === 'buy' ? BUY_CATALOG_ITEMS : ALL_CATALOG_ITEMS
     const priceKey = mode === 'buy' ? 'buyPriceValue' : 'priceValue'
 
-    const phones = dataset.filter((i) => i.category === 'phones' && matchQuery(i))
-    const laptops = dataset.filter((i) => i.category === 'laptops' && matchQuery(i))
-    const audio = dataset.filter((i) => i.category === 'audio' && matchQuery(i))
-
     if (q) {
-      const all = [...phones, ...laptops, ...audio]
+      const matched = dataset.filter(matchQuery)
       return [
         {
           id: 'search-results',
-          titleEn: `Search Results (${all.length})`,
-          titleHi: `खोज परिणाम (${all.length})`,
-          items: all,
+          titleEn: `Search Results (${matched.length})`,
+          titleHi: `खोज परिणाम (${matched.length})`,
+          items: matched,
         },
       ].filter((s) => s.items.length > 0)
     }
 
-    switch (selectedRail) {
-      case 'phones':
-        return [
-          {
-            id: 'phones-all',
-            titleEn: mode === 'buy' ? 'Certified Smartphones' : 'All Smartphone Brands to Sell',
-            titleHi: mode === 'buy' ? 'सर्टिफाइड स्मार्टफ़ोन' : 'बेचने के लिए स्मार्टफ़ोन',
-            items: phones,
-          },
-        ]
-      case 'laptops':
-        return [
-          {
-            id: 'laptops-all',
-            titleEn: mode === 'buy' ? 'Refurbished Laptops' : 'Sell Your Laptop',
-            titleHi: mode === 'buy' ? 'रिफ़र्ब लैपटॉप' : 'अपना लैपटॉप बेचें',
-            items: laptops,
-          },
-        ]
-      case 'audio':
-        return [
-          {
-            id: 'audio-all',
-            titleEn: mode === 'buy' ? 'Audio & Earbuds Deals' : 'Sell Earbuds & Audio',
-            titleHi: mode === 'buy' ? 'ईयरबड्स डील्स' : 'ईयरबड्स और ऑडियो बेचें',
-            items: audio,
-          },
-        ]
-      case 'apple':
-        return [
-          {
-            id: 'apple-store',
-            titleEn: 'Apple Ecosystem',
-            titleHi: 'Apple डिवाइस',
-            items: dataset.filter((i) => ['apple', 'macbook', 'airpods'].includes(i.id)),
-          },
-        ]
-      case 'samsung':
-        return [
-          {
-            id: 'samsung-store',
-            titleEn: 'Samsung Devices',
-            titleHi: 'Samsung डिवाइस',
-            items: dataset.filter((i) => ['samsung', 'galaxy-buds'].includes(i.id)),
-          },
-        ]
-      case 'oneplus':
-        return [
-          {
-            id: 'oneplus-store',
-            titleEn: 'OnePlus Devices',
-            titleHi: 'OnePlus डिवाइस',
-            items: dataset.filter((i) => ['oneplus', 'oneplus-buds'].includes(i.id)),
-          },
-        ]
-      case 'nothing':
-        return [
-          {
-            id: 'nothing-store',
-            titleEn: 'Nothing Devices',
-            titleHi: 'Nothing डिवाइस',
-            items: dataset.filter((i) => ['nothing', 'nothing-ear'].includes(i.id)),
-          },
-        ]
-      case 'top-payout':
-        return [
-          {
-            id: 'top-value',
-            titleEn: mode === 'buy' ? 'Flagship Deals (₹25,000+)' : 'Highest Payouts (₹25,000+)',
-            titleHi: mode === 'buy' ? 'फ्लैगशिप डील्स (₹25,000+)' : 'सबसे ज़्यादा कीमत (₹25,000+)',
-            items: dataset
-              .filter((i) => i[priceKey] >= 25000)
-              .sort((a, b) => b[priceKey] - a[priceKey]),
-          },
-        ]
-      case 'budget':
-        return [
-          {
-            id: 'budget-list',
-            titleEn: mode === 'buy' ? 'Budget Picks Under ₹15,000' : 'Sell Under ₹15,000',
-            titleHi: mode === 'buy' ? '₹15,000 तक के ऑफ़र' : '₹15,000 तक के डिवाइस',
-            items: dataset
-              .filter((i) => i[priceKey] <= 15000)
-              .sort((a, b) => b[priceKey] - a[priceKey]),
-          },
-        ]
-      default:
-        return [
-          {
-            id: 'popular-phones',
-            titleEn: mode === 'buy' ? 'Best-Selling Phones' : 'Popular Brands to Sell',
-            titleHi: mode === 'buy' ? 'बेस्ट-सेलिंग फ़ोन्स' : 'पॉपुलर ब्रांड्स',
-            items: phones.slice(0, 10),
-          },
-          {
-            id: 'more-phones',
-            titleEn: 'More Smartphones',
-            titleHi: 'और स्मार्टफ़ोन',
-            items: phones.slice(10),
-          },
-          {
-            id: 'popular-laptops',
-            titleEn: mode === 'buy' ? 'Certified Laptops' : 'Laptops to Sell',
-            titleHi: mode === 'buy' ? 'सर्टिफाइड लैपटॉप' : 'लैपटॉप बेचें',
-            items: laptops,
-          },
-          {
-            id: 'popular-audio',
-            titleEn: 'Earbuds & Audio',
-            titleHi: 'ईयरबड्स और ऑडियो',
-            items: audio,
-          },
-        ]
+    // Specific Brand Selected (shows all 6–7 models + any matching laptops/earbuds!)
+    if (selectedRail.startsWith('brand-')) {
+      const brandId = selectedRail.replace('brand-', '')
+      const brandMeta = PHONE_BRAND_META.find((b) => b.id === brandId)
+      const brandPhones = dataset.filter((i) => i.category === 'phones' && i.brandId === brandId)
+      const brandExtras = dataset.filter((i) => i.category !== 'phones' && i.brandId === brandId)
+      return [
+        {
+          id: `${brandId}-phones`,
+          titleEn: `${brandMeta?.name || brandId} Smartphones (${brandPhones.length})`,
+          titleHi: `${brandMeta?.name || brandId} स्मार्टफ़ोन (${brandPhones.length})`,
+          items: brandPhones,
+        },
+        {
+          id: `${brandId}-extras`,
+          titleEn: `${brandMeta?.name || brandId} Laptops & Audio`,
+          titleHi: `${brandMeta?.name || brandId} लैपटॉप और ऑडियो`,
+          items: brandExtras,
+        },
+      ].filter((s) => s.items.length > 0)
     }
+
+    if (selectedRail === 'laptops') {
+      return [
+        {
+          id: 'laptops-all',
+          titleEn: mode === 'buy' ? 'Certified Laptops' : 'Sell Your Laptop',
+          titleHi: mode === 'buy' ? 'सर्टिफाइड लैपटॉप' : 'अपना लैपटॉप बेचें',
+          items: dataset.filter((i) => i.category === 'laptops'),
+        },
+      ]
+    }
+
+    if (selectedRail === 'audio') {
+      return [
+        {
+          id: 'audio-all',
+          titleEn: mode === 'buy' ? 'Audio & Earbuds Deals' : 'Sell Earbuds & Audio',
+          titleHi: mode === 'buy' ? 'ईयरबड्स डील्स' : 'ईयरबड्स और ऑडियो बेचें',
+          items: dataset.filter((i) => i.category === 'audio'),
+        },
+      ]
+    }
+
+    if (selectedRail === 'top-payout') {
+      return [
+        {
+          id: 'top-value',
+          titleEn: mode === 'buy' ? 'Flagship Deals (₹30,000+)' : 'Highest Payouts (₹25,000+)',
+          titleHi: mode === 'buy' ? 'फ्लैगशिप डील्स (₹30,000+)' : 'सबसे ज़्यादा कीमत (₹25,000+)',
+          items: dataset
+            .filter((i) => i[priceKey] >= (mode === 'buy' ? 30000 : 25000))
+            .sort((a, b) => b[priceKey] - a[priceKey]),
+        },
+      ]
+    }
+
+    if (selectedRail === 'budget') {
+      return [
+        {
+          id: 'budget-list',
+          titleEn: mode === 'buy' ? 'Budget Picks Under ₹15,000' : 'Models Under ₹15,000',
+          titleHi: mode === 'buy' ? '₹15,000 तक के ऑफ़र' : '₹15,000 तक के मॉडल',
+          items: dataset
+            .filter((i) => i[priceKey] <= 15000)
+            .sort((a, b) => b[priceKey] - a[priceKey]),
+        },
+      ]
+    }
+
+    // Default "For You" view — grouped cleanly by top brands + Laptops + Earbuds
+    return [
+      {
+        id: 'fy-apple',
+        titleEn: 'Apple iPhones',
+        titleHi: 'Apple iPhones',
+        items: dataset.filter((i) => i.category === 'phones' && i.brandId === 'apple'),
+      },
+      {
+        id: 'fy-samsung',
+        titleEn: 'Samsung Galaxy',
+        titleHi: 'Samsung Galaxy',
+        items: dataset.filter((i) => i.category === 'phones' && i.brandId === 'samsung'),
+      },
+      {
+        id: 'fy-oneplus',
+        titleEn: 'OnePlus',
+        titleHi: 'OnePlus',
+        items: dataset.filter((i) => i.category === 'phones' && i.brandId === 'oneplus'),
+      },
+      {
+        id: 'fy-xiaomi',
+        titleEn: 'Xiaomi / Redmi',
+        titleHi: 'Xiaomi / Redmi',
+        items: dataset.filter((i) => i.category === 'phones' && i.brandId === 'xiaomi'),
+      },
+      {
+        id: 'fy-laptops',
+        titleEn: mode === 'buy' ? 'Certified Laptops' : 'Laptops to Sell',
+        titleHi: mode === 'buy' ? 'सर्टिफाइड लैपटॉप' : 'लैपटॉप बेचें',
+        items: dataset.filter((i) => i.category === 'laptops'),
+      },
+      {
+        id: 'fy-audio',
+        titleEn: 'Earbuds & Audio',
+        titleHi: 'ईयरबड्स और ऑडियो',
+        items: dataset.filter((i) => i.category === 'audio'),
+      },
+    ]
   }, [mode, query, selectedRail])
 
   return (
@@ -504,9 +538,13 @@ export function CategoriesPage({
                           ? lang === 'en'
                             ? `${cfg.pricePrefixEn}${item.buyPrice}`
                             : `${item.buyPrice}${cfg.priceSuffixHi}`
-                          : lang === 'en'
-                            ? `${cfg.pricePrefixEn}${item.topPrice}`
-                            : `${item.topPrice}${cfg.priceSuffixHi}`
+                          : mode === 'repair'
+                            ? lang === 'en'
+                              ? `${cfg.pricePrefixEn}${item.repairPrice || item.topPrice}`
+                              : `${item.repairPrice || item.topPrice}${cfg.priceSuffixHi}`
+                            : lang === 'en'
+                              ? `${cfg.pricePrefixEn}${item.topPrice}`
+                              : `${item.topPrice}${cfg.priceSuffixHi}`
 
                       return (
                         <button
@@ -516,7 +554,7 @@ export function CategoriesPage({
                           className="group flex cursor-pointer flex-col items-center text-center transition active:scale-95"
                         >
                           <div className="relative w-full overflow-hidden rounded-2xl border border-slate-100 bg-[#F7F6FB] pt-2 pb-6 shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition group-hover:border-slate-300 group-hover:shadow-md">
-                            {item.time && (
+                            {item.time && mode === 'repair' && (
                               <span className="absolute top-1.5 right-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[8.5px] font-bold text-cyan-800 shadow-xs">
                                 {item.time}
                               </span>

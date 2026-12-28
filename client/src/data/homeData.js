@@ -17,8 +17,8 @@ import brandNothing from '../assets/brand-nothing.jpg'
 import brandXiaomi from '../assets/brand-xiaomi.jpg'
 
 export const BRANDS = [
-  { id: 'apple', name: 'Apple', image: brandApple, marketPrice: 49000, priceValue: 39000, topPrice: '₹39,000', popular: 'iPhone 14 Pro' },
-  { id: 'samsung', name: 'Samsung', image: brandSamsung, marketPrice: 46000, priceValue: 37000, topPrice: '₹37,000', popular: 'Galaxy S23 Ultra' },
+  { id: 'apple', name: 'Apple', image: brandApple, marketPrice: 53000, priceValue: 42400, topPrice: '₹42,400', popular: 'iPhone 14 Pro' },
+  { id: 'samsung', name: 'Samsung', image: brandSamsung, marketPrice: 48000, priceValue: 38400, topPrice: '₹38,400', popular: 'Galaxy S23 Ultra' },
   { id: 'vivo', name: 'vivo', image: brandVivo, marketPrice: 25000, priceValue: 20000, topPrice: '₹20,000', popular: 'vivo X90' },
   { id: 'oppo', name: 'OPPO', image: brandOppo, marketPrice: 22000, priceValue: 17500, topPrice: '₹17,500', popular: 'Reno 10 Pro+' },
   { id: 'poco', name: 'POCO', image: brandPoco, marketPrice: 15000, priceValue: 12000, topPrice: '₹12,000', popular: 'POCO F5 5G' },
@@ -45,8 +45,8 @@ export const HERO_SLIDES = [
     tagHi: '4.8 ★  अभी बेचें',
     titleEn: 'iPhone 14 Pro',
     titleHi: 'iPhone 14 Pro',
-    priceEn: 'Get Up to ₹39,000',
-    priceHi: '₹39,000 तक पाएं',
+    priceEn: 'Get Up to ₹42,400',
+    priceHi: '₹42,400 तक पाएं',
     subEn: '0% Commission • Instant UPI Cash',
     subHi: '0% कमीशन • तुरंत UPI कैश',
     ctaEn: 'Get Instant Price',
@@ -81,8 +81,8 @@ export const HERO_SLIDES = [
     tagHi: '4.9 ★  सबसे ज़्यादा कीमत',
     titleEn: 'Galaxy S23 Ultra',
     titleHi: 'Galaxy S23 Ultra',
-    priceEn: 'Get Up to ₹37,000',
-    priceHi: '₹37,000 तक पाएं',
+    priceEn: 'Get Up to ₹38,400',
+    priceHi: '₹38,400 तक पाएं',
     subEn: 'Same-Day Pickup • Instant Payout',
     subHi: 'उसी दिन पिकअप • तुरंत पेमेंट',
     ctaEn: 'Sell Galaxy Now',

@@ -1,21 +1,34 @@
+import { useEffect, useState } from 'react'
+
 export function QuoteModal({ item, lang, t, onClose, onGetQuote }) {
+  const [modalMode, setModalMode] = useState('sell')
+
+  useEffect(() => {
+    if (!item) return
+    setModalMode(item.mode === 'buy' ? 'buy' : item.mode === 'repair' ? 'repair' : 'sell')
+  }, [item])
+
   if (!item) return null
 
-  const mode = item.mode === 'buy' ? 'buy' : item.mode === 'repair' ? 'repair' : 'sell'
+  const canSwitchModes = Boolean(item.buyPrice && item.repairPrice && item.marketPrice)
+
+  const sellDisplay = item.topPrice
+  const buyDisplay = item.buyPrice || item.topPrice
+  const repairDisplay = item.repairPrice || item.topPrice
 
   const priceText =
-    mode === 'buy'
-      ? `${lang === 'en' ? 'Starts at' : 'शुरुआती कीमत'} ${item.buyPrice}`
-      : mode === 'repair'
-        ? `${lang === 'en' ? 'Starts at' : 'शुरुआती चार्ज'} ${item.topPrice}`
-        : `${t.estUpto} ${item.topPrice}`
+    modalMode === 'buy'
+      ? `${lang === 'en' ? 'Starts at' : 'शुरुआती कीमत'} ${buyDisplay}`
+      : modalMode === 'repair'
+        ? `${lang === 'en' ? 'Starts at' : 'शुरुआती चार्ज'} ${repairDisplay}`
+        : `${t.estUpto} ${sellDisplay}`
 
   const noteText =
-    mode === 'buy'
+    modalMode === 'buy'
       ? lang === 'en'
         ? `${item.warranty || '6-Mo Warranty'} • 32-Point Certified`
         : 'वारंटी और 32-पॉइंट जांच शामिल'
-      : mode === 'repair'
+      : modalMode === 'repair'
         ? lang === 'en'
           ? `Doorstep in ${item.time || '45 mins'} • 90-Day Parts Warranty`
           : `${item.time || '45 मिनट'} में डोरस्टेप • 90 दिन वारंटी`
@@ -24,20 +37,20 @@ export function QuoteModal({ item, lang, t, onClose, onGetQuote }) {
           : 'अंतिम कीमत डिवाइस की कंडीशन पर निर्भर करेगी'
 
   const ctaLabel =
-    mode === 'buy'
+    modalMode === 'buy'
       ? lang === 'en'
         ? 'Add to Cart'
         : 'कार्ट में जोड़ें'
-      : mode === 'repair'
+      : modalMode === 'repair'
         ? lang === 'en'
           ? 'Book Repair Now'
           : 'अभी रिपेयर बुक करें'
         : t.getExactPrice
 
   const styleMap = {
-    sell: { price: 'text-[#6D28D9]', btn: 'from-[#6D28D9] to-[#7C3AED]' },
-    buy: { price: 'text-[#BE185D]', btn: 'from-[#BE185D] to-[#EC4899]' },
-    repair: { price: 'text-[#0E7490]', btn: 'from-[#0E7490] to-[#06B6D4]' },
+    sell: { price: 'text-[#6D28D9]', btn: 'from-[#6D28D9] to-[#7C3AED]', activeTab: 'bg-white text-[#6D28D9] shadow-xs' },
+    buy: { price: 'text-[#BE185D]', btn: 'from-[#BE185D] to-[#EC4899]', activeTab: 'bg-white text-[#BE185D] shadow-xs' },
+    repair: { price: 'text-[#0E7490]', btn: 'from-[#0E7490] to-[#06B6D4]', activeTab: 'bg-white text-[#0E7490] shadow-xs' },
   }
 
   return (
@@ -50,6 +63,29 @@ export function QuoteModal({ item, lang, t, onClose, onGetQuote }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 md:hidden" />
+
+        {/* Compare Sell / Buy / Repair prices in 1 tap for any device! */}
+        {canSwitchModes && (
+          <div className="mb-3.5 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+            {[
+              { id: 'sell', labelEn: 'Sell', labelHi: 'बेचें' },
+              { id: 'buy', labelEn: 'Buy', labelHi: 'खरीदें' },
+              { id: 'repair', labelEn: 'Repair', labelHi: 'रिपेयर' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setModalMode(tab.id)}
+                className={`cursor-pointer rounded-lg py-1.5 text-xs font-extrabold transition ${
+                  modalMode === tab.id ? styleMap[tab.id].activeTab : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                {lang === 'en' ? tab.labelEn : tab.labelHi}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="flex items-center gap-4">
           <img
             src={item.image}
@@ -58,27 +94,20 @@ export function QuoteModal({ item, lang, t, onClose, onGetQuote }) {
           />
           <div>
             <h3 className="text-lg font-extrabold text-slate-900">{item.name}</h3>
-            <p className="text-xs text-slate-500">
-              {mode === 'repair' ? (
-                item.popular
-              ) : (
-                <>
-                  {t.popularModel}:{' '}
-                  <span className="font-semibold text-slate-700">{item.popular}</span>
-                </>
-              )}
+            <p className="text-xs text-slate-500">{item.popular}</p>
+            <p className={`mt-1 text-base font-extrabold ${styleMap[modalMode].price}`}>
+              {priceText}
             </p>
-            <p className={`mt-1 text-sm font-bold ${styleMap[mode].price}`}>{priceText}</p>
             <p className="mt-0.5 text-[11px] font-medium text-slate-400">{noteText}</p>
           </div>
         </div>
         <div className="mt-4 flex gap-2.5">
           <button
             type="button"
-            onClick={onGetQuote}
-            className={`flex-1 cursor-pointer rounded-xl bg-gradient-to-r py-2.5 text-sm font-bold text-white shadow-md active:scale-95 ${styleMap[mode].btn}`}
+            onClick={() => onGetQuote(modalMode)}
+            className={`flex-1 cursor-pointer rounded-xl bg-gradient-to-r py-2.5 text-sm font-bold text-white shadow-md active:scale-95 ${styleMap[modalMode].btn}`}
           >
-            {mode === 'sell' ? '⚡ ' : ''}
+            {modalMode === 'sell' ? '⚡ ' : ''}
             {ctaLabel}
           </button>
           <button
