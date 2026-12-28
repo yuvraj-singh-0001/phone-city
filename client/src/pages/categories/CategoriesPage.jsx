@@ -102,6 +102,7 @@ const MODE_CONFIG = {
 export function CategoriesPage({
   lang,
   activeService = 'sell',
+  initialSection = 'for-you',
   onSelectService,
   onSelectItem,
   onOpenCart,
@@ -110,14 +111,16 @@ export function CategoriesPage({
   const mode = activeService === 'buy' ? 'buy' : activeService === 'repair' ? 'repair' : 'sell'
   const cfg = MODE_CONFIG[mode]
 
-  const [selectedRail, setSelectedRail] = useState(mode === 'repair' ? 'all-repairs' : 'for-you')
+  const [selectedRail, setSelectedRail] = useState(
+    mode === 'repair' ? 'all-repairs' : initialSection || 'for-you',
+  )
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
 
   useEffect(() => {
-    setSelectedRail(mode === 'repair' ? 'all-repairs' : 'for-you')
+    setSelectedRail(mode === 'repair' ? 'all-repairs' : initialSection || 'for-you')
     setQuery('')
-  }, [mode])
+  }, [mode, initialSection])
 
   const railItems = useMemo(() => {
     if (mode === 'repair') {

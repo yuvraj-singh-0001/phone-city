@@ -54,9 +54,19 @@ export function Header({
   onTriggerToast,
   navItems,
 }) {
+  const isBuyTheme = activeService === 'buy'
+  const headerGradient = isBuyTheme
+    ? 'from-[#5B0F47] via-[#831843] to-[#BE185D]'
+    : 'from-[#5E22B8] via-[#6D28D9] to-[#7D36D6]'
+  const locationLabel = isBuyTheme
+    ? lang === 'en'
+      ? 'Express Delivery'
+      : 'एक्सप्रेस डिलीवरी'
+    : t.pickupPrefix
+
   return (
     <header
-      className={`relative w-full bg-gradient-to-b from-[#5E22B8] via-[#6D28D9] to-[#7D36D6] text-white ${
+      className={`relative w-full bg-gradient-to-b text-white transition-colors duration-500 ${headerGradient} ${
         activeTab === 'categories' ? 'hidden md:block' : ''
       }`}
     >
@@ -218,7 +228,7 @@ export function Header({
             >
               <LocationPinIcon className="h-3.5 w-3.5 shrink-0 text-white md:h-4 md:w-4" />
               <span className="truncate">
-                {t.pickupPrefix} • <span className="font-bold">{location}</span>
+                {locationLabel} • <span className="font-bold">{location}</span>
               </span>
               <span className="text-sm leading-none text-white/80">›</span>
             </button>

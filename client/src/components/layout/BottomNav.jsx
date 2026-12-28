@@ -1,6 +1,10 @@
 import { WhatsAppIcon } from '../common/Icons'
 
-export function BottomNav({ activeTab, onSelectTab, onTriggerToast, t }) {
+export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTriggerToast, t }) {
+  const accentText = activeService === 'buy' ? 'text-[#9D174D]' : 'text-[#6D28D9]'
+  const accentBar = activeService === 'buy' ? 'bg-[#9D174D]' : 'bg-[#6D28D9]'
+  const accentPill = activeService === 'buy' ? 'bg-pink-100/80' : 'bg-purple-100/80'
+
   return (
     <nav
       aria-label="Primary navigation"
@@ -13,11 +17,11 @@ export function BottomNav({ activeTab, onSelectTab, onTriggerToast, t }) {
         className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
       >
         {activeTab === 'home' && (
-          <span className="absolute -top-1.5 h-[3px] w-9 rounded-full bg-[#6D28D9]" />
+          <span className={`absolute -top-1.5 h-[3px] w-9 rounded-full ${accentBar}`} />
         )}
         <svg
           viewBox="0 0 24 24"
-          className={`h-5 w-5 ${activeTab === 'home' ? 'text-[#6D28D9]' : 'text-slate-500'}`}
+          className={`h-5 w-5 ${activeTab === 'home' ? accentText : 'text-slate-500'}`}
           fill={activeTab === 'home' ? 'currentColor' : 'none'}
           stroke="currentColor"
           strokeWidth="1.8"
@@ -29,7 +33,7 @@ export function BottomNav({ activeTab, onSelectTab, onTriggerToast, t }) {
         </svg>
         <span
           className={`text-[10px] font-semibold ${
-            activeTab === 'home' ? 'text-[#6D28D9]' : 'text-slate-600'
+            activeTab === 'home' ? accentText : 'text-slate-600'
           }`}
         >
           {t.nav.home}
@@ -41,16 +45,16 @@ export function BottomNav({ activeTab, onSelectTab, onTriggerToast, t }) {
         type="button"
         onClick={() => onSelectTab('categories')}
         className={`relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-2xl py-1 transition ${
-          activeTab === 'categories' ? 'bg-purple-100/80' : ''
+          activeTab === 'categories' ? accentPill : ''
         }`}
       >
         {activeTab === 'categories' && (
-          <span className="absolute -top-1.5 h-[3px] w-9 rounded-full bg-[#6D28D9]" />
+          <span className={`absolute -top-1.5 h-[3px] w-9 rounded-full ${accentBar}`} />
         )}
         <svg
           viewBox="0 0 24 24"
           className={`h-5 w-5 ${
-            activeTab === 'categories' ? 'text-[#6D28D9]' : 'text-slate-500'
+            activeTab === 'categories' ? accentText : 'text-slate-500'
           }`}
           fill={activeTab === 'categories' ? 'currentColor' : 'none'}
           stroke="currentColor"
@@ -63,7 +67,7 @@ export function BottomNav({ activeTab, onSelectTab, onTriggerToast, t }) {
         </svg>
         <span
           className={`text-[10px] font-semibold ${
-            activeTab === 'categories' ? 'text-[#6D28D9]' : 'text-slate-600'
+            activeTab === 'categories' ? accentText : 'text-slate-600'
           }`}
         >
           {t.nav.categories}

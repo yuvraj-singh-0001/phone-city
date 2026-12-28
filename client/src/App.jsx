@@ -12,6 +12,7 @@ import { QuoteModal } from './components/modals/QuoteModal'
 import { LocationSheet } from './components/modals/LocationSheet'
 import { MenuDrawer } from './components/modals/MenuDrawer'
 import { SellPhoneHome } from './pages/sell-phone/SellPhoneHome'
+import { BuyPhonePage } from './pages/buy-phone/BuyPhonePage'
 import { CategoriesPage } from './pages/categories/CategoriesPage'
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
   const [search, setSearch] = useState('')
   const [activeTab, setActiveTab] = useState('home')
   const [activeService, setActiveService] = useState('sell')
+  const [categorySection, setCategorySection] = useState('for-you')
   const [selectedBrand, setSelectedBrand] = useState(null)
   const [showLocationSheet, setShowLocationSheet] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
@@ -35,11 +37,12 @@ function App() {
     return () => clearTimeout(timer)
   }, [toast])
 
-  // Sync mobile hardware/gesture Back button with tabs, service mode & modals
+  // Sync mobile hardware/gesture Back button with tabs, service mode, brand section & modals
   const pushNavState = (patch) => {
     const current = window.history.state?.pc || {
       tab: 'home',
       service: 'sell',
+      section: 'for-you',
       quoteId: null,
       quoteMode: 'sell',
       location: false,
@@ -48,19 +51,35 @@ function App() {
     window.history.pushState({ pc: { ...current, ...patch } }, '')
   }
 
+  const openBrandCatalog = (brand) => {
+    const sectionKey = `brand-${brand.id}`
+    setCategorySection(sectionKey)
+    setActiveTab('categories')
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    pushNavState({ tab: 'categories', service: activeService, section: sectionKey, quoteId: null })
+  }
+
   const handleSelectService = (serviceId, openCatalogForOther = false) => {
     setActiveService(serviceId)
-    if (openCatalogForOther && (serviceId === 'buy' || serviceId === 'repair')) {
+    if (openCatalogForOther && serviceId === 'buy') {
+      setActiveTab('home')
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      pushNavState({ tab: 'home', service: 'buy', quoteId: null })
+      return
+    }
+    if (openCatalogForOther && serviceId === 'repair') {
+      setCategorySection('for-you')
       setActiveTab('categories')
       window.scrollTo({ top: 0, behavior: 'instant' })
-      pushNavState({ tab: 'categories', service: serviceId, quoteId: null })
+      pushNavState({ tab: 'categories', service: 'repair', section: 'for-you', quoteId: null })
       return
     }
     if (openCatalogForOther && serviceId === 'quote') {
+      setCategorySection('for-you')
       setActiveTab('categories')
       setActiveService('sell')
       window.scrollTo({ top: 0, behavior: 'instant' })
-      pushNavState({ tab: 'categories', service: 'sell', quoteId: null })
+      pushNavState({ tab: 'categories', service: 'sell', section: 'for-you', quoteId: null })
       triggerToast('Select a device for 60s Quote')
       return
     }
@@ -78,6 +97,39 @@ function App() {
     pushNavState({ quoteId: item.id, quoteMode: mode, location: false, menu: false })
   }
 
+  const handleSellSlideAction = (slide) => {
+    if (slide.targetType === 'model') {
+      const found = ALL_CATALOG_ITEMS.find((i) => i.id === slide.targetId)
+      if (found) {
+        openQuote({ ...found, mode: slide.targetMode || 'sell' })
+        return
+      }
+    }
+    if (slide.targetType === 'service') {
+      handleSelectService(slide.targetMode, true)
+      return
+    }
+    if (slide.targetType === 'categories') {
+      const targetSvc = slide.targetMode || 'sell'
+      const targetSec = slide.targetSection || 'for-you'
+      setActiveService(targetSvc)
+      setCategorySection(targetSec)
+      setActiveTab('categories')
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      pushNavState({ tab: 'categories', service: targetSvc, section: targetSec, quoteId: null })
+    }
+  }
+
+  const handleBuySlideAction = (slide) => {
+    const found = BUY_CATALOG_ITEMS.find((i) => i.id === slide.targetId)
+    if (found) {
+      openQuote({ ...found, mode: 'buy' })
+      return
+    }
+    setActiveService('buy')
+    selectTab('categories', 'for-you')
+  }
+
   const openLocationSheet = () => {
     setShowLocationSheet(true)
     pushNavState({ location: true, menu: false })
@@ -88,11 +140,20 @@ function App() {
     pushNavState({ menu: true, location: false })
   }
 
-  const selectTab = (tabId) => {
-    if (tabId === activeTab) return
+  const selectTab = (tabId, nextSection) => {
+    const sectionToUse = nextSection ?? (tabId === 'categories' ? 'for-you' : categorySection)
+    if (tabId === activeTab && sectionToUse === categorySection) return
+    setCategorySection(sectionToUse)
     setActiveTab(tabId)
     window.scrollTo({ top: 0, behavior: 'instant' })
-    pushNavState({ tab: tabId, service: activeService, quoteId: null, location: false, menu: false })
+    pushNavState({
+      tab: tabId,
+      service: activeService,
+      section: sectionToUse,
+      quoteId: null,
+      location: false,
+      menu: false,
+    })
   }
 
   const closeTopOverlay = (fallback) => {
@@ -109,6 +170,7 @@ function App() {
       if (!s) {
         setActiveTab('home')
         setActiveService('sell')
+        setCategorySection('for-you')
         setSelectedBrand(null)
         setShowLocationSheet(false)
         setShowMenu(false)
@@ -116,6 +178,7 @@ function App() {
       }
       setActiveTab(s.tab || 'home')
       setActiveService(s.service || 'sell')
+      setCategorySection(s.section || 'for-you')
       setShowLocationSheet(Boolean(s.location))
       setShowMenu(Boolean(s.menu))
       if (s.quoteId) {
@@ -160,6 +223,7 @@ function App() {
         <CategoriesPage
           lang={lang}
           activeService={activeService}
+          initialSection={categorySection}
           onSelectService={(svc) => handleSelectService(svc, false)}
           onSelectItem={openQuote}
           onOpenCart={() => {
@@ -167,6 +231,22 @@ function App() {
             triggerToast('2 items in your Cart')
           }}
         />
+      ) : activeService === 'buy' ? (
+        <>
+          <BuyPhonePage
+            lang={lang}
+            search={search}
+            onSearchChange={setSearch}
+            onSelectBrand={openBrandCatalog}
+            onSlideAction={handleBuySlideAction}
+            onViewAllCategories={() => {
+              setActiveService('buy')
+              selectTab('categories', 'for-you')
+            }}
+            onTriggerToast={triggerToast}
+          />
+          <Footer t={t} location={location} />
+        </>
       ) : (
         <>
           <SellPhoneHome
@@ -174,10 +254,11 @@ function App() {
             t={t}
             search={search}
             onSearchChange={setSearch}
-            onOpenQuote={openQuote}
+            onSelectBrand={openBrandCatalog}
+            onSlideAction={handleSellSlideAction}
             onViewAllCategories={() => {
               setActiveService('sell')
-              selectTab('categories')
+              selectTab('categories', 'for-you')
             }}
             onTriggerToast={triggerToast}
           />
@@ -187,6 +268,7 @@ function App() {
 
       <BottomNav
         activeTab={activeTab}
+        activeService={activeService}
         onSelectTab={selectTab}
         onTriggerToast={triggerToast}
         t={t}

@@ -9,10 +9,11 @@ const LOOP_SLIDES = [
   { ...HERO_SLIDES[0], loopKey: 'clone-first' },
 ]
 
-export function HeroCarousel({ lang, onTriggerToast }) {
+export function HeroCarousel({ lang, onSlideAction }) {
   const [trackIndex, setTrackIndex] = useState(1)
   const [isAnimating, setIsAnimating] = useState(true)
   const touchStartX = useRef(0)
+  const didSwipeRef = useRef(false)
 
   const activeDot = (trackIndex - 1 + SLIDE_COUNT) % SLIDE_COUNT
 
@@ -59,6 +60,12 @@ export function HeroCarousel({ lang, onTriggerToast }) {
       <div
         onTouchStart={(e) => {
           touchStartX.current = e.touches[0].clientX
+          didSwipeRef.current = false
+        }}
+        onTouchMove={(e) => {
+          if (Math.abs(e.touches[0].clientX - touchStartX.current) > 12) {
+            didSwipeRef.current = true
+          }
         }}
         onTouchEnd={(e) => {
           const delta = e.changedTouches[0].clientX - touchStartX.current
@@ -80,7 +87,10 @@ export function HeroCarousel({ lang, onTriggerToast }) {
           {LOOP_SLIDES.map((item) => (
             <div key={item.loopKey} className="w-full shrink-0 px-3 sm:px-6 lg:px-8">
               <div
-                className={`relative flex h-[176px] w-full items-stretch justify-between gap-2 overflow-hidden rounded-2xl border-2 border-amber-300/80 bg-gradient-to-br shadow-[0_8px_20px_rgba(76,29,149,0.2)] sm:h-[220px] md:h-[270px] md:rounded-3xl lg:h-[310px] ${item.bgClass}`}
+                onClick={() => {
+                  if (!didSwipeRef.current) onSlideAction(item)
+                }}
+                className={`relative flex h-[176px] w-full cursor-pointer items-stretch justify-between gap-2 overflow-hidden rounded-2xl border-2 border-amber-300/80 bg-gradient-to-br shadow-[0_8px_20px_rgba(76,29,149,0.2)] sm:h-[220px] md:h-[270px] md:rounded-3xl lg:h-[310px] ${item.bgClass}`}
               >
                 <div
                   className={`pointer-events-none absolute -right-6 top-1/2 h-44 w-44 -translate-y-1/2 rounded-full blur-3xl sm:h-60 sm:w-60 md:h-72 md:w-72 ${item.glowClass}`}
@@ -108,11 +118,10 @@ export function HeroCarousel({ lang, onTriggerToast }) {
                   <div>
                     <button
                       type="button"
-                      onClick={() =>
-                        onTriggerToast(
-                          `${lang === 'en' ? item.titleEn : item.titleHi} — opened`,
-                        )
-                      }
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onSlideAction(item)
+                      }}
                       className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-gradient-to-r px-3 py-1.5 text-[11px] font-bold text-white shadow-lg ring-1 ring-white/25 transition hover:brightness-110 active:scale-95 sm:rounded-xl sm:px-4 sm:py-2 sm:text-sm md:px-5 md:py-2.5 md:text-base ${item.btnClass}`}
                     >
                       <span className="text-amber-300">⚡</span>

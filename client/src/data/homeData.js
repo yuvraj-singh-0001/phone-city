@@ -41,6 +41,9 @@ export const LOCATIONS = [
 export const HERO_SLIDES = [
   {
     id: 0,
+    targetType: 'model',
+    targetId: 'iphone-14-pro',
+    targetMode: 'sell',
     tagEn: '4.8 ★  SELL NOW',
     tagHi: '4.8 ★  अभी बेचें',
     titleEn: 'iPhone 14 Pro',
@@ -59,6 +62,9 @@ export const HERO_SLIDES = [
   },
   {
     id: 1,
+    targetType: 'categories',
+    targetMode: 'sell',
+    targetSection: 'for-you',
     tagEn: '0% COMMISSION',
     tagHi: '0% कमीशन',
     titleEn: 'Right Price Promise',
@@ -77,6 +83,9 @@ export const HERO_SLIDES = [
   },
   {
     id: 2,
+    targetType: 'model',
+    targetId: 's23-ultra',
+    targetMode: 'sell',
     tagEn: '4.9 ★  BEST PAYOUT',
     tagHi: '4.9 ★  सबसे ज़्यादा कीमत',
     titleEn: 'Galaxy S23 Ultra',
@@ -95,6 +104,9 @@ export const HERO_SLIDES = [
   },
   {
     id: 3,
+    targetType: 'model',
+    targetId: 'op-11r',
+    targetMode: 'sell',
     tagEn: 'HOT SELL OFFER',
     tagHi: 'हॉट सेल ऑफ़र',
     titleEn: 'OnePlus 11R 5G',
@@ -113,6 +125,9 @@ export const HERO_SLIDES = [
   },
   {
     id: 4,
+    targetType: 'model',
+    targetId: 'nothing-2',
+    targetMode: 'sell',
     tagEn: 'FAST SELL',
     tagHi: 'फास्ट सेल',
     titleEn: 'Nothing Phone (2)',
@@ -131,6 +146,8 @@ export const HERO_SLIDES = [
   },
   {
     id: 5,
+    targetType: 'service',
+    targetMode: 'buy',
     tagEn: 'BUY PHONE',
     tagHi: 'फ़ोन खरीदें',
     titleEn: 'Certified Phones',
@@ -149,6 +166,9 @@ export const HERO_SLIDES = [
   },
   {
     id: 6,
+    targetType: 'categories',
+    targetMode: 'repair',
+    targetSection: 'all-repairs',
     tagEn: 'REPAIR SERVICE',
     tagHi: 'रिपेयर सर्विस',
     titleEn: 'Doorstep Repair',

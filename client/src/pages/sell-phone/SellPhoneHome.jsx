@@ -7,8 +7,9 @@ export function SellPhoneHome({
   t,
   search,
   onSearchChange,
-  onOpenQuote,
+  onSelectBrand,
   onViewAllCategories,
+  onSlideAction,
   onTriggerToast,
 }) {
   const filteredBrands = BRANDS.filter((brand) =>
@@ -86,7 +87,7 @@ export function SellPhoneHome({
 
       {/* Main Content */}
       <main className="flex-1 bg-white pb-20 md:pb-0">
-        <HeroCarousel lang={lang} onTriggerToast={onTriggerToast} />
+        <HeroCarousel lang={lang} onSlideAction={onSlideAction} />
 
         {/* Select Your Brand to Sell */}
         <section className="mx-auto w-full max-w-6xl px-3 pt-3.5 pb-2 sm:px-6 md:pt-8 md:pb-6 lg:px-8">
@@ -113,7 +114,7 @@ export function SellPhoneHome({
                 <button
                   key={brand.id}
                   type="button"
-                  onClick={() => onOpenQuote(brand)}
+                  onClick={() => onSelectBrand(brand)}
                   className="group flex cursor-pointer flex-col items-center rounded-xl py-1 transition hover:bg-purple-50/80 active:scale-95 sm:rounded-2xl sm:border sm:border-transparent sm:p-3 sm:hover:border-purple-200 sm:hover:shadow-sm"
                 >
                   <div className="flex h-[64px] w-[64px] items-center justify-center sm:h-22 sm:w-22 md:h-26 md:w-26">
