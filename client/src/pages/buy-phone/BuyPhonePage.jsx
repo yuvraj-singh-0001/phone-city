@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BRANDS } from '../../data/homeData'
 import { CashDealsRibbon, TopValueBadge } from '../../components/common/PromoGraphics'
 import heroApple from '../../assets/hero-apple.png'
@@ -11,11 +11,20 @@ import brandGoogle from '../../assets/brand-google.jpg'
 
 const CONDITION_FILTERS = [
   { id: 'all', labelEn: 'All Phones', labelHi: 'सभी फ़ोन', discount: 1 },
-  { id: 'new', labelEn: 'Brand New', labelHi: 'ब्रांड न्यू', discount: 1.08 },
+  { id: 'new', labelEn: 'New Phone', labelHi: 'नया फ़ोन', discount: 1.08 },
   { id: '6m', labelEn: '6 Months Old', labelHi: '6 महीने पुराना', discount: 0.96 },
   { id: '1y', labelEn: '1 Year Old', labelHi: '1 साल पुराना', discount: 0.9 },
   { id: 'superb', labelEn: 'Superb', labelHi: 'सुपर्ब', discount: 0.94 },
 ]
+
+// Each filter pill dynamically reorders the brand grid with smooth FLIP motion
+const BRAND_ORDERS_BY_CONDITION = {
+  all: ['apple', 'samsung', 'oneplus', 'vivo', 'oppo', 'poco', 'motorola', 'realme', 'nothing', 'xiaomi'],
+  new: ['samsung', 'vivo', 'apple', 'oneplus', 'xiaomi', 'oppo', 'realme', 'motorola', 'nothing', 'poco'],
+  '6m': ['oneplus', 'apple', 'samsung', 'nothing', 'realme', 'vivo', 'poco', 'oppo', 'xiaomi', 'motorola'],
+  '1y': ['xiaomi', 'poco', 'realme', 'motorola', 'oppo', 'vivo', 'samsung', 'oneplus', 'apple', 'nothing'],
+  superb: ['nothing', 'apple', 'oneplus', 'vivo', 'samsung', 'motorola', 'oppo', 'xiaomi', 'realme', 'poco'],
+}
 
 const BUY_SLIDES = [
   {
@@ -146,19 +155,6 @@ const BUY_SLIDES = [
   },
 ]
 
-const BUY_BRAND_ORDER = [
-  'apple',
-  'samsung',
-  'oneplus',
-  'vivo',
-  'oppo',
-  'poco',
-  'motorola',
-  'realme',
-  'nothing',
-  'xiaomi',
-]
-
 const BUY_SLIDE_COUNT = BUY_SLIDES.length
 const LOOP_BUY_SLIDES = [
   { ...BUY_SLIDES[BUY_SLIDE_COUNT - 1], loopKey: 'buy-clone-last' },
@@ -184,9 +180,22 @@ export function BuyPhonePage({
   const [isAnimating, setIsAnimating] = useState(true)
   const touchStartX = useRef(0)
   const didSwipeRef = useRef(false)
+  const cardRefs = useRef({})
+  const prevRectsRef = useRef({})
 
   const activeCondition = CONDITION_FILTERS.find((c) => c.id === condition) || CONDITION_FILTERS[0]
   const activeDot = (trackIndex - 1 + BUY_SLIDE_COUNT) % BUY_SLIDE_COUNT
+
+  const handleSelectCondition = (nextId) => {
+    if (nextId === condition) return
+    // Snapshot current card positions (First step of FLIP)
+    const rects = {}
+    Object.entries(cardRefs.current).forEach(([id, el]) => {
+      if (el) rects[id] = el.getBoundingClientRect()
+    })
+    prevRectsRef.current = rects
+    setCondition(nextId)
+  }
 
   const moveTrack = (nextIndex) => {
     setIsAnimating(true)
@@ -226,9 +235,47 @@ export function BuyPhonePage({
     return () => clearInterval(timer)
   }, [trackIndex])
 
-  const orderedBrands = BUY_BRAND_ORDER.map((id) => BRANDS.find((b) => b.id === id))
+  const currentOrder = BRAND_ORDERS_BY_CONDITION[condition] || BRAND_ORDERS_BY_CONDITION.all
+  const orderedBrands = currentOrder
+    .map((id) => BRANDS.find((b) => b.id === id))
     .filter(Boolean)
     .filter((b) => b.name.toLowerCase().includes(search.trim().toLowerCase()))
+
+  // Play smooth FLIP sliding animation whenever brand order changes
+  useLayoutEffect(() => {
+    const prevRects = prevRectsRef.current
+    if (!prevRects || Object.keys(prevRects).length === 0) return
+
+    Object.entries(cardRefs.current).forEach(([id, el]) => {
+      const prev = prevRects[id]
+      if (!el || !prev) return
+      const next = el.getBoundingClientRect()
+      const dx = prev.left - next.left
+      const dy = prev.top - next.top
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
+
+      el.style.transition = 'none'
+      el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(0.95)`
+      el.style.zIndex = '20'
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          el.style.transition = 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)'
+          el.style.transform = 'translate3d(0, 0, 0) scale(1)'
+        })
+      })
+
+      const cleanup = () => {
+        el.style.transition = ''
+        el.style.transform = ''
+        el.style.zIndex = ''
+      }
+      el.addEventListener('transitionend', cleanup, { once: true })
+      setTimeout(cleanup, 650)
+    })
+
+    prevRectsRef.current = {}
+  }, [condition])
 
   return (
     <>
@@ -308,7 +355,7 @@ export function BuyPhonePage({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setCondition(item.id)}
+                  onClick={() => handleSelectCondition(item.id)}
                   className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold transition active:scale-95 sm:px-3.5 sm:py-1.5 sm:text-xs ${
                     active
                       ? 'border-[#BE185D] bg-gradient-to-r from-[#9D174D] to-[#DB2777] text-white shadow-[0_3px_10px_rgba(190,24,93,0.28)]'
@@ -456,11 +503,11 @@ export function BuyPhonePage({
           </div>
         </section>
 
-        {/* Shop by Brand */}
+        {/* Pick Your Top Brand (Animated FLIP Reorder) */}
         <section className="mx-auto w-full max-w-6xl px-3 pt-3.5 pb-2 sm:px-6 md:pt-8 md:pb-6 lg:px-8">
           <div className="flex items-center justify-between">
             <h2 className="text-[17.5px] font-extrabold tracking-tight text-slate-900 sm:text-xl md:text-[26px]">
-              {lang === 'en' ? 'Shop by Brand' : 'ब्रांड के अनुसार खरीदें'}
+              {lang === 'en' ? 'Pick Your Top Brand' : 'अपना पसंदीदा ब्रांड चुनें'}
             </h2>
             <button
               type="button"
@@ -480,9 +527,12 @@ export function BuyPhonePage({
               {orderedBrands.map((brand) => (
                 <button
                   key={brand.id}
+                  ref={(el) => {
+                    if (el) cardRefs.current[brand.id] = el
+                  }}
                   type="button"
                   onClick={() => onSelectBrand(brand)}
-                  className="group flex cursor-pointer flex-col items-center rounded-xl py-1 transition hover:bg-pink-50/80 active:scale-95 sm:rounded-2xl sm:border sm:border-transparent sm:p-3 sm:hover:border-pink-200 sm:hover:shadow-sm"
+                  className="group relative flex cursor-pointer flex-col items-center rounded-xl py-1 will-change-transform hover:bg-pink-50/80 active:scale-95 sm:rounded-2xl sm:border sm:border-transparent sm:p-3 sm:hover:border-pink-200 sm:hover:shadow-sm"
                 >
                   <div className="flex h-[64px] w-[64px] items-center justify-center sm:h-22 sm:w-22 md:h-26 md:w-26">
                     <img

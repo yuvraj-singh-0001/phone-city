@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ALL_CATALOG_ITEMS,
   BUY_CATALOG_ITEMS,
@@ -116,10 +116,40 @@ export function CategoriesPage({
   )
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [paneReady, setPaneReady] = useState(true)
+
+  const cardRefs = useRef({})
+  const prevRectsRef = useRef({})
+  const rightScrollRef = useRef(null)
+
+  const snapshotCards = () => {
+    const rects = {}
+    Object.entries(cardRefs.current).forEach(([id, el]) => {
+      if (el) rects[id] = el.getBoundingClientRect()
+    })
+    prevRectsRef.current = rects
+  }
+
+  const triggerPaneTransition = () => {
+    snapshotCards()
+    setPaneReady(false)
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setPaneReady(true))
+    })
+  }
 
   useEffect(() => {
+    snapshotCards()
     setSelectedRail(mode === 'repair' ? 'all-repairs' : initialSection || 'for-you')
     setQuery('')
+    if (rightScrollRef.current) {
+      rightScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    setPaneReady(false)
+    const id = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setPaneReady(true))
+    })
+    return () => cancelAnimationFrame(id)
   }, [mode, initialSection])
 
   const railItems = useMemo(() => {
@@ -339,6 +369,44 @@ export function CategoriesPage({
     ]
   }, [mode, query, selectedRail])
 
+  // Run silky-smooth FLIP glide animation whenever cards move across Sell / Buy / Repair or rail changes
+  useLayoutEffect(() => {
+    const prevRects = prevRectsRef.current
+    if (!prevRects || Object.keys(prevRects).length === 0) return
+
+    Object.entries(cardRefs.current).forEach(([id, el]) => {
+      const prev = prevRects[id]
+      if (!el || !prev) return
+      const next = el.getBoundingClientRect()
+      const dx = prev.left - next.left
+      const dy = prev.top - next.top
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
+
+      el.style.transition = 'none'
+      el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(0.95)`
+      el.style.zIndex = '20'
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          el.style.transition = 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)'
+          el.style.transform = 'translate3d(0, 0, 0) scale(1)'
+        })
+      })
+
+      const cleanup = () => {
+        el.style.transition = ''
+        el.style.transform = ''
+        el.style.zIndex = ''
+      }
+      el.addEventListener('transitionend', cleanup, { once: true })
+      setTimeout(cleanup, 600)
+    })
+
+    prevRectsRef.current = {}
+  }, [mode, selectedRail])
+
+  const modeIndex = mode === 'sell' ? 0 : mode === 'buy' ? 1 : 2
+
   return (
     <div className="flex h-[calc(100dvh-60px)] w-full flex-col bg-white md:h-[calc(100vh-80px)]">
       {/* Dynamic Header Bar + Inline Sell / Buy / Repair Switcher */}
@@ -404,18 +472,28 @@ export function CategoriesPage({
             </div>
           </div>
 
-          {/* Dynamic Mode Switcher: Sell | Buy | Repair */}
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1 sm:max-w-sm">
+          {/* Dynamic Mode Switcher with Sliding Active Pill: Sell | Buy | Repair */}
+          <div className="relative mt-2.5 grid grid-cols-3 rounded-xl bg-slate-100 p-1 sm:max-w-sm">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-white shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{ transform: `translateX(${modeIndex * 100}%)` }}
+            />
             {[
-              { id: 'sell', labelEn: 'Sell Device', labelHi: 'बेचें', activeClass: 'text-[#6D28D9] shadow-sm bg-white' },
-              { id: 'buy', labelEn: 'Buy Device', labelHi: 'खरीदें', activeClass: 'text-[#BE185D] shadow-sm bg-white' },
-              { id: 'repair', labelEn: 'Repair', labelHi: 'रिपेयर', activeClass: 'text-[#0E7490] shadow-sm bg-white' },
+              { id: 'sell', labelEn: 'Sell Device', labelHi: 'बेचें', activeClass: 'text-[#6D28D9]' },
+              { id: 'buy', labelEn: 'Buy Device', labelHi: 'खरीदें', activeClass: 'text-[#BE185D]' },
+              { id: 'repair', labelEn: 'Repair', labelHi: 'रिपेयर', activeClass: 'text-[#0E7490]' },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => onSelectService(tab.id)}
-                className={`cursor-pointer rounded-lg py-1.5 text-xs font-extrabold transition ${
+                onClick={() => {
+                  if (mode !== tab.id) {
+                    snapshotCards()
+                    onSelectService(tab.id)
+                  }
+                }}
+                className={`relative z-10 cursor-pointer rounded-lg py-1.5 text-xs font-extrabold transition-colors duration-200 ${
                   mode === tab.id ? tab.activeClass : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -473,8 +551,13 @@ export function CategoriesPage({
                 key={rail.id}
                 type="button"
                 onClick={() => {
+                  if (selectedRail === rail.id && !query) return
                   setQuery('')
+                  triggerPaneTransition()
                   setSelectedRail(rail.id)
+                  if (rightScrollRef.current) {
+                    rightScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+                  }
                 }}
                 className={`relative flex w-full cursor-pointer flex-col items-center gap-1 border-b border-slate-200/50 px-1.5 py-2.5 text-center transition md:flex-row md:gap-3 md:px-4 md:py-3 md:text-left ${
                   isActive
@@ -508,8 +591,11 @@ export function CategoriesPage({
           })}
         </aside>
 
-        {/* Right Dynamic Grid */}
-        <div className="flex-1 overflow-y-auto bg-white px-3 pt-3.5 pb-24 sm:px-5 md:px-6 md:pt-5 md:pb-8">
+        {/* Right Dynamic Grid with Smooth FLIP & Section Slide Motion */}
+        <div
+          ref={rightScrollRef}
+          className="flex-1 overflow-y-auto bg-white px-3 pt-3.5 pb-24 sm:px-5 md:px-6 md:pt-5 md:pb-8"
+        >
           {sections.length === 0 ? (
             <div className="my-10 rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-10 text-center">
               <p className="text-sm font-bold text-slate-700">
@@ -524,7 +610,11 @@ export function CategoriesPage({
               </button>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div
+              className={`space-y-6 transition-all duration-300 ease-out ${
+                paneReady ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-60'
+              }`}
+            >
               {sections.map((section) => (
                 <section key={section.id}>
                   <h3 className="mb-3 text-[14.5px] font-extrabold tracking-tight text-slate-900 sm:text-base md:text-lg">
@@ -546,12 +636,16 @@ export function CategoriesPage({
                               ? `${cfg.pricePrefixEn}${item.topPrice}`
                               : `${item.topPrice}${cfg.priceSuffixHi}`
 
+                      const cardKey = `${section.id}-${item.id}`
                       return (
                         <button
-                          key={item.id}
+                          key={cardKey}
+                          ref={(el) => {
+                            if (el) cardRefs.current[item.id] = el
+                          }}
                           type="button"
                           onClick={() => onSelectItem({ ...item, mode })}
-                          className="group flex cursor-pointer flex-col items-center text-center transition active:scale-95"
+                          className="group relative flex cursor-pointer flex-col items-center text-center will-change-transform active:scale-95"
                         >
                           <div className="relative w-full overflow-hidden rounded-2xl border border-slate-100 bg-[#F7F6FB] pt-2 pb-6 shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition group-hover:border-slate-300 group-hover:shadow-md">
                             {item.time && mode === 'repair' && (
