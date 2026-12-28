@@ -14,6 +14,8 @@ import { MenuDrawer } from './components/modals/MenuDrawer'
 import { SellPhoneHome } from './pages/sell-phone/SellPhoneHome'
 import { BuyPhonePage } from './pages/buy-phone/BuyPhonePage'
 import { RepairPage } from './pages/repair/RepairPage'
+import { QuotePage } from './pages/quote/QuotePage'
+import { DeviceQuoteFlow } from './pages/quote/DeviceQuoteFlow'
 import { CategoriesPage } from './pages/categories/CategoriesPage'
 import { ServiceTransitionOverlay } from './components/common/ServiceTransitionOverlay'
 
@@ -26,6 +28,7 @@ function App() {
   const [categorySection, setCategorySection] = useState('for-you')
   const [buyCondition, setBuyCondition] = useState('all')
   const [selectedBrand, setSelectedBrand] = useState(null)
+  const [quoteItem, setQuoteItem] = useState(null)
   const [showLocationSheet, setShowLocationSheet] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const [toast, setToast] = useState('')
@@ -54,8 +57,9 @@ function App() {
 
   // Keep mobile browser status bar / address bar color synced with the active service theme
   useEffect(() => {
-    const themeColor =
-      activeTab === 'categories'
+    const themeColor = quoteItem
+      ? '#3B1178'
+      : activeTab === 'categories'
         ? '#FFFFFF'
         : activeService === 'buy'
           ? '#5B0F47'
@@ -70,7 +74,7 @@ function App() {
       document.head.appendChild(meta)
     }
     meta.setAttribute('content', themeColor)
-  }, [activeTab, activeService])
+  }, [activeTab, activeService, quoteItem])
 
   const triggerToast = (msg) => setToast(msg)
 
@@ -275,6 +279,7 @@ function App() {
       setCategorySection(s.section || 'for-you')
       setShowLocationSheet(Boolean(s.location))
       setShowMenu(Boolean(s.menu))
+      setQuoteItem(s.fullQuoteId ? [...ALL_CATALOG_ITEMS, ...BUY_CATALOG_ITEMS].find((i) => i.id === s.fullQuoteId) || null : null)
       if (s.quoteId) {
         const allItems = [...ALL_CATALOG_ITEMS, ...BUY_CATALOG_ITEMS, ...REPAIR_PARTS_CATALOG]
         const found = allItems.find((item) => item.id === s.quoteId) || null
@@ -436,6 +441,18 @@ function App() {
         onClose={() => closeTopOverlay(() => setSelectedBrand(null))}
         onGetQuote={(chosenMode) => {
           const modeUsed = chosenMode || selectedBrand.mode
+          if (
+            modeUsed === 'sell' &&
+            (selectedBrand.category === 'phones' ||
+              selectedBrand.category === 'laptops' ||
+              selectedBrand.category === 'audio')
+          ) {
+            const target = selectedBrand
+            setSelectedBrand(null)
+            setQuoteItem(target)
+            pushNavState({ quoteId: null, fullQuoteId: target.id })
+            return
+          }
           const actionMsg =
             modeUsed === 'buy'
               ? `${selectedBrand.name} added to Cart`
@@ -475,6 +492,39 @@ function App() {
         retargetTick={`${activeTab}-${activeService}`}
         lang={lang}
       />
+
+      {/* Full-Screen Interactive Sell Quote Calculator (Phones + Laptops + Earbuds!) */}
+      {quoteItem && quoteItem.category === 'phones' && (
+        <QuotePage
+          item={quoteItem}
+          location={location}
+          onClose={() => closeTopOverlay(() => setQuoteItem(null))}
+          onConfirmBooking={(lockedPrice, variantLbl, payout) => {
+            triggerToast(
+              `Pickup booked for ${quoteItem.name} (${variantLbl}) • ₹${lockedPrice.toLocaleString('en-IN')} via ${payout.toUpperCase()}`,
+            )
+            setQuoteItem(null)
+            setActiveTab('home')
+            setActiveService('sell')
+            pushNavState({ tab: 'home', service: 'sell', quoteId: null, fullQuoteId: null })
+          }}
+        />
+      )}
+      {quoteItem && (quoteItem.category === 'laptops' || quoteItem.category === 'audio') && (
+        <DeviceQuoteFlow
+          item={quoteItem}
+          onClose={() => closeTopOverlay(() => setQuoteItem(null))}
+          onConfirmBooking={(lockedPrice, label, payout) => {
+            triggerToast(
+              `Pickup booked for ${quoteItem.name} (${label}) • ₹${lockedPrice.toLocaleString('en-IN')} via ${payout.toUpperCase()}`,
+            )
+            setQuoteItem(null)
+            setActiveTab('home')
+            setActiveService('sell')
+            pushNavState({ tab: 'home', service: 'sell', quoteId: null, fullQuoteId: null })
+          }}
+        />
+      )}
     </div>
   )
 }
