@@ -7,6 +7,8 @@ export function SellPhoneHome({
   t,
   search,
   onSearchChange,
+  entered = true,
+  headingGlow = false,
   onSelectBrand,
   onViewAllCategories,
   onSlideAction,
@@ -16,6 +18,9 @@ export function SellPhoneHome({
     brand.name.toLowerCase().includes(search.trim().toLowerCase()),
   )
   const visibleBrands = filteredBrands.slice(0, 10)
+  const cardSettle = entered
+    ? 'translate-y-0 opacity-100'
+    : 'translate-y-2 opacity-65'
 
   return (
     <>
@@ -87,12 +92,27 @@ export function SellPhoneHome({
 
       {/* Main Content */}
       <main className="flex-1 bg-white pb-20 md:pb-0">
-        <HeroCarousel lang={lang} onSlideAction={onSlideAction} />
+        <div
+          className={`transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] ${cardSettle}`}
+          style={{ transitionDelay: entered ? '40ms' : '0ms' }}
+        >
+          <HeroCarousel lang={lang} onSlideAction={onSlideAction} />
+        </div>
 
         {/* Select Your Brand to Sell */}
-        <section className="mx-auto w-full max-w-6xl px-3 pt-3.5 pb-2 sm:px-6 md:pt-8 md:pb-6 lg:px-8">
+        <section
+          data-brand-section
+          className="mx-auto w-full max-w-6xl px-3 pt-3.5 pb-2 sm:px-6 md:pt-8 md:pb-6 lg:px-8"
+        >
           <div className="flex items-center justify-between">
-            <h2 className="text-[17.5px] font-extrabold tracking-tight text-slate-900 sm:text-xl md:text-[26px]">
+            <h2
+              data-brand-heading
+              className={`inline-block origin-left text-[17.5px] font-extrabold tracking-tight transition-all duration-350 ease-out sm:text-xl md:text-[26px] ${
+                headingGlow
+                  ? 'scale-[1.03] text-[#5B21B6] drop-shadow-[0_0_14px_rgba(124,58,237,0.52)]'
+                  : 'scale-100 text-slate-900'
+              }`}
+            >
               {t.selectBrand}
             </h2>
             <button
@@ -104,6 +124,10 @@ export function SellPhoneHome({
             </button>
           </div>
 
+          <div
+            className={`transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] ${cardSettle}`}
+            style={{ transitionDelay: entered ? '100ms' : '0ms' }}
+          >
           {visibleBrands.length === 0 ? (
             <div className="my-6 rounded-xl border border-dashed border-purple-200 bg-purple-50/60 py-8 text-center text-sm font-medium text-slate-500">
               {t.noBrands}
@@ -131,10 +155,14 @@ export function SellPhoneHome({
               ))}
             </div>
           )}
+          </div>
         </section>
 
         {/* Instant Cash Deals Ribbon Banner */}
-        <section className="mt-2 w-full bg-gradient-to-b from-white via-[#F5F0FF] to-[#EDE5FF] pt-1 pb-5 md:mt-4">
+        <section
+          className={`mt-2 w-full bg-gradient-to-b from-white via-[#F5F0FF] to-[#EDE5FF] pt-1 pb-5 transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] md:mt-4 ${cardSettle}`}
+          style={{ transitionDelay: entered ? '150ms' : '0ms' }}
+        >
           <div className="mx-auto w-full max-w-6xl px-3 sm:px-6 lg:px-8">
             <CashDealsRibbon title={t.cashDealsTitle} subtitle={t.cashDealsSub} />
           </div>

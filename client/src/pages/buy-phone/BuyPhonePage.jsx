@@ -170,11 +170,16 @@ export function BuyPhonePage({
   onSearchChange,
   condition = 'all',
   onChangeCondition,
+  entered = true,
+  headingGlow = false,
   onSelectBrand,
   onViewAllCategories,
   onSlideAction,
   onTriggerToast,
 }) {
+  const cardSettle = entered
+    ? 'translate-y-0 opacity-100'
+    : 'translate-y-2 opacity-65'
   const [trackIndex, setTrackIndex] = useState(1)
   const [isAnimating, setIsAnimating] = useState(true)
   const touchStartX = useRef(0)
@@ -384,7 +389,10 @@ export function BuyPhonePage({
         </section>
 
         {/* Infinite Seamless Berry Hero Carousel */}
-        <section className="mx-auto w-full max-w-6xl pt-2.5 md:pt-4">
+        <section
+          className={`mx-auto w-full max-w-6xl pt-2.5 transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] md:pt-4 ${cardSettle}`}
+          style={{ transitionDelay: entered ? '40ms' : '0ms' }}
+        >
           <div
             onTouchStart={(e) => {
               touchStartX.current = e.touches[0].clientX
@@ -503,9 +511,19 @@ export function BuyPhonePage({
         </section>
 
         {/* Pick Your Top Brand (Animated FLIP Reorder) */}
-        <section className="mx-auto w-full max-w-6xl px-3 pt-3.5 pb-2 sm:px-6 md:pt-8 md:pb-6 lg:px-8">
+        <section
+          data-brand-section
+          className="mx-auto w-full max-w-6xl px-3 pt-3.5 pb-2 sm:px-6 md:pt-8 md:pb-6 lg:px-8"
+        >
           <div className="flex items-center justify-between">
-            <h2 className="text-[17.5px] font-extrabold tracking-tight text-slate-900 sm:text-xl md:text-[26px]">
+            <h2
+              data-brand-heading
+              className={`inline-block origin-left text-[17.5px] font-extrabold tracking-tight transition-all duration-350 ease-out sm:text-xl md:text-[26px] ${
+                headingGlow
+                  ? 'scale-[1.03] text-[#9D174D] drop-shadow-[0_0_14px_rgba(236,72,153,0.56)]'
+                  : 'scale-100 text-slate-900'
+              }`}
+            >
               {lang === 'en' ? 'Pick Your Top Brand' : 'अपना पसंदीदा ब्रांड चुनें'}
             </h2>
             <button
@@ -517,6 +535,10 @@ export function BuyPhonePage({
             </button>
           </div>
 
+          <div
+            className={`transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] ${cardSettle}`}
+            style={{ transitionDelay: entered ? '100ms' : '0ms' }}
+          >
           {orderedBrands.length === 0 ? (
             <div className="my-6 rounded-xl border border-dashed border-pink-200 bg-pink-50/50 py-8 text-center text-sm font-medium text-slate-500">
               {lang === 'en' ? 'No matching brand found' : 'कोई ब्रांड नहीं मिला'}
@@ -547,10 +569,14 @@ export function BuyPhonePage({
               ))}
             </div>
           )}
+          </div>
         </section>
 
         {/* Mega Refurb Sale Ribbon Banner */}
-        <section className="mt-2 w-full bg-gradient-to-b from-white via-[#FDF2F8] to-[#FCE7F3] pt-1 pb-5 md:mt-4">
+        <section
+          className={`mt-2 w-full bg-gradient-to-b from-white via-[#FDF2F8] to-[#FCE7F3] pt-1 pb-5 transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] md:mt-4 ${cardSettle}`}
+          style={{ transitionDelay: entered ? '150ms' : '0ms' }}
+        >
           <div className="mx-auto w-full max-w-6xl px-3 sm:px-6 lg:px-8">
             <CashDealsRibbon
               title={lang === 'en' ? 'MEGA REFURB SALE' : 'मेगा रिफ़र्ब सेल'}

@@ -180,8 +180,12 @@ export function Header({
                   key={item.id}
                   type="button"
                   aria-pressed={isSelected}
-                  onClick={() => {
-                    onSelectService(item.id, true)
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect()
+                    onSelectService(item.id, true, {
+                      x: rect.left + rect.width / 2,
+                      y: rect.top + rect.height / 2,
+                    })
                   }}
                   className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-xl border px-1 py-1.5 transition-all duration-200 active:scale-95 sm:flex-row sm:gap-2 sm:px-3 sm:py-2 md:px-4 md:py-2.5 ${
                     isSelected

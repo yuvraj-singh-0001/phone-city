@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { UI_TEXT } from './data/homeData'
 import {
   ALL_CATALOG_ITEMS,
@@ -14,6 +14,7 @@ import { MenuDrawer } from './components/modals/MenuDrawer'
 import { SellPhoneHome } from './pages/sell-phone/SellPhoneHome'
 import { BuyPhonePage } from './pages/buy-phone/BuyPhonePage'
 import { CategoriesPage } from './pages/categories/CategoriesPage'
+import { ServiceTransitionOverlay } from './components/common/ServiceTransitionOverlay'
 
 function App() {
   const [lang, setLang] = useState('en')
@@ -28,15 +29,46 @@ function App() {
   const [showMenu, setShowMenu] = useState(false)
   const [toast, setToast] = useState('')
   const [viewEntered, setViewEntered] = useState(true)
+  const [serviceTransition, setServiceTransition] = useState(null)
+  const [headingGlow, setHeadingGlow] = useState(false)
+  const fxTimersRef = useRef([])
+  const isSwitchingRef = useRef(false)
 
   const t = UI_TEXT[lang]
 
   useEffect(() => {
+    return () => {
+      fxTimersRef.current.forEach(clearTimeout)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (isSwitchingRef.current) return
     setViewEntered(false)
     const id = requestAnimationFrame(() => {
       requestAnimationFrame(() => setViewEntered(true))
     })
     return () => cancelAnimationFrame(id)
+  }, [activeTab, activeService])
+
+  // Keep mobile browser status bar / address bar color synced with the active service theme
+  useEffect(() => {
+    const themeColor =
+      activeTab === 'categories'
+        ? '#FFFFFF'
+        : activeService === 'buy'
+          ? '#5B0F47'
+          : activeService === 'repair'
+            ? '#0E7490'
+            : '#5E22B8'
+
+    let meta = document.querySelector('meta[name="theme-color"]')
+    if (!meta) {
+      meta = document.createElement('meta')
+      meta.setAttribute('name', 'theme-color')
+      document.head.appendChild(meta)
+    }
+    meta.setAttribute('content', themeColor)
   }, [activeTab, activeService])
 
   const triggerToast = (msg) => setToast(msg)
@@ -69,7 +101,69 @@ function App() {
     pushNavState({ tab: 'categories', service: activeService, section: sectionKey, quoteId: null })
   }
 
-  const handleSelectService = (serviceId, openCatalogForOther = false) => {
+  const handleSelectService = (serviceId, openCatalogForOther = false, sourceRect = null) => {
+    const resolvedTarget = serviceId === 'quote' ? 'sell' : serviceId
+    const isMajorSwitch =
+      openCatalogForOther &&
+      sourceRect &&
+      (serviceId === 'sell' || serviceId === 'buy' || serviceId === 'repair') &&
+      (serviceId !== activeService ||
+        (serviceId === 'buy' && activeTab !== 'home') ||
+        (serviceId === 'sell' && activeTab !== 'home'))
+
+    if (isMajorSwitch) {
+      fxTimersRef.current.forEach(clearTimeout)
+      fxTimersRef.current = []
+      isSwitchingRef.current = true
+
+      // Launch cinematic blur + flying icon from tapped card down into the brand heading letters
+      setServiceTransition({
+        id: Date.now(),
+        service: resolvedTarget,
+        from: sourceRect,
+      })
+      setHeadingGlow(false)
+      setViewEntered(false)
+
+      // Swap the underlying page softly while blurred so the icon targets the new heading letters
+      const tSwap = setTimeout(() => {
+        setActiveService(resolvedTarget)
+        if (serviceId === 'buy' || serviceId === 'sell') {
+          setActiveTab('home')
+          window.scrollTo({ top: 0, behavior: 'instant' })
+          pushNavState({ tab: 'home', service: serviceId, quoteId: null })
+        } else if (serviceId === 'repair') {
+          setCategorySection('for-you')
+          setActiveTab('categories')
+          window.scrollTo({ top: 0, behavior: 'instant' })
+          pushNavState({ tab: 'categories', service: 'repair', section: 'for-you', quoteId: null })
+        }
+      }, 340)
+
+      // Pulse the brand heading text right as the icon slips inside it
+      const tGlow = setTimeout(() => {
+        setHeadingGlow(true)
+      }, 680)
+
+      // Cascade sections in smoothly from top to bottom right after the icon hides inside the text
+      const tReveal = setTimeout(() => {
+        isSwitchingRef.current = false
+        setViewEntered(true)
+      }, 760)
+
+      const tGlowOff = setTimeout(() => {
+        setHeadingGlow(false)
+      }, 1050)
+
+      // Cleanly unmount overlay
+      const tEnd = setTimeout(() => {
+        setServiceTransition(null)
+      }, 1120)
+
+      fxTimersRef.current = [tSwap, tGlow, tReveal, tGlowOff, tEnd]
+      return
+    }
+
     setActiveService(serviceId)
     if (openCatalogForOther && serviceId === 'buy') {
       setActiveTab('home')
@@ -230,8 +324,12 @@ function App() {
       />
 
       <div
-        className={`flex flex-1 flex-col transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          viewEntered ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-3 scale-[0.98] opacity-0'
+        className={`flex flex-1 flex-col transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          serviceTransition
+            ? 'blur-[2.5px] opacity-80'
+            : activeTab === 'categories' && !viewEntered
+              ? 'translate-y-4 opacity-0'
+              : 'blur-0 translate-y-0 opacity-100'
         }`}
       >
       {activeTab === 'categories' ? (
@@ -256,6 +354,8 @@ function App() {
             onSearchChange={setSearch}
             condition={buyCondition}
             onChangeCondition={setBuyCondition}
+            entered={viewEntered}
+            headingGlow={headingGlow}
             onSelectBrand={openBrandCatalog}
             onSlideAction={handleBuySlideAction}
             onViewAllCategories={() => {
@@ -273,6 +373,8 @@ function App() {
             t={t}
             search={search}
             onSearchChange={setSearch}
+            entered={viewEntered}
+            headingGlow={headingGlow}
             onSelectBrand={openBrandCatalog}
             onSlideAction={handleSellSlideAction}
             onViewAllCategories={() => {
@@ -338,6 +440,13 @@ function App() {
           closeTopOverlay(() => setShowMenu(false))
           triggerToast(item)
         }}
+      />
+
+      {/* Cinematic blur + flying service icon transition */}
+      <ServiceTransitionOverlay
+        transition={serviceTransition}
+        retargetTick={`${activeTab}-${activeService}`}
+        lang={lang}
       />
     </div>
   )

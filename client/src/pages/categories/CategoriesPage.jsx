@@ -503,7 +503,10 @@ export function CategoriesPage({
         <div className="mx-auto w-full max-w-6xl px-4 pt-3 pb-2.5 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="truncate text-[17px] font-extrabold tracking-tight text-slate-900 sm:text-xl">
+              <h2
+                data-brand-heading
+                className="inline-block truncate text-[17px] font-extrabold tracking-tight text-slate-900 sm:text-xl"
+              >
                 {lang === 'en' ? cfg.titleEn : cfg.titleHi}
               </h2>
               <p className={`text-[10.5px] font-semibold sm:text-xs ${cfg.accentText}`}>
