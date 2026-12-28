@@ -227,6 +227,9 @@ export function CategoriesPage({
       setSelectedRail(mode === 'repair' ? 'all-repairs' : initialSection || 'for-you')
       setRepairFilter('all')
       setQuery('')
+      if (mode === 'sell' && initialSection && initialSection.startsWith('brand-')) {
+        setSearchOpen(true)
+      }
     }
     if (rightScrollRef.current) {
       rightScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' })
@@ -521,8 +524,14 @@ export function CategoriesPage({
       return [
         {
           id: `${brandId}-phones`,
-          titleEn: `${brandMeta?.name || brandId} Smartphones (${brandPhones.length})`,
-          titleHi: `${brandMeta?.name || brandId} स्मार्टफ़ोन (${brandPhones.length})`,
+          titleEn:
+            mode === 'sell'
+              ? `Choose Your ${brandMeta?.name || brandId} Model (${brandPhones.length})`
+              : `${brandMeta?.name || brandId} Smartphones (${brandPhones.length})`,
+          titleHi:
+            mode === 'sell'
+              ? `अपना ${brandMeta?.name || brandId} मॉडल चुनें (${brandPhones.length})`
+              : `${brandMeta?.name || brandId} स्मार्टफ़ोन (${brandPhones.length})`,
           items: brandPhones,
         },
         {
