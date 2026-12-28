@@ -1,9 +1,24 @@
 import { WhatsAppIcon } from '../common/Icons'
 
 export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTriggerToast, t }) {
-  const accentText = activeService === 'buy' ? 'text-[#9D174D]' : 'text-[#6D28D9]'
-  const accentBar = activeService === 'buy' ? 'bg-[#9D174D]' : 'bg-[#6D28D9]'
-  const accentPill = activeService === 'buy' ? 'bg-pink-100/80' : 'bg-purple-100/80'
+  const accentText =
+    activeService === 'buy'
+      ? 'text-[#9D174D]'
+      : activeService === 'repair'
+        ? 'text-[#0891B2]'
+        : 'text-[#6D28D9]'
+  const accentBar =
+    activeService === 'buy'
+      ? 'bg-[#9D174D]'
+      : activeService === 'repair'
+        ? 'bg-[#0891B2]'
+        : 'bg-[#6D28D9]'
+  const accentPill =
+    activeService === 'buy'
+      ? 'bg-pink-100/80'
+      : activeService === 'repair'
+        ? 'bg-cyan-100/80'
+        : 'bg-purple-100/80'
 
   return (
     <nav

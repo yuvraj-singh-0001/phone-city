@@ -3,8 +3,8 @@ import { UI_TEXT } from './data/homeData'
 import {
   ALL_CATALOG_ITEMS,
   BUY_CATALOG_ITEMS,
-  REPAIR_SERVICES,
 } from './data/catalogData'
+import { REPAIR_PARTS_CATALOG } from './data/repairCatalogData'
 import { Header } from './components/layout/Header'
 import { BottomNav } from './components/layout/BottomNav'
 import { Footer } from './components/layout/Footer'
@@ -13,6 +13,7 @@ import { LocationSheet } from './components/modals/LocationSheet'
 import { MenuDrawer } from './components/modals/MenuDrawer'
 import { SellPhoneHome } from './pages/sell-phone/SellPhoneHome'
 import { BuyPhonePage } from './pages/buy-phone/BuyPhonePage'
+import { RepairPage } from './pages/repair/RepairPage'
 import { CategoriesPage } from './pages/categories/CategoriesPage'
 import { ServiceTransitionOverlay } from './components/common/ServiceTransitionOverlay'
 
@@ -59,7 +60,7 @@ function App() {
         : activeService === 'buy'
           ? '#5B0F47'
           : activeService === 'repair'
-            ? '#0E7490'
+            ? '#0C2D57'
             : '#5E22B8'
 
     let meta = document.querySelector('meta[name="theme-color"]')
@@ -107,9 +108,7 @@ function App() {
       openCatalogForOther &&
       sourceRect &&
       (serviceId === 'sell' || serviceId === 'buy' || serviceId === 'repair') &&
-      (serviceId !== activeService ||
-        (serviceId === 'buy' && activeTab !== 'home') ||
-        (serviceId === 'sell' && activeTab !== 'home'))
+      (serviceId !== activeService || activeTab !== 'home')
 
     if (isMajorSwitch) {
       fxTimersRef.current.forEach(clearTimeout)
@@ -128,16 +127,9 @@ function App() {
       // Swap the underlying page softly while blurred so the icon targets the new heading letters
       const tSwap = setTimeout(() => {
         setActiveService(resolvedTarget)
-        if (serviceId === 'buy' || serviceId === 'sell') {
-          setActiveTab('home')
-          window.scrollTo({ top: 0, behavior: 'instant' })
-          pushNavState({ tab: 'home', service: serviceId, quoteId: null })
-        } else if (serviceId === 'repair') {
-          setCategorySection('for-you')
-          setActiveTab('categories')
-          window.scrollTo({ top: 0, behavior: 'instant' })
-          pushNavState({ tab: 'categories', service: 'repair', section: 'for-you', quoteId: null })
-        }
+        setActiveTab('home')
+        window.scrollTo({ top: 0, behavior: 'instant' })
+        pushNavState({ tab: 'home', service: serviceId, quoteId: null })
       }, 340)
 
       // Pulse the brand heading text right as the icon slips inside it
@@ -165,17 +157,10 @@ function App() {
     }
 
     setActiveService(serviceId)
-    if (openCatalogForOther && serviceId === 'buy') {
+    if (openCatalogForOther && (serviceId === 'buy' || serviceId === 'repair' || serviceId === 'sell')) {
       setActiveTab('home')
       window.scrollTo({ top: 0, behavior: 'instant' })
-      pushNavState({ tab: 'home', service: 'buy', quoteId: null })
-      return
-    }
-    if (openCatalogForOther && serviceId === 'repair') {
-      setCategorySection('for-you')
-      setActiveTab('categories')
-      window.scrollTo({ top: 0, behavior: 'instant' })
-      pushNavState({ tab: 'categories', service: 'repair', section: 'for-you', quoteId: null })
+      pushNavState({ tab: 'home', service: serviceId, quoteId: null })
       return
     }
     if (openCatalogForOther && serviceId === 'quote') {
@@ -185,11 +170,6 @@ function App() {
       window.scrollTo({ top: 0, behavior: 'instant' })
       pushNavState({ tab: 'categories', service: 'sell', section: 'for-you', quoteId: null })
       triggerToast('Select a device for 60s Quote')
-      return
-    }
-    if (openCatalogForOther && serviceId === 'sell') {
-      setActiveTab('home')
-      pushNavState({ tab: 'home', service: 'sell', quoteId: null })
       return
     }
     pushNavState({ service: serviceId, quoteId: null })
@@ -231,6 +211,16 @@ function App() {
       return
     }
     setActiveService('buy')
+    selectTab('categories', 'for-you')
+  }
+
+  const handleRepairSlideAction = (slide) => {
+    const found = REPAIR_PARTS_CATALOG.find((s) => s.id === slide.targetId)
+    if (found) {
+      openQuote({ ...found, mode: 'repair' })
+      return
+    }
+    setActiveService('repair')
     selectTab('categories', 'for-you')
   }
 
@@ -286,7 +276,7 @@ function App() {
       setShowLocationSheet(Boolean(s.location))
       setShowMenu(Boolean(s.menu))
       if (s.quoteId) {
-        const allItems = [...ALL_CATALOG_ITEMS, ...BUY_CATALOG_ITEMS, ...REPAIR_SERVICES]
+        const allItems = [...ALL_CATALOG_ITEMS, ...BUY_CATALOG_ITEMS, ...REPAIR_PARTS_CATALOG]
         const found = allItems.find((item) => item.id === s.quoteId) || null
         setSelectedBrand(found ? { ...found, mode: s.quoteMode || 'sell' } : null)
       } else {
@@ -360,6 +350,43 @@ function App() {
             onSlideAction={handleBuySlideAction}
             onViewAllCategories={() => {
               setActiveService('buy')
+              selectTab('categories', 'for-you')
+            }}
+            onTriggerToast={triggerToast}
+          />
+          <Footer t={t} location={location} />
+        </>
+      ) : activeService === 'repair' ? (
+        <>
+          <RepairPage
+            lang={lang}
+            search={search}
+            onSearchChange={setSearch}
+            entered={viewEntered}
+            headingGlow={headingGlow}
+            onSelectBrand={openBrandCatalog}
+            onSelectRepairService={(rep) => {
+              const found = REPAIR_PARTS_CATALOG.find((s) => s.id === rep.id)
+              openQuote(
+                found
+                  ? { ...found, mode: 'repair' }
+                  : {
+                      id: rep.id,
+                      name: lang === 'en' ? rep.nameEn : rep.nameHi,
+                      partPriceText: `₹${Math.max(50, rep.priceValue - 150)}`,
+                      serviceCharge: 150,
+                      topPrice: rep.price,
+                      repairPrice: rep.price,
+                      priceValue: rep.priceValue,
+                      image: rep.image,
+                      popular: `${rep.time} doorstep service`,
+                      mode: 'repair',
+                    },
+              )
+            }}
+            onSlideAction={handleRepairSlideAction}
+            onViewAllCategories={() => {
+              setActiveService('repair')
               selectTab('categories', 'for-you')
             }}
             onTriggerToast={triggerToast}

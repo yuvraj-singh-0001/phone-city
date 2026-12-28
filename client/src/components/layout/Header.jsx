@@ -55,14 +55,21 @@ export function Header({
   navItems,
 }) {
   const isBuyTheme = activeService === 'buy'
+  const isRepairTheme = activeService === 'repair'
   const headerGradient = isBuyTheme
     ? 'from-[#5B0F47] via-[#831843] to-[#BE185D]'
-    : 'from-[#5E22B8] via-[#6D28D9] to-[#7D36D6]'
+    : isRepairTheme
+      ? 'from-[#0C2D57] via-[#0E5A78] to-[#0D9488]'
+      : 'from-[#5E22B8] via-[#6D28D9] to-[#7D36D6]'
   const locationLabel = isBuyTheme
     ? lang === 'en'
       ? 'Express Delivery'
       : 'एक्सप्रेस डिलीवरी'
-    : t.pickupPrefix
+    : isRepairTheme
+      ? lang === 'en'
+        ? 'Doorstep Repair in 60 Mins'
+        : '60 मिनट में डोरस्टेप रिपेयर'
+      : t.pickupPrefix
 
   return (
     <header

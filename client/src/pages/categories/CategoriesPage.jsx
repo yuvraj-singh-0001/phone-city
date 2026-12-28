@@ -3,10 +3,15 @@ import {
   ALL_CATALOG_ITEMS,
   BUY_CATALOG_ITEMS,
   BUY_CONDITION_FILTERS,
-  REPAIR_CATEGORIES,
-  REPAIR_SERVICES,
   formatINR,
 } from '../../data/catalogData'
+import {
+  REPAIR_FILTER_PILLS,
+  REPAIR_PARTS_CATALOG,
+  REPAIR_PART_ICONS,
+  SERVICE_CHARGE,
+  getModelPartPrice,
+} from '../../data/repairCatalogData'
 import { PHONE_BRAND_META, PHONE_MODELS } from '../../data/phoneModels'
 import brandApple from '../../assets/brand-apple.jpg'
 import brandSamsung from '../../assets/brand-samsung.jpg'
@@ -18,6 +23,30 @@ import audioAirpods from '../../assets/audio-airpods.webp'
 import iconSellPhone from '../../assets/icon-sell-phone.png'
 import iconBuyPhone from '../../assets/icon-buy-phone.png'
 import iconRepair from '../../assets/icon-repair.png'
+
+import brandCyanApple from '../../assets/repair/brand-cyan-apple.jpg'
+import brandCyanSamsung from '../../assets/repair/brand-cyan-samsung.jpg'
+import brandCyanOnePlus from '../../assets/repair/brand-cyan-oneplus.jpg'
+import brandCyanVivo from '../../assets/repair/brand-cyan-vivo.jpg'
+import brandCyanOppo from '../../assets/repair/brand-cyan-oppo.jpg'
+import brandCyanXiaomi from '../../assets/repair/brand-cyan-xiaomi.jpg'
+import brandCyanRealme from '../../assets/repair/brand-cyan-realme.jpg'
+import brandCyanPoco from '../../assets/repair/brand-cyan-poco.jpg'
+import brandCyanMotorola from '../../assets/repair/brand-cyan-motorola.jpg'
+import brandCyanNothing from '../../assets/repair/brand-cyan-nothing.jpg'
+
+const REPAIR_CYAN_ICONS = {
+  apple: brandCyanApple,
+  samsung: brandCyanSamsung,
+  oneplus: brandCyanOnePlus,
+  vivo: brandCyanVivo,
+  oppo: brandCyanOppo,
+  xiaomi: brandCyanXiaomi,
+  realme: brandCyanRealme,
+  poco: brandCyanPoco,
+  motorola: brandCyanMotorola,
+  nothing: brandCyanNothing,
+}
 
 const SELL_BUY_RAIL = [
   { id: 'for-you', labelEn: 'For You', labelHi: 'आपके लिए', icon: 'home' },
@@ -34,17 +63,28 @@ const SELL_BUY_RAIL = [
   { id: 'budget', labelEn: 'Under ₹15K', labelHi: '₹15K तक', image: audioAirpods },
 ]
 
-const REPAIR_RAIL_IMAGES = {
-  'all-repairs': iconRepair,
-  'by-phone': brandApple,
-  screen: brandSamsung,
-  battery: brandApple,
-  charging: brandOnePlus,
-  'audio-mic': audioAirpods,
-  camera: brandNothing,
-  'back-glass': brandApple,
-  software: laptopMacbook,
-  'laptop-fix': laptopDell,
+// Repair left vertical rail lists ALL Brands (matching Sell/Buy style with cyan pedestals!)
+const REPAIR_RAIL_ITEMS = [
+  { id: 'all-repairs', labelEn: 'All Services', labelHi: 'सभी सर्विस', image: iconRepair },
+  ...PHONE_BRAND_META.map((b) => ({
+    id: `brand-${b.id}`,
+    brandId: b.id,
+    labelEn: b.name,
+    labelHi: b.name,
+    image: REPAIR_CYAN_ICONS[b.id] || b.image,
+  })),
+  { id: 'laptops', labelEn: 'Laptops', labelHi: 'लैपटॉप', image: laptopMacbook },
+]
+
+// Order of major companies shown inside "All Services" (2 distinct price tiers each)
+const REPAIR_SHOWCASE_BRANDS = ['apple', 'samsung', 'oneplus', 'vivo', 'oppo', 'xiaomi']
+
+// Pick 2 distinct price-tier models (e.g. flagship + mid/budget) from a brand
+function pickTwoDistinctModels(brandId) {
+  const list = PHONE_MODELS.filter((m) => m.brandId === brandId)
+  if (list.length <= 2) return list
+  // First (newest/flagship) + one lower-priced mid/budget model
+  return [list[0], list[Math.min(list.length - 1, 4)]]
 }
 
 const MODE_CONFIG = {
@@ -96,8 +136,8 @@ const MODE_CONFIG = {
     priceSuffixHi: ' से',
     searchEn: 'Search iPhone screen, battery, camera fix...',
     searchHi: 'स्क्रीन, बैटरी, कैमरा रिपेयर खोजें...',
-    noteEn: '* Starting service charges incl. doorstep visit. Final estimate confirmed before repair.',
-    noteHi: '* शुरुआती रिपेयर चार्ज। रिपेयर से पहले अंतिम कीमत बताई जाएगी।',
+    noteEn: `* Market part cost + fixed ₹${SERVICE_CHARGE} Phone City doorstep fitting charge. Small parts start at ₹50.`,
+    noteHi: `* मार्केट पार्ट कीमत + ₹${SERVICE_CHARGE} फिक्स फिटिंग चार्ज। छोटे पार्ट्स ₹50 से शुरू।`,
   },
 }
 
@@ -144,6 +184,7 @@ export function CategoriesPage({
   )
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [repairFilter, setRepairFilter] = useState('all')
   const [paneReady, setPaneReady] = useState(true)
   const [revealTick, setRevealTick] = useState(0)
 
@@ -174,8 +215,19 @@ export function CategoriesPage({
 
   useEffect(() => {
     snapshotCards()
-    setSelectedRail(mode === 'repair' ? 'all-repairs' : initialSection || 'for-you')
-    setQuery('')
+    if (mode === 'repair' && initialSection && initialSection.startsWith('brand-')) {
+      setSelectedRail(initialSection)
+      setRepairFilter('all')
+      setQuery('')
+    } else if (mode === 'repair' && initialSection === 'laptops') {
+      setSelectedRail('laptops')
+      setRepairFilter('laptop-fix')
+      setQuery('')
+    } else {
+      setSelectedRail(mode === 'repair' ? 'all-repairs' : initialSection || 'for-you')
+      setRepairFilter('all')
+      setQuery('')
+    }
     if (rightScrollRef.current) {
       rightScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' })
     }
@@ -189,10 +241,7 @@ export function CategoriesPage({
 
   const railItems = useMemo(() => {
     if (mode === 'repair') {
-      return REPAIR_CATEGORIES.map((c) => ({
-        ...c,
-        image: REPAIR_RAIL_IMAGES[c.id] || iconRepair,
-      }))
+      return REPAIR_RAIL_ITEMS
     }
     return SELL_BUY_RAIL.map((r) => ({
       ...r,
@@ -219,76 +268,196 @@ export function CategoriesPage({
       })
     }
 
-    // REPAIR MODE
+    // REPAIR MODE:
+    // - Left rail = Brand filter (All Services, Apple, Samsung, OnePlus, vivo, OPPO, ...)
+    // - Top pill bar = Repair Part filter (All Repairs, Screen, Battery, Charging, Speaker, Mic, Camera, Back Glass, Buttons, Water/OS, Laptop)
+    // - Each company shows 2 distinct price tiers with the EXACT matching part icon + Part ₹XX + ₹150 charge!
     if (mode === 'repair') {
-      const matchedServices = REPAIR_SERVICES.filter(matchQuery)
-      const matchedModels = PHONE_MODELS.filter(matchQuery).map((m) => ({
-        ...m,
-        topPrice: m.repairPrice,
-        priceValue: m.repairPriceValue,
-        mode: 'repair',
-      }))
+      const makeModelRepairCard = (m, partId, cardTag = '', usePhoneImage = false) => {
+        const partMeta = REPAIR_FILTER_PILLS.find((p) => p.id === partId)
+        const calc = getModelPartPrice(m, partId)
+        const partIcon = usePhoneImage ? m.image : REPAIR_PART_ICONS[partId] || m.image
+        return {
+          ...m,
+          id: `${m.id}-${partId}${cardTag}`,
+          baseModelId: m.id,
+          image: partIcon,
+          partPrice: calc.partPrice,
+          partPriceText: calc.partPriceText,
+          serviceCharge: calc.serviceCharge,
+          topPrice: calc.totalText,
+          repairPrice: calc.totalText,
+          priceValue: calc.total,
+          repairPartType: partId,
+          popular: `${lang === 'en' ? partMeta?.labelEn || 'Repair' : partMeta?.labelHi || 'रिपेयर'} • Part ${calc.partPriceText}`,
+          time: partId === 'screen' ? '50 mins' : partId === 'water-os' ? '90 mins' : '30 mins',
+          mode: 'repair',
+        }
+      }
 
+      const phonePartTypes = REPAIR_FILTER_PILLS.filter(
+        (p) => p.id !== 'all' && p.id !== 'laptop-fix',
+      )
+
+      // Handle search inside Repair mode
       if (q) {
-        const sortedServices = sortByQueryRelevance(matchedServices)
-        const sortedModels = sortByQueryRelevance(matchedModels)
+        const activePartId =
+          repairFilter !== 'all' && repairFilter !== 'laptop-fix' ? repairFilter : 'screen'
+        const matchedParts = sortByQueryRelevance(
+          REPAIR_PARTS_CATALOG.filter(matchQuery).filter(
+            (s) => repairFilter === 'all' || s.category === repairFilter,
+          ),
+        )
+        const matchedModels = sortByQueryRelevance(
+          PHONE_MODELS.filter(matchQuery).map((m) => makeModelRepairCard(m, activePartId)),
+        )
         return [
           {
             id: 'repair-svc-search',
-            titleEn: `Repair Services (${sortedServices.length})`,
-            titleHi: `रिपेयर सर्विस (${sortedServices.length})`,
-            items: sortedServices,
+            titleEn: `Parts & Services (${matchedParts.length})`,
+            titleHi: `पार्ट्स और सर्विस (${matchedParts.length})`,
+            items: matchedParts,
           },
           {
             id: 'repair-model-search',
-            titleEn: `Phone Model Repairs (${sortedModels.length})`,
-            titleHi: `फ़ोन मॉडल रिपेयर (${sortedModels.length})`,
-            items: sortedModels,
+            titleEn: `Phone Models (${matchedModels.length})`,
+            titleHi: `फ़ोन मॉडल (${matchedModels.length})`,
+            items: matchedModels,
           },
         ].filter((s) => s.items.length > 0)
       }
 
-      if (selectedRail === 'by-phone') {
-        return PHONE_BRAND_META.map((b) => ({
-          id: `rep-brand-${b.id}`,
-          titleEn: `${b.name} Repair Prices`,
-          titleHi: `${b.name} रिपेयर कीमतें`,
-          items: matchedModels.filter((m) => m.brandId === b.id),
-        })).filter((s) => s.items.length > 0)
-      }
-
-      if (selectedRail !== 'all-repairs') {
-        const cat = REPAIR_CATEGORIES.find((c) => c.id === selectedRail)
+      // Laptop rail OR Laptop filter pill
+      if (selectedRail === 'laptops' || repairFilter === 'laptop-fix') {
         return [
           {
-            id: selectedRail,
-            titleEn: cat?.labelEn || 'Repairs',
-            titleHi: cat?.labelHi || 'रिपेयर',
-            items: matchedServices.filter((i) => i.category === selectedRail),
+            id: 'rep-laptop-parts',
+            titleEn: 'Laptop Repair Prices (Part + ₹150)',
+            titleHi: 'लैपटॉप रिपेयर कीमतें (पार्ट + ₹150)',
+            items: REPAIR_PARTS_CATALOG.filter((p) => p.category === 'laptop-fix'),
           },
-        ].filter((s) => s.items.length > 0)
+        ]
       }
 
+      // Specific Brand selected on Left Rail (e.g., Apple, vivo, Samsung, OnePlus...)
+      if (selectedRail.startsWith('brand-')) {
+        const bId = selectedRail.replace('brand-', '')
+        const bMeta = PHONE_BRAND_META.find((b) => b.id === bId)
+        const brandModels = PHONE_MODELS.filter((m) => m.brandId === bId)
+
+        if (repairFilter !== 'all') {
+          const partMeta = REPAIR_FILTER_PILLS.find((p) => p.id === repairFilter)
+          return [
+            {
+              id: `rep-brand-${bId}-${repairFilter}`,
+              titleEn: `${bMeta?.name || bId} — ${partMeta?.labelEn || ''} (Part + ₹${SERVICE_CHARGE})`,
+              titleHi: `${bMeta?.name || bId} — ${partMeta?.labelHi || ''} (पार्ट + ₹${SERVICE_CHARGE})`,
+              items: brandModels.map((m) => makeModelRepairCard(m, repairFilter)),
+            },
+          ]
+        }
+
+        // Brand + "All Repairs" pill -> show every repair service (2 distinct price tiers each!)
+        const pair = pickTwoDistinctModels(bId)
+        return phonePartTypes.map((part) => ({
+          id: `rep-${bId}-${part.id}`,
+          titleEn: `${bMeta?.name || bId} ${part.labelEn}`,
+          titleHi: `${bMeta?.name || bId} ${part.labelHi}`,
+          items: pair.map((m) => makeModelRepairCard(m, part.id)),
+        }))
+      }
+
+      // "All Services" on Left Rail + specific Top Filter Pill (e.g. Battery, Charging, Speaker)
+      // Clean single service heading (no repeated brand headings!) + 2 models per brand interleaved round-robin
+      if (repairFilter !== 'all') {
+        const partMeta = REPAIR_FILTER_PILLS.find((p) => p.id === repairFilter)
+        const firstRound = PHONE_BRAND_META.map((b) => pickTwoDistinctModels(b.id)[0]).filter(Boolean)
+        const secondRound = PHONE_BRAND_META.map((b) => pickTwoDistinctModels(b.id)[1]).filter(Boolean)
+        const mixedBrandModels = [...firstRound, ...secondRound].map((m) =>
+          makeModelRepairCard(m, repairFilter),
+        )
+
+        return [
+          {
+            id: `rep-parts-${repairFilter}`,
+            titleEn: `${partMeta?.labelEn || 'Repair'} (Part + ₹${SERVICE_CHARGE})`,
+            titleHi: `${partMeta?.labelHi || 'रिपेयर'} (पार्ट + ₹${SERVICE_CHARGE})`,
+            items: REPAIR_PARTS_CATALOG.filter((p) => p.category === repairFilter),
+          },
+          {
+            id: `rep-mixed-${repairFilter}`,
+            titleEn: `${partMeta?.labelEn || 'Repair'} — All Brands`,
+            titleHi: `${partMeta?.labelHi || 'रिपेयर'} — सभी ब्रांड`,
+            items: mixedBrandModels,
+          },
+        ]
+      }
+
+      // Default: "All Services" on Left Rail + "All Repairs" Top Pill
+      // 1) Clean 1-each Repair Service Cards (tapping opens that specific filter!)
+      // 2) Below that, concise brand-wise cards one-by-one (2 models per brand!)
+      const oneEachServiceCards = REPAIR_FILTER_PILLS.filter((p) => p.id !== 'all').map((part) => {
+        const catParts = REPAIR_PARTS_CATALOG.filter((i) => i.category === part.id)
+        const cheapest = catParts.reduce(
+          (min, cur) => (cur.partPrice < min.partPrice ? cur : min),
+          catParts[0],
+        )
+        return {
+          id: `svc-jump-${part.id}`,
+          isFilterJump: true,
+          jumpFilterId: part.id,
+          name: lang === 'en' ? part.labelEn : part.labelHi,
+          popular: cheapest
+            ? `${lang === 'en' ? 'From' : 'शुरू'} ${cheapest.partPriceText}`
+            : '',
+          partPriceText: cheapest?.partPriceText,
+          serviceCharge: SERVICE_CHARGE,
+          topPrice: cheapest?.topPrice || `₹${SERVICE_CHARGE}`,
+          repairPrice: cheapest?.topPrice || `₹${SERVICE_CHARGE}`,
+          priceValue: cheapest?.priceValue || SERVICE_CHARGE,
+          image: part.icon,
+          mode: 'repair',
+        }
+      })
+
+      const firstRoundAll = PHONE_BRAND_META.map((b) => pickTwoDistinctModels(b.id)[0]).filter(Boolean)
+      const secondRoundAll = PHONE_BRAND_META.map((b) => pickTwoDistinctModels(b.id)[1]).filter(Boolean)
+      const interleavedBase = [...firstRoundAll, ...secondRoundAll]
+
+      // Show ALL repair categories one-by-one below (Battery, Charging Port, Data Cable, Speaker, etc.)
+      // each with its matching icon + interleaved 2 models per company (never same company side-by-side!)
+      const allCategorySections = phonePartTypes.map((part) => {
+        if (part.id === 'cable') {
+          return {
+            id: 'rep-all-sec-cable',
+            titleEn: `${part.labelEn} (From ₹50 + ₹${SERVICE_CHARGE})`,
+            titleHi: `${part.labelHi} (₹50 + ₹${SERVICE_CHARGE} से)`,
+            items: REPAIR_PARTS_CATALOG.filter((p) => p.category === 'cable'),
+          }
+        }
+        return {
+          id: `rep-all-sec-${part.id}`,
+          titleEn: `${part.labelEn} (Part + ₹${SERVICE_CHARGE})`,
+          titleHi: `${part.labelHi} (पार्ट + ₹${SERVICE_CHARGE})`,
+          items: interleavedBase.map((m) =>
+            makeModelRepairCard(m, part.id, '', part.id === 'screen'),
+          ),
+        }
+      })
+
       return [
-        ...REPAIR_CATEGORIES.filter((c) => c.id !== 'all-repairs' && c.id !== 'by-phone')
-          .map((cat) => ({
-            id: cat.id,
-            titleEn: cat.labelEn,
-            titleHi: cat.labelHi,
-            items: matchedServices.filter((i) => i.category === cat.id),
-          }))
-          .filter((s) => s.items.length > 0),
         {
-          id: 'rep-top-iphones',
-          titleEn: 'Apple iPhone Repairs',
-          titleHi: 'Apple iPhone रिपेयर',
-          items: matchedModels.filter((m) => m.brandId === 'apple'),
+          id: 'rep-all-services-grid',
+          titleEn: 'All Repair Services',
+          titleHi: 'सभी रिपेयर सर्विस',
+          items: oneEachServiceCards,
         },
+        ...allCategorySections,
         {
-          id: 'rep-top-samsung',
-          titleEn: 'Samsung Galaxy Repairs',
-          titleHi: 'Samsung Galaxy रिपेयर',
-          items: matchedModels.filter((m) => m.brandId === 'samsung'),
+          id: 'rep-all-sec-laptops',
+          titleEn: `Laptop Fix (Part + ₹${SERVICE_CHARGE})`,
+          titleHi: `लैपटॉप रिपेयर (पार्ट + ₹${SERVICE_CHARGE})`,
+          items: REPAIR_PARTS_CATALOG.filter((p) => p.category === 'laptop-fix'),
         },
       ]
     }
@@ -456,7 +625,7 @@ export function CategoriesPage({
         items: dataset.filter((i) => i.category === 'audio'),
       },
     ]
-  }, [mode, query, selectedRail, buyCondition])
+  }, [mode, query, selectedRail, buyCondition, repairFilter, lang])
 
   // Pure silky-slow FLIP glide animation (identical feel to Buy Phone home!)
   useLayoutEffect(() => {
@@ -492,7 +661,7 @@ export function CategoriesPage({
     })
 
     prevRectsRef.current = {}
-  }, [mode, selectedRail, buyCondition, query])
+  }, [mode, selectedRail, buyCondition, repairFilter, query])
 
   const modeIndex = mode === 'sell' ? 0 : mode === 'buy' ? 1 : 2
 
@@ -626,6 +795,45 @@ export function CategoriesPage({
             </div>
           )}
 
+          {/* Repair Part Filter Pills — synced with left rail & shows Part + ₹150 breakdown */}
+          {mode === 'repair' && (
+            <div
+              className={`mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 transition-all duration-300 ease-out [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+                paneReady ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-1 scale-95 opacity-0'
+              }`}
+            >
+              {REPAIR_FILTER_PILLS.map((p) => {
+                const isActive = repairFilter === p.id
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      snapshotCards()
+                      setRepairFilter(p.id)
+                      if (p.id === 'laptop-fix') {
+                        setSelectedRail('laptops')
+                      } else if (selectedRail === 'laptops') {
+                        setSelectedRail('all-repairs')
+                      }
+                      if (rightScrollRef.current) {
+                        rightScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+                      }
+                    }}
+                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition active:scale-95 ${
+                      isActive
+                        ? 'border-[#0891B2] bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white shadow-[0_2px_8px_rgba(8,145,178,0.28)]'
+                        : 'border-cyan-200 bg-cyan-50/50 text-[#155E75] hover:border-cyan-300 hover:bg-cyan-50'
+                    }`}
+                  >
+                    <img src={p.icon} alt="" className="h-3.5 w-3.5 rounded-sm object-contain" />
+                    <span>{lang === 'en' ? p.labelEn : p.labelHi}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
           {/* Expandable Inline Search with Smooth Keystroke FLIP Sorting */}
           {searchOpen && (
             <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
@@ -685,6 +893,10 @@ export function CategoriesPage({
                   setQuery('')
                   triggerPaneTransition()
                   setSelectedRail(rail.id)
+                  if (mode === 'repair') {
+                    if (rail.id === 'laptops') setRepairFilter('laptop-fix')
+                    else if (repairFilter === 'laptop-fix') setRepairFilter('all')
+                  }
                   if (rightScrollRef.current) {
                     rightScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' })
                   }
@@ -784,7 +996,20 @@ export function CategoriesPage({
                             else delete cardRefs.current[cardKey]
                           }}
                           type="button"
-                          onClick={() => onSelectItem({ ...item, mode })}
+                          onClick={() => {
+                            if (item.isFilterJump && item.jumpFilterId) {
+                              snapshotCards()
+                              setRepairFilter(item.jumpFilterId)
+                              if (item.jumpFilterId === 'laptop-fix') {
+                                setSelectedRail('laptops')
+                              }
+                              if (rightScrollRef.current) {
+                                rightScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+                              }
+                              return
+                            }
+                            onSelectItem({ ...item, mode })
+                          }}
                           style={{
                             transitionDelay: query ? '0ms' : `${staggerMs}ms`,
                           }}
@@ -830,9 +1055,15 @@ export function CategoriesPage({
                           <span className="mt-1.5 text-[11px] leading-tight font-bold text-slate-800 sm:text-xs md:text-[13px]">
                             {item.name}
                           </span>
-                          <span className="mt-0.5 line-clamp-1 text-[9.5px] font-medium text-slate-500 sm:text-[10.5px]">
-                            {item.popular}
-                          </span>
+                          {mode === 'repair' && item.partPriceText ? (
+                            <span className="mt-0.5 rounded-full bg-cyan-50 px-1.5 py-0.5 text-[8.5px] leading-none font-bold text-[#0E7490] sm:text-[9.5px]">
+                              Part {item.partPriceText} + ₹{item.serviceCharge || SERVICE_CHARGE}
+                            </span>
+                          ) : (
+                            <span className="mt-0.5 line-clamp-1 text-[9.5px] font-medium text-slate-500 sm:text-[10.5px]">
+                              {item.popular}
+                            </span>
+                          )}
                         </button>
                       )
                     })}
