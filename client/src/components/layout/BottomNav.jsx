@@ -1,6 +1,6 @@
 import { WhatsAppIcon } from '../common/Icons'
 
-export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTriggerToast, cartCount = 0, t }) {
+export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, cartCount = 0, t }) {
   const accentText =
     activeService === 'buy'
       ? 'text-[#9D174D]'
@@ -164,20 +164,23 @@ export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTr
         </span>
       </button>
 
-      {/* Support (WhatsApp) */}
+      {/* Support */}
       <button
         type="button"
-        onClick={() => {
-          onSelectTab('support')
-          onTriggerToast('WhatsApp Support connecting...')
-        }}
+        onClick={() => onSelectTab('support')}
         className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
       >
         {activeTab === 'support' && (
           <span className="absolute -top-1.5 h-[3px] w-9 rounded-full bg-emerald-500" />
         )}
         <WhatsAppIcon className="h-[21px] w-[21px]" />
-        <span className="text-[10px] font-semibold text-slate-600">{t.nav.support}</span>
+        <span
+          className={`text-[10px] font-semibold ${
+            activeTab === 'support' ? 'text-emerald-600' : 'text-slate-600'
+          }`}
+        >
+          {t.nav.support}
+        </span>
       </button>
     </nav>
   )

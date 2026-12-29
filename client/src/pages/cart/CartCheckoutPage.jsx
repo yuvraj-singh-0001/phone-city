@@ -6,6 +6,31 @@ import {
   assignPickupDate,
   detectCurrentLocation,
 } from '../../data/indiaLocations'
+import { CartAccountPanel } from './CartAccountPanel'
+
+const ACCOUNT_STORAGE_KEY = 'phonecity_account'
+
+function loadSavedAccount(orders, detectedLocation) {
+  let saved = {}
+  try {
+    saved = JSON.parse(localStorage.getItem(ACCOUNT_STORAGE_KEY) || '{}') || {}
+  } catch {
+    saved = {}
+  }
+  const latest = orders?.[0]?.customer || {}
+  return {
+    name: saved.name || latest.name || '',
+    email: saved.email || latest.email || '',
+    mobile: saved.mobile || latest.mobile || '',
+    altMobile: saved.altMobile || latest.altMobile || '',
+    state: saved.state || latest.state || detectedLocation?.state || '',
+    district: saved.district || latest.district || detectedLocation?.district || '',
+    area: saved.area || latest.area || detectedLocation?.area || '',
+    pincode: saved.pincode || latest.pincode || detectedLocation?.pincode || '',
+    paymentMode: saved.paymentMode || 'upi',
+    upiApp: saved.upiApp || 'gpay',
+  }
+}
 
 function formatINR(num) {
   return `₹${Math.max(0, Math.round(num || 0)).toLocaleString('en-IN')}`
@@ -78,6 +103,7 @@ const CONFETTI_DOTS = [
 
 export function CartCheckoutPage({
   cartItems = [],
+  orders = [],
   lang = 'en',
   location = 'Delhi NCR',
   detectedLocation,
@@ -88,10 +114,14 @@ export function CartCheckoutPage({
   onDetectedLocation,
   onBackHome,
   onBrowseBuy,
+  onOpenOrders,
+  onOpenSupport,
   onOrderConfirmed,
   onTriggerToast,
 }) {
+  const [activeSubTab, setActiveSubTab] = useState('cart') // 'cart' | 'account'
   const [step, setStep] = useState(startAtCheckout && cartItems.length > 0 ? 'checkout' : 'cart')
+  const [accountProfile, setAccountProfile] = useState(() => loadSavedAccount(orders, detectedLocation))
   const [selectedCheckoutId, setSelectedCheckoutId] = useState(null)
   const [detecting, setDetecting] = useState(false)
   const [detectMsg, setDetectMsg] = useState('')
@@ -134,23 +164,48 @@ export function CartCheckoutPage({
     }
   }, [confirmedOrder])
 
-  const [form, setForm] = useState(() => ({
-    name: '',
-    email: '',
-    mobile: '',
-    altMobile: '',
-    state: detectedLocation?.state || '',
-    district: detectedLocation?.district || '',
-    area: detectedLocation?.area || '',
-    pincode: detectedLocation?.pincode || '',
-    paymentMode: 'upi',
-    upiApp: 'gpay',
-    upiId: '',
-    cardNumber: '',
-    cardExpiry: '',
-    cardCvv: '',
-    emiMonths: 6,
-  }))
+  const [form, setForm] = useState(() => {
+    const initialAcc = loadSavedAccount(orders, detectedLocation)
+    return {
+      name: initialAcc.name || '',
+      email: initialAcc.email || '',
+      mobile: initialAcc.mobile || '',
+      altMobile: initialAcc.altMobile || '',
+      state: initialAcc.state || detectedLocation?.state || '',
+      district: initialAcc.district || detectedLocation?.district || '',
+      area: initialAcc.area || detectedLocation?.area || '',
+      pincode: initialAcc.pincode || detectedLocation?.pincode || '',
+      paymentMode: initialAcc.paymentMode || 'upi',
+      upiApp: initialAcc.upiApp || 'gpay',
+      upiId: '',
+      cardNumber: '',
+      cardExpiry: '',
+      cardCvv: '',
+      emiMonths: 6,
+    }
+  })
+
+  const saveAccountProfile = (next) => {
+    setAccountProfile(next)
+    try {
+      localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      // ignore quota error
+    }
+    setForm((prev) => ({
+      ...prev,
+      name: next.name ?? prev.name,
+      email: next.email ?? prev.email,
+      mobile: next.mobile ?? prev.mobile,
+      altMobile: next.altMobile ?? prev.altMobile,
+      state: next.state ?? prev.state,
+      district: next.district ?? prev.district,
+      area: next.area ?? prev.area,
+      pincode: next.pincode ?? prev.pincode,
+      paymentMode: next.paymentMode ?? prev.paymentMode,
+      upiApp: next.upiApp ?? prev.upiApp,
+    }))
+  }
 
   useEffect(() => {
     if (startAtCheckout && cartItems.length > 0) setStep('checkout')
@@ -306,6 +361,18 @@ export function CartCheckoutPage({
     setProcessing(false)
     setPayingNow(false)
     setShowPaymentSheet(false)
+    saveAccountProfile({
+      name: form.name.trim(),
+      email: form.email.trim(),
+      mobile: form.mobile,
+      altMobile: form.altMobile,
+      state: form.state,
+      district: form.district,
+      area: form.area.trim(),
+      pincode: form.pincode,
+      paymentMode: form.paymentMode,
+      upiApp: form.upiApp,
+    })
     setConfirmedOrder(orderRecord)
     setPopReady(false)
     requestAnimationFrame(() => requestAnimationFrame(() => setPopReady(true)))
@@ -362,7 +429,11 @@ export function CartCheckoutPage({
   }
 
   return (
-    <div className={`flex min-h-[calc(100vh-4rem)] w-full flex-1 flex-col bg-slate-100/85 ${step === 'cart' ? 'pb-40 md:pb-24' : 'pb-24 md:pb-12'}`}>
+    <div
+      className={`flex min-h-[calc(100vh-4rem)] w-full flex-1 flex-col bg-slate-100/85 ${
+        activeSubTab === 'cart' && step === 'cart' ? 'pb-40 md:pb-24' : 'pb-24 md:pb-12'
+      }`}
+    >
       {/* Sticky Clean White Top Bar */}
       <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-3 py-3 sm:px-5">
@@ -370,7 +441,9 @@ export function CartCheckoutPage({
             <button
               type="button"
               onClick={() => {
-                if (step === 'checkout') {
+                if (activeSubTab === 'account') {
+                  setActiveSubTab('cart')
+                } else if (step === 'checkout') {
                   setSelectedCheckoutId(null)
                   setStep('cart')
                 } else {
@@ -384,12 +457,14 @@ export function CartCheckoutPage({
                 <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
-            <div>
-              <h2 className="text-[17px] font-extrabold tracking-tight text-slate-900">
-                {step === 'checkout'
-                  ? lang === 'hi' ? 'चेकआउट और पेमेंट' : 'Checkout & Payment'
-                  : lang === 'hi' ? 'मेरा कार्ट' : 'My Cart'}
-                {totalCount > 0 && (
+            <div className="min-w-0">
+              <h2 className="truncate text-[17px] font-extrabold tracking-tight text-slate-900">
+                {activeSubTab === 'account'
+                  ? lang === 'hi' ? 'मेरा अकाउंट' : 'My Account'
+                  : step === 'checkout'
+                    ? lang === 'hi' ? 'चेकआउट और पेमेंट' : 'Checkout & Payment'
+                    : lang === 'hi' ? 'मेरा कार्ट' : 'My Cart'}
+                {activeSubTab === 'cart' && totalCount > 0 && (
                   <span className="ml-1.5 rounded-full bg-pink-100 px-2 py-0.5 text-[11px] font-extrabold text-[#9D174D]">
                     {totalCount}
                   </span>
@@ -397,12 +472,70 @@ export function CartCheckoutPage({
               </h2>
             </div>
           </div>
+
+          {/* Sleek Cart | Account Switcher */}
+          {step !== 'checkout' && (
+            <div
+              role="tablist"
+              aria-label="Cart or Account"
+              className="flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-100 p-0.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSubTab === 'cart'}
+                onClick={() => {
+                  setActiveSubTab('cart')
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+                className={`flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-extrabold transition active:scale-95 ${
+                  activeSubTab === 'cart'
+                    ? 'bg-gradient-to-r from-[#9D174D] to-[#DB2777] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span>🛒</span>
+                <span>{lang === 'hi' ? 'कार्ट' : 'Cart'}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSubTab === 'account'}
+                onClick={() => {
+                  setActiveSubTab('account')
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+                className={`flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-extrabold transition active:scale-95 ${
+                  activeSubTab === 'account'
+                    ? 'bg-gradient-to-r from-[#9D174D] to-[#DB2777] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span>👤</span>
+                <span>{lang === 'hi' ? 'अकाउंट' : 'Account'}</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Main Content */}
       <main className="mx-auto w-full max-w-3xl flex-1 px-3 pt-3.5 sm:px-5">
-        {cartItems.length === 0 ? (
+        {activeSubTab === 'account' ? (
+          <CartAccountPanel
+            profile={accountProfile}
+            orders={orders}
+            location={location}
+            detectedLocation={detectedLocation}
+            lang={lang}
+            onSaveProfile={saveAccountProfile}
+            onOpenOrders={onOpenOrders}
+            onOpenSupport={onOpenSupport}
+            onBrowseBuy={onBrowseBuy}
+            onDetectedLocation={onDetectedLocation}
+            onTriggerToast={onTriggerToast}
+          />
+        ) : cartItems.length === 0 ? (
           <div className="mt-6 rounded-3xl border border-slate-200 bg-white px-6 py-14 text-center shadow-xs">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-pink-50 text-4xl">
               🛒
@@ -965,8 +1098,8 @@ export function CartCheckoutPage({
         )}
       </main>
 
-      {/* Sticky Bottom Action Bar — ONLY on Cart list (no duplicate Pay button on Checkout!) */}
-      {cartItems.length > 0 && step === 'cart' && !confirmedOrder && (
+      {/* Sticky Bottom Action Bar — ONLY on Cart list (no duplicate Pay button on Checkout or Account!) */}
+      {activeSubTab === 'cart' && cartItems.length > 0 && step === 'cart' && !confirmedOrder && (
         <div className="fixed inset-x-0 bottom-[60px] z-40 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_18px_rgba(15,23,42,0.1)] backdrop-blur md:bottom-0">
           <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3">
             <div>

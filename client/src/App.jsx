@@ -20,6 +20,7 @@ import { DeviceQuoteFlow } from './pages/quote/DeviceQuoteFlow'
 import { CategoriesPage } from './pages/categories/CategoriesPage'
 import { OrdersPage } from './pages/orders/OrdersPage'
 import { CartCheckoutPage } from './pages/cart/CartCheckoutPage'
+import { SupportPage } from './pages/support/SupportPage'
 import { detectCurrentLocation } from './data/indiaLocations'
 import { ServiceTransitionOverlay } from './components/common/ServiceTransitionOverlay'
 
@@ -173,7 +174,7 @@ function App() {
   useEffect(() => {
     const themeColor = quoteItem
       ? '#3B1178'
-      : buyItem || activeTab === 'categories' || activeTab === 'account' || activeTab === 'cart'
+      : buyItem || activeTab === 'categories' || activeTab === 'account' || activeTab === 'cart' || activeTab === 'support'
         ? '#FFFFFF'
         : activeService === 'buy'
           ? '#5B0F47'
@@ -479,13 +480,21 @@ function App() {
 
       <div
         className={`flex flex-1 flex-col transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${serviceTransition
-            ? 'blur-[2.5px] opacity-80'
-            : activeTab === 'categories' && !viewEntered
-              ? 'translate-y-4 opacity-0'
-              : 'blur-0 translate-y-0 opacity-100'
+          ? 'blur-[2.5px] opacity-80'
+          : activeTab === 'categories' && !viewEntered
+            ? 'translate-y-4 opacity-0'
+            : 'blur-0 translate-y-0 opacity-100'
           }`}
       >
-        {activeTab === 'account' ? (
+        {activeTab === 'support' ? (
+          <SupportPage
+            lang={lang}
+            orders={orders}
+            activeService={activeService}
+            onBackHome={() => selectTab('home')}
+            onTriggerToast={triggerToast}
+          />
+        ) : activeTab === 'account' ? (
           <OrdersPage
             orders={orders}
             lang={lang}
@@ -498,12 +507,15 @@ function App() {
         ) : activeTab === 'cart' ? (
           <CartCheckoutPage
             cartItems={cartItems}
+            orders={orders}
             lang={lang}
             location={location}
             detectedLocation={detectedLocation}
             startAtCheckout={cartStartCheckout}
             onUpdateQty={updateCartQty}
             onRemoveItem={removeFromCart}
+            onOpenOrders={() => selectTab('account')}
+            onOpenSupport={() => selectTab('support')}
             onViewItem={(entry) => {
               const found =
                 BUY_CATALOG_ITEMS.find((i) => i.id === entry.itemId) ||
