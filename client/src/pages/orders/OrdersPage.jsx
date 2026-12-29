@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { OrderHelpChat } from '../../components/modals/OrderHelpChat'
 
 function formatINR(num) {
   return `₹${Math.max(0, Math.round(num || 0)).toLocaleString('en-IN')}`
@@ -75,7 +77,7 @@ const RESCHEDULE_SLOTS = [
   { id: 'day2', label: 'In 2 Days, 11 AM – 3 PM', badge: 'Scheduled' },
 ]
 
-function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast, onSellAgain }) {
+function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onOpenHelp, onTriggerToast, onSellAgain }) {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [showReschedule, setShowReschedule] = useState(false)
 
@@ -91,8 +93,17 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
 
   const statusKey = getOrderStatus(order)
   const meta = STATUS_META[statusKey]
+  const isBuy = order.orderType === 'buy'
   const isCancelled = statusKey === 'cancelled'
   const isCompleted = statusKey === 'completed'
+  const statusLabel =
+    statusKey === 'scheduled'
+      ? isBuy
+        ? lang === 'hi' ? 'डिलीवरी शेड्यूल्ड' : 'Delivery Scheduled'
+        : lang === 'hi' ? 'पिकअप असाइन हुआ' : 'Pickup Assigned'
+      : lang === 'hi'
+        ? meta.labelHi
+        : meta.labelEn
 
   const copyRef = async () => {
     try {
@@ -110,7 +121,7 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
       rescheduledAt: new Date().toISOString(),
     })
     setShowReschedule(false)
-    onTriggerToast?.(`Pickup rescheduled: ${slot.label}`)
+    onTriggerToast?.(`${isBuy ? 'Delivery' : 'Pickup'} rescheduled: ${slot.label}`)
   }
 
   const handleConfirmCancel = () => {
@@ -125,7 +136,7 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
   const timelineSteps = isCancelled
     ? [
         {
-          title: 'Price Locked & Order Placed',
+          title: isBuy ? 'Order Placed' : 'Price Locked & Order Placed',
           sub: formatDateTime(order.createdAt),
           state: 'done',
         },
@@ -135,33 +146,64 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
           state: 'cancelled',
         },
       ]
-    : [
-        {
-          title: 'Price Locked & Request Sent',
-          sub: formatDateTime(order.createdAt),
-          state: 'done',
-        },
-        {
-          title: 'Phone City Verification',
-          sub: 'Order verified • Zero hidden fees',
-          state: 'done',
-        },
-        {
-          title: 'Pickup Executive Assigned',
-          sub: order.pickupDateText || 'Date assigned based on your area',
-          state: isCompleted ? 'done' : 'current',
-        },
-        {
-          title: 'Doorstep Check & Device Pickup',
-          sub: 'Quick 5-min condition check at your location',
-          state: isCompleted ? 'done' : 'pending',
-        },
-        {
-          title: `Instant Payment (${(order.payoutMethod || 'UPI').toUpperCase()})`,
-          sub: `${formatINR(order.finalPrice)} paid before handover`,
-          state: isCompleted ? 'done' : 'pending',
-        },
-      ]
+    : isBuy
+      ? [
+          {
+            title: 'Order Placed & Confirmed',
+            sub: formatDateTime(order.createdAt),
+            state: 'done',
+          },
+          {
+            title: '32-Point Quality Checked & Packed',
+            sub: 'Charger, cable & warranty card included',
+            state: 'done',
+          },
+          {
+            title: 'Delivery Executive Assigned',
+            sub: order.pickupDateText || 'Est. 2–3 Days',
+            state: isCompleted ? 'done' : 'current',
+          },
+          {
+            title: 'Out for Delivery (Open-Box Check)',
+            sub: 'Inspect device before sharing OTP',
+            state: isCompleted ? 'done' : 'pending',
+          },
+          {
+            title: `Delivered (${(order.payoutMethod || 'UPI').toUpperCase()})`,
+            sub:
+              (order.payoutMethod || '').toLowerCase() === 'cod'
+                ? `${formatINR(order.finalPrice)} pay at delivery`
+                : `${formatINR(order.finalPrice)} paid securely`,
+            state: isCompleted ? 'done' : 'pending',
+          },
+        ]
+      : [
+          {
+            title: 'Price Locked & Request Sent',
+            sub: formatDateTime(order.createdAt),
+            state: 'done',
+          },
+          {
+            title: 'Phone City Verification',
+            sub: 'Order verified • Zero hidden fees',
+            state: 'done',
+          },
+          {
+            title: 'Pickup Executive Assigned',
+            sub: order.pickupDateText || 'Date assigned based on your area',
+            state: isCompleted ? 'done' : 'current',
+          },
+          {
+            title: 'Doorstep Check & Device Pickup',
+            sub: 'Quick 5-min condition check at your location',
+            state: isCompleted ? 'done' : 'pending',
+          },
+          {
+            title: `Instant Payment (${(order.payoutMethod || 'UPI').toUpperCase()})`,
+            sub: `${formatINR(order.finalPrice)} paid before handover`,
+            state: isCompleted ? 'done' : 'pending',
+          },
+        ]
 
   const addressLine = [
     order.customer?.area,
@@ -171,9 +213,9 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
     .filter(Boolean)
     .join(', ')
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-[2px] md:items-center md:p-4"
+      className="fixed inset-0 z-[80] flex h-[100dvh] items-end justify-center bg-slate-950/55 backdrop-blur-[2px] md:items-center md:p-4"
       onClick={onClose}
     >
       <div
@@ -233,7 +275,7 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ring-1 ${meta.pill}`}
                   >
                     <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
-                    {lang === 'hi' ? meta.labelHi : meta.labelEn}
+                    {statusLabel}
                   </span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -256,7 +298,9 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
 
             <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">
               <span className="text-xs font-semibold text-slate-500">
-                {isCancelled ? 'Quoted Payout' : 'Locked Payout Amount'}
+                {isBuy
+                  ? isCancelled ? 'Order Amount' : 'Total Order Amount'
+                  : isCancelled ? 'Quoted Payout' : 'Locked Payout Amount'}
               </span>
               <span
                 className={`text-lg font-black ${
@@ -332,10 +376,10 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
             </div>
           </div>
 
-          {/* Pickup Address & Customer Details */}
+          {/* Delivery / Pickup Address & Customer Details */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
             <h5 className="text-xs font-extrabold tracking-wide text-slate-800 uppercase">
-              Pickup & Customer Details
+              {isBuy ? 'Delivery & Customer Details' : 'Pickup & Customer Details'}
             </h5>
             <div className="mt-2.5 space-y-2 text-[12.5px] text-slate-700">
               <div className="flex items-start gap-2.5">
@@ -372,7 +416,9 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
             </h5>
             <div className="mt-2.5 divide-y divide-slate-100 text-xs">
               <div className="flex items-center justify-between py-2">
-                <span className="font-medium text-slate-500">Payout Method</span>
+                <span className="font-medium text-slate-500">
+                  {isBuy ? 'Payment Method' : 'Payout Method'}
+                </span>
                 <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-extrabold text-emerald-700">
                   {(order.payoutMethod || 'UPI').toUpperCase()}
                 </span>
@@ -412,7 +458,9 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
           {!isCancelled && !isCompleted && showReschedule && (
             <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-3.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-extrabold text-[#4C1D95]">Choose New Pickup Slot</p>
+                <p className="text-xs font-extrabold text-[#4C1D95]">
+                  {isBuy ? 'Choose New Delivery Slot' : 'Choose New Pickup Slot'}
+                </p>
                 <button
                   type="button"
                   onClick={() => setShowReschedule(false)}
@@ -447,7 +495,9 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
                 Cancel order {order.refId}?
               </p>
               <p className="mt-0.5 text-[11.5px] text-rose-700">
-                Your locked price {formatINR(order.finalPrice)} will be released.
+                {isBuy
+                  ? `Cancel this order of ${formatINR(order.finalPrice)} with zero fee.`
+                  : `Your locked price ${formatINR(order.finalPrice)} will be released.`}
               </p>
               <div className="mt-3 flex gap-2">
                 <button
@@ -476,8 +526,8 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
             </div>
             <button
               type="button"
-              onClick={() => onTriggerToast?.(`Support requested for ${order.refId}`)}
-              className="cursor-pointer rounded-full bg-emerald-50 px-3 py-1.5 font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 active:scale-95"
+              onClick={() => onOpenHelp?.(order)}
+              className="cursor-pointer rounded-full bg-emerald-50 px-3.5 py-1.5 font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 active:scale-95"
             >
               Chat Help
             </button>
@@ -493,9 +543,13 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
                 onClose()
                 onSellAgain?.()
               }}
-              className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] py-2.5 text-sm font-extrabold text-white shadow-md transition active:scale-[0.98]"
+              className={`w-full cursor-pointer rounded-xl py-2.5 text-sm font-extrabold text-white shadow-md transition active:scale-[0.98] ${
+                isBuy
+                  ? 'bg-gradient-to-r from-[#9D174D] to-[#DB2777]'
+                  : 'bg-gradient-to-r from-[#5E22B8] to-[#7C3AED]'
+              }`}
             >
-              Sell Another Device
+              {isBuy ? 'Order Another Device' : 'Sell Another Device'}
             </button>
           ) : (
             <>
@@ -507,7 +561,7 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
                 }}
                 className="flex-1 cursor-pointer rounded-xl border border-purple-200 bg-purple-50 py-2.5 text-xs font-extrabold text-[#5B21B6] transition hover:bg-purple-100 active:scale-95"
               >
-                Reschedule Pickup
+                {isBuy ? 'Reschedule Delivery' : 'Reschedule Pickup'}
               </button>
               <button
                 type="button"
@@ -523,23 +577,64 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
 export function OrdersPage({
-  orders,
+  orders = [],
   lang = 'en',
+  activeService = 'sell',
   onBackHome,
   onBrowseSell,
   onUpdateOrder,
   onTriggerToast,
 }) {
+  const isBuyMode = activeService === 'buy'
+  const isRepairMode = activeService === 'repair'
+  const serviceBtnCls = isBuyMode
+    ? 'bg-[#BE185D] hover:bg-[#9D174D]'
+    : isRepairMode
+      ? 'bg-[#0891B2] hover:bg-[#0E7490]'
+      : 'bg-[#6D28D9] hover:bg-[#5B21B6]'
+  const serviceBtnLabel = isBuyMode
+    ? lang === 'hi' ? '+ खरीदें' : '+ Buy'
+    : isRepairMode
+      ? lang === 'hi' ? '+ रिपेयर' : '+ Repair'
+      : lang === 'hi' ? '+ बेचें' : '+ Sell'
   const [entered, setEntered] = useState(false)
   const [query, setQuery] = useState('')
   const [showSearch, setShowSearch] = useState(false)
   const [statusFilter, setStatusFilter] = useState('all')
   const [selectedRef, setSelectedRef] = useState(null)
+  const [helpOrder, setHelpOrder] = useState(null)
+
+  // Keep mobile hardware Back button cleanly synced: Help Chat -> Order Details -> Orders list
+  useEffect(() => {
+    const onPop = () => {
+      setHelpOrder((prev) => {
+        if (prev) return null
+        setSelectedRef(null)
+        return null
+      })
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  const openDetails = (refId) => {
+    setSelectedRef(refId)
+    const cur = window.history.state?.pc || { tab: 'account' }
+    window.history.pushState({ pc: { ...cur, tab: 'account', orderDetail: refId } }, '')
+  }
+
+  const openHelp = (ord) => {
+    setSelectedRef(null)
+    setHelpOrder(ord)
+    const cur = window.history.state?.pc || { tab: 'account' }
+    window.history.pushState({ pc: { ...cur, tab: 'account', orderHelp: ord.refId } }, '')
+  }
 
   useEffect(() => {
     const id = requestAnimationFrame(() => requestAnimationFrame(() => setEntered(true)))
@@ -640,9 +735,9 @@ export function OrdersPage({
             <button
               type="button"
               onClick={onBrowseSell || onBackHome}
-              className="cursor-pointer rounded-full bg-[#6D28D9] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#5B21B6] active:scale-95"
+              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition active:scale-95 ${serviceBtnCls}`}
             >
-              + {lang === 'hi' ? 'बेचें' : 'Sell'}
+              {serviceBtnLabel}
             </button>
           </div>
         </div>
@@ -723,17 +818,29 @@ export function OrdersPage({
               {lang === 'hi' ? 'अभी कोई ऑर्डर नहीं है' : 'No orders yet'}
             </h3>
             <p className="mx-auto mt-1.5 max-w-xs text-[13px] font-medium leading-relaxed text-slate-500">
-              {lang === 'hi'
-                ? 'अपना पुराना फ़ोन, लैपटॉप या ईयरबड्स चुनकर कीमत लॉक करें और फ्री पिकअप बुक करें।'
-                : 'Pick a phone, laptop, or earbuds to lock your best price and schedule a free doorstep pickup.'}
+              {isBuyMode
+                ? lang === 'hi'
+                  ? '6 महीने वारंटी वाले सर्टिफाइड फ़ोन, लैपटॉप या ईयरबड्स खरीदें।'
+                  : 'Browse certified phones, laptops & earbuds with 6-month warranty and fast delivery.'
+                : isRepairMode
+                  ? lang === 'hi'
+                    ? 'डोरस्टेप स्क्रीन, बैटरी या चार्जिंग रिपेयर बुक करें।'
+                    : 'Book doorstep screen, battery, or charging repair with transparent pricing.'
+                  : lang === 'hi'
+                    ? 'अपना पुराना फ़ोन, लैपटॉप या ईयरबड्स चुनकर कीमत लॉक करें और फ्री पिकअप बुक करें।'
+                    : 'Pick a phone, laptop, or earbuds to lock your best price and schedule a free doorstep pickup.'}
             </p>
             <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
               <button
                 type="button"
                 onClick={onBrowseSell || onBackHome}
-                className="cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] px-6 py-3 text-sm font-extrabold text-white shadow-md transition active:scale-95"
+                className={`cursor-pointer rounded-xl px-6 py-3 text-sm font-extrabold text-white shadow-md transition active:scale-95 ${serviceBtnCls}`}
               >
-                {lang === 'hi' ? 'अभी बेचना शुरू करें' : 'Start Selling Now'}
+                {isBuyMode
+                  ? lang === 'hi' ? 'फ़ोन खरीदें' : 'Browse Phones'
+                  : isRepairMode
+                    ? lang === 'hi' ? 'रिपेयर बुक करें' : 'Book Repair'
+                    : lang === 'hi' ? 'अभी बेचना शुरू करें' : 'Start Selling Now'}
               </button>
               <button
                 type="button"
@@ -750,7 +857,7 @@ export function OrdersPage({
             <div className="mb-3 grid grid-cols-2 gap-2.5">
               <div className="rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-xs">
                 <p className="text-[10.5px] font-bold tracking-wide text-slate-400 uppercase">
-                  Active Pickups
+                  Active Orders
                 </p>
                 <p className="mt-0.5 text-lg font-black text-[#5B21B6]">
                   {counts.scheduled}
@@ -761,7 +868,7 @@ export function OrdersPage({
               </div>
               <div className="rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-xs">
                 <p className="text-[10.5px] font-bold tracking-wide text-slate-400 uppercase">
-                  Total Locked Value
+                  Total Order Value
                 </p>
                 <p className="mt-0.5 text-lg font-black text-emerald-700">
                   {formatINR(totalActiveValue)}
@@ -800,7 +907,7 @@ export function OrdersPage({
                     <article
                       key={order.refId}
                       style={{ transitionDelay: `${Math.min(idx * 55, 220)}ms` }}
-                      onClick={() => setSelectedRef(order.refId)}
+                      onClick={() => openDetails(order.refId)}
                       className={`group cursor-pointer overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-purple-200 hover:shadow-[0_6px_20px_rgba(91,33,182,0.08)] active:scale-[0.99] ${
                         entered ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
                       }`}
@@ -818,7 +925,13 @@ export function OrdersPage({
                           className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 ${meta.pill}`}
                         >
                           <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
-                          {lang === 'hi' ? meta.labelHi : meta.labelEn}
+                          {statusKey === 'scheduled'
+                            ? order.orderType === 'buy'
+                              ? lang === 'hi' ? 'डिलीवरी शेड्यूल्ड' : 'Delivery Scheduled'
+                              : lang === 'hi' ? 'पिकअप असाइन हुआ' : 'Pickup Assigned'
+                            : lang === 'hi'
+                              ? meta.labelHi
+                              : meta.labelEn}
                         </span>
                       </div>
 
@@ -878,9 +991,21 @@ export function OrdersPage({
                               ? `📦 Delivery: ${order.pickupDateText || 'Est. 2–3 Days'}`
                               : `🚚 Pickup: ${order.pickupDateText || 'Date will be assigned'}`}
                         </span>
-                        <span className="shrink-0 text-[10.5px] font-extrabold underline-offset-2 group-hover:underline">
-                          {isCancelled ? 'Details' : 'Track ›'}
-                        </span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openHelp(order)
+                            }}
+                            className="cursor-pointer rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-50 active:scale-95"
+                          >
+                            Help
+                          </button>
+                          <span className="shrink-0 text-[10.5px] font-extrabold underline-offset-2 group-hover:underline">
+                            {isCancelled ? 'Details' : 'Track ›'}
+                          </span>
+                        </div>
                       </div>
                     </article>
                   )
@@ -897,8 +1022,17 @@ export function OrdersPage({
         lang={lang}
         onClose={() => setSelectedRef(null)}
         onUpdateOrder={onUpdateOrder}
+        onOpenHelp={(ord) => openHelp(ord)}
         onTriggerToast={onTriggerToast}
         onSellAgain={onBrowseSell || onBackHome}
+      />
+
+      {/* Interactive Order Help Assistant Chat */}
+      <OrderHelpChat
+        order={helpOrder}
+        lang={lang}
+        onClose={() => setHelpOrder(null)}
+        onTriggerToast={onTriggerToast}
       />
     </div>
   )

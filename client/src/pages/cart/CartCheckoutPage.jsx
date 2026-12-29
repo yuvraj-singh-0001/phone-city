@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   INDIA_STATES_DISTRICTS,
   STATE_NAMES,
@@ -78,23 +79,60 @@ const CONFETTI_DOTS = [
 export function CartCheckoutPage({
   cartItems = [],
   lang = 'en',
+  location = 'Delhi NCR',
   detectedLocation,
   startAtCheckout = false,
   onUpdateQty,
   onRemoveItem,
+  onViewItem,
+  onDetectedLocation,
   onBackHome,
   onBrowseBuy,
   onOrderConfirmed,
   onTriggerToast,
 }) {
   const [step, setStep] = useState(startAtCheckout && cartItems.length > 0 ? 'checkout' : 'cart')
+  const [selectedCheckoutId, setSelectedCheckoutId] = useState(null)
   const [detecting, setDetecting] = useState(false)
   const [detectMsg, setDetectMsg] = useState('')
   const [missingKeys, setMissingKeys] = useState([])
   const [formError, setFormError] = useState('')
   const [processing, setProcessing] = useState(false)
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [showPaymentSheet, setShowPaymentSheet] = useState(false)
+  const [payingNow, setPayingNow] = useState(false)
+  const [cardOtp, setCardOtp] = useState('')
   const [confirmedOrder, setConfirmedOrder] = useState(null)
   const [popReady, setPopReady] = useState(false)
+  const [redirectSec, setRedirectSec] = useState(2)
+  const redirectedRef = useRef(false)
+  const onOrderConfirmedRef = useRef(onOrderConfirmed)
+  const onTriggerToastRef = useRef(onTriggerToast)
+
+  useEffect(() => {
+    onOrderConfirmedRef.current = onOrderConfirmed
+    onTriggerToastRef.current = onTriggerToast
+  }, [onOrderConfirmed, onTriggerToast])
+
+  // Auto-redirect straight to My Orders 2 seconds after confirmation popup appears
+  useEffect(() => {
+    if (!confirmedOrder) return
+    redirectedRef.current = false
+    setRedirectSec(2)
+    const t1 = setTimeout(() => setRedirectSec(1), 1000)
+    const tGo = setTimeout(() => {
+      if (redirectedRef.current) return
+      redirectedRef.current = true
+      const rec = confirmedOrder
+      setConfirmedOrder(null)
+      onOrderConfirmedRef.current?.(rec, 'orders')
+      onTriggerToastRef.current?.(`Order ${rec.refId} added to My Orders!`)
+    }, 2000)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(tGo)
+    }
+  }, [confirmedOrder])
 
   const [form, setForm] = useState(() => ({
     name: '',
@@ -118,6 +156,42 @@ export function CartCheckoutPage({
     if (startAtCheckout && cartItems.length > 0) setStep('checkout')
   }, [startAtCheckout, cartItems.length])
 
+  // Sync or silently auto-fetch real delivery location on entering Cart
+  useEffect(() => {
+    if (detectedLocation && (detectedLocation.state || detectedLocation.district)) {
+      setForm((prev) => ({
+        ...prev,
+        state: prev.state || detectedLocation.state || '',
+        district: prev.district || detectedLocation.district || '',
+        area: prev.area || detectedLocation.area || '',
+        pincode: prev.pincode || detectedLocation.pincode || '',
+      }))
+      return
+    }
+    let active = true
+    setDetecting(true)
+    detectCurrentLocation()
+      .then((loc) => {
+        if (!active || !loc) return
+        setForm((prev) => ({
+          ...prev,
+          state: prev.state || loc.state || '',
+          district: prev.district || loc.district || '',
+          area: prev.area || loc.area || '',
+          pincode: prev.pincode || loc.pincode || '',
+        }))
+        setDetectMsg(`✓ ${loc.displayCity || loc.district || loc.state}`)
+        onDetectedLocation?.(loc)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setDetecting(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [detectedLocation])
+
   const subtotal = useMemo(
     () => cartItems.reduce((sum, item) => sum + (item.price || 0) * (item.qty || 1), 0),
     [cartItems],
@@ -126,8 +200,24 @@ export function CartCheckoutPage({
     () => cartItems.reduce((sum, item) => sum + (item.qty || 1), 0),
     [cartItems],
   )
-  const upiDiscount = form.paymentMode === 'upi' && subtotal > 5000 ? 1500 : 0
-  const finalPayable = Math.max(0, subtotal - upiDiscount)
+
+  // Only the clicked item when coming from per-card "Buy Now", otherwise all Cart items
+  const checkoutItems = useMemo(() => {
+    if (!selectedCheckoutId) return cartItems
+    const single = cartItems.filter((item) => item.id === selectedCheckoutId)
+    return single.length > 0 ? single : cartItems
+  }, [cartItems, selectedCheckoutId])
+
+  const checkoutSubtotal = useMemo(
+    () => checkoutItems.reduce((sum, item) => sum + (item.price || 0) * (item.qty || 1), 0),
+    [checkoutItems],
+  )
+  const checkoutCount = useMemo(
+    () => checkoutItems.reduce((sum, item) => sum + (item.qty || 1), 0),
+    [checkoutItems],
+  )
+  const upiDiscount = form.paymentMode === 'upi' && checkoutSubtotal > 5000 ? 1500 : 0
+  const finalPayable = Math.max(0, checkoutSubtotal - upiDiscount)
   const emiPerMonth = Math.round(finalPayable / (form.emiMonths || 6))
 
   const districtOptions = form.state ? INDIA_STATES_DISTRICTS[form.state] || [] : []
@@ -180,6 +270,48 @@ export function CartCheckoutPage({
     }
   }
 
+  const finalizeOrder = () => {
+    const refId = `PC-B${Math.floor(1000 + Math.random() * 9000)}`
+    const eta = assignPickupDate(form.state, form.district)
+    const primary = checkoutItems[0] || cartItems[0]
+    const orderRecord = {
+      refId,
+      orderType: 'buy',
+      itemName:
+        checkoutItems.length === 1
+          ? primary.name
+          : `${primary.name} + ${checkoutItems.length - 1} more`,
+      variantLabel: `${primary.variant} • ${primary.color}`,
+      image: primary.image,
+      finalPrice: finalPayable,
+      items: checkoutItems.map((i) => ({ ...i })),
+      orderedIds: checkoutItems.map((i) => i.id),
+      payoutMethod: form.paymentMode,
+      pickupBadge: form.paymentMode === 'cod' ? 'COD Confirmed' : 'Paid & Confirmed',
+      pickupDateText: eta.dateText.replace('Pickup', 'Delivery'),
+      customer: {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        mobile: form.mobile,
+        altMobile: form.altMobile,
+        state: form.state,
+        district: form.district,
+        area: form.area.trim(),
+        pincode: form.pincode,
+        upiId: form.paymentMode === 'upi' ? form.upiApp.toUpperCase() : '',
+      },
+      createdAt: new Date().toISOString(),
+    }
+
+    setProcessing(false)
+    setPayingNow(false)
+    setShowPaymentSheet(false)
+    setConfirmedOrder(orderRecord)
+    setPopReady(false)
+    requestAnimationFrame(() => requestAnimationFrame(() => setPopReady(true)))
+    playOrderSuccessSound()
+  }
+
   const handlePlaceOrder = () => {
     const missing = []
     if (!form.name.trim()) missing.push('name')
@@ -189,72 +321,62 @@ export function CartCheckoutPage({
     if (!form.district) missing.push('district')
     if (!form.area.trim()) missing.push('area')
     if (form.pincode.length !== 6) missing.push('pincode')
-    if (form.paymentMode === 'upi' && !form.upiId.trim()) missing.push('upiId')
     if (form.paymentMode === 'card') {
       if (form.cardNumber.replace(/\s/g, '').length < 12) missing.push('cardNumber')
       if (!form.cardExpiry.includes('/')) missing.push('cardExpiry')
       if (form.cardCvv.length < 3) missing.push('cardCvv')
     }
+    if (!acceptedTerms) missing.push('terms')
 
     if (missing.length > 0) {
       setMissingKeys(missing)
-      setFormError('Please fill the highlighted red field(s) to place your order.')
+      setFormError(
+        missing[0] === 'terms'
+          ? 'Please accept the Terms & Conditions to confirm your order.'
+          : 'Please fill the highlighted red field(s) to continue.',
+      )
       scrollToKey(missing[0])
       return
     }
 
-    setProcessing(true)
     setFormError('')
+    setMissingKeys([])
 
+    // COD skips online payment sheet -> confirms order directly with animation & sound!
+    if (form.paymentMode === 'cod') {
+      setProcessing(true)
+      setTimeout(() => finalizeOrder(), 700)
+      return
+    }
+
+    // Online modes (UPI / Card / EMI) open dedicated Payment Gateway sheet first!
+    setCardOtp('')
+    setShowPaymentSheet(true)
+  }
+
+  const handleCompleteOnlinePayment = () => {
+    setPayingNow(true)
     setTimeout(() => {
-      const refId = `PC-B${Math.floor(1000 + Math.random() * 9000)}`
-      const eta = assignPickupDate(form.state, form.district)
-      const primary = cartItems[0]
-      const orderRecord = {
-        refId,
-        orderType: 'buy',
-        itemName:
-          cartItems.length === 1
-            ? primary.name
-            : `${primary.name} + ${cartItems.length - 1} more`,
-        variantLabel: `${primary.variant} • ${primary.color}`,
-        image: primary.image,
-        finalPrice: finalPayable,
-        items: cartItems.map((i) => ({ ...i })),
-        payoutMethod: form.paymentMode,
-        pickupBadge: form.paymentMode === 'cod' ? 'COD Confirmed' : 'Order Confirmed',
-        pickupDateText: eta.dateText.replace('Pickup', 'Delivery'),
-        customer: {
-          name: form.name.trim(),
-          email: form.email.trim(),
-          mobile: form.mobile,
-          altMobile: form.altMobile,
-          state: form.state,
-          district: form.district,
-          area: form.area.trim(),
-          pincode: form.pincode,
-          upiId: form.paymentMode === 'upi' ? form.upiId.trim() : '',
-        },
-        createdAt: new Date().toISOString(),
-      }
-
-      setProcessing(false)
-      setConfirmedOrder(orderRecord)
-      setPopReady(false)
-      requestAnimationFrame(() => requestAnimationFrame(() => setPopReady(true)))
-      playOrderSuccessSound()
-    }, 850)
+      finalizeOrder()
+    }, 1050)
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] w-full flex-1 flex-col bg-slate-100/85 pb-28 md:pb-12">
+    <div className={`flex min-h-[calc(100vh-4rem)] w-full flex-1 flex-col bg-slate-100/85 ${step === 'cart' ? 'pb-40 md:pb-24' : 'pb-24 md:pb-12'}`}>
       {/* Sticky Clean White Top Bar */}
       <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-3 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => (step === 'checkout' ? setStep('cart') : onBackHome?.())}
+              onClick={() => {
+                if (step === 'checkout') {
+                  setSelectedCheckoutId(null)
+                  setStep('cart')
+                } else {
+                  onBackHome?.()
+                }
+              }}
               aria-label="Back"
               className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-800 hover:bg-slate-100 active:scale-95"
             >
@@ -275,26 +397,6 @@ export function CartCheckoutPage({
               </h2>
             </div>
           </div>
-
-          {cartItems.length > 0 && (
-            <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold">
-              <span
-                className={`rounded-full px-2 py-0.5 ${
-                  step === 'cart' ? 'bg-[#BE185D] text-white' : 'bg-emerald-100 text-emerald-700'
-                }`}
-              >
-                1. Cart
-              </span>
-              <span className="text-slate-300">›</span>
-              <span
-                className={`rounded-full px-2 py-0.5 ${
-                  step === 'checkout' ? 'bg-[#BE185D] text-white' : 'bg-slate-100 text-slate-500'
-                }`}
-              >
-                2. Pay
-              </span>
-            </div>
-          )}
         </div>
       </div>
 
@@ -321,62 +423,121 @@ export function CartCheckoutPage({
           </div>
         ) : step === 'cart' ? (
           <div className="space-y-3">
+            {/* Top Auto-Fetched Delivery Location Bar (Flipkart style!) */}
+            <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-pink-100 bg-white px-3.5 py-2.5 shadow-xs">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pink-50 text-sm">
+                  📍
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[10.5px] font-bold text-slate-400 uppercase">
+                    Deliver to
+                  </p>
+                  <p className="truncate text-[13px] font-extrabold text-slate-900">
+                    {form.area && form.district
+                      ? `${form.area}, ${form.district}${form.pincode ? ` - ${form.pincode}` : ''}`
+                      : location}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleAutoDetect}
+                disabled={detecting}
+                className="shrink-0 cursor-pointer rounded-full border border-pink-200 bg-pink-50 px-3 py-1.5 text-[11px] font-extrabold text-[#9D174D] transition hover:bg-pink-100 active:scale-95 disabled:opacity-60"
+              >
+                {detecting ? 'Fetching...' : 'Auto Detect'}
+              </button>
+            </div>
+
             {/* Cart Items List */}
             {cartItems.map((entry) => (
               <div
                 key={entry.id}
-                className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs"
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
               >
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-pink-50/70 p-1.5">
-                  <img
-                    src={entry.image}
-                    alt={entry.name}
-                    className="h-full w-full object-contain mix-blend-multiply"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-[14.5px] font-extrabold text-slate-900">
-                    {entry.name}
-                  </h3>
-                  <p className="text-[11.5px] font-medium text-slate-500">
-                    {entry.color} • {entry.variant}
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-bold text-emerald-700">
-                    ✓ {entry.warranty || '6-Mo Warranty'} • Free Delivery
-                  </p>
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <p className="text-[15px] font-black text-slate-900">
-                      {formatINR(entry.price * (entry.qty || 1))}
+                <div className="flex gap-3 p-3.5">
+                  <div
+                    onClick={() => onViewItem?.(entry)}
+                    className="flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-pink-50/70 p-1.5 transition hover:scale-105"
+                  >
+                    <img
+                      src={entry.image}
+                      alt={entry.name}
+                      className="h-full w-full object-contain mix-blend-multiply"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3
+                      onClick={() => onViewItem?.(entry)}
+                      className="cursor-pointer truncate text-[14.5px] font-extrabold text-slate-900 hover:text-[#9D174D]"
+                    >
+                      {entry.name}
+                    </h3>
+                    <p className="text-[11.5px] font-medium text-slate-500">
+                      {entry.color} • {entry.variant}
                     </p>
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                    <p className="mt-0.5 text-[11px] font-bold text-emerald-700">
+                      ✓ {entry.warranty || '6-Mo Warranty'} • Free Delivery
+                    </p>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <p className="text-[15px] font-black text-slate-900">
+                        {formatINR(entry.price * (entry.qty || 1))}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                          <button
+                            type="button"
+                            onClick={() => onUpdateQty?.(entry.id, -1)}
+                            className="cursor-pointer px-2.5 py-1 text-xs font-black text-slate-700 hover:bg-slate-200"
+                          >
+                            −
+                          </button>
+                          <span className="min-w-[24px] text-center text-xs font-extrabold text-slate-900">
+                            {entry.qty || 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateQty?.(entry.id, 1)}
+                            className="cursor-pointer px-2.5 py-1 text-xs font-black text-slate-700 hover:bg-slate-200"
+                          >
+                            +
+                          </button>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => onUpdateQty?.(entry.id, -1)}
-                          className="cursor-pointer px-2.5 py-1 text-xs font-black text-slate-700 hover:bg-slate-200"
+                          onClick={() => onRemoveItem?.(entry.id)}
+                          className="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline"
                         >
-                          −
-                        </button>
-                        <span className="min-w-[24px] text-center text-xs font-extrabold text-slate-900">
-                          {entry.qty || 1}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onUpdateQty?.(entry.id, 1)}
-                          className="cursor-pointer px-2.5 py-1 text-xs font-black text-slate-700 hover:bg-slate-200"
-                        >
-                          +
+                          Remove
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onRemoveItem?.(entry.id)}
-                        className="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline"
-                      >
-                        Remove
-                      </button>
                     </div>
                   </div>
+                </div>
+
+                {/* Action Row: View Details & Buy Now */}
+                <div className="grid grid-cols-2 gap-2 border-t border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => onViewItem?.(entry)}
+                    className="cursor-pointer rounded-xl border border-slate-300 bg-white py-2 text-[12px] font-extrabold text-slate-700 transition hover:bg-slate-100 active:scale-[0.98]"
+                  >
+                    View Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCheckoutId(entry.id)
+                      setFormError('')
+                      setMissingKeys([])
+                      setStep('checkout')
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
+                    className="cursor-pointer rounded-xl bg-gradient-to-r from-[#9D174D] to-[#DB2777] py-2 text-[12px] font-extrabold text-white shadow-xs transition hover:brightness-105 active:scale-[0.98]"
+                  >
+                    ⚡ Buy Now
+                  </button>
                 </div>
               </div>
             ))}
@@ -408,20 +569,20 @@ export function CartCheckoutPage({
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Compact Order Summary Header */}
+            {/* Compact Order Summary Header (shows ONLY the selected item(s)!) */}
             <div className="flex items-center gap-3 rounded-2xl border border-pink-100 bg-white p-3 shadow-xs">
               <img
-                src={cartItems[0].image}
-                alt={cartItems[0].name}
+                src={checkoutItems[0].image}
+                alt={checkoutItems[0].name}
                 className="h-12 w-12 shrink-0 rounded-xl bg-pink-50 object-contain p-1 mix-blend-multiply"
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13.5px] font-extrabold text-slate-900">
-                  {cartItems[0].name}
-                  {cartItems.length > 1 ? ` + ${cartItems.length - 1} more` : ''}
+                  {checkoutItems[0].name}
+                  {checkoutItems.length > 1 ? ` + ${checkoutItems.length - 1} more` : ''}
                 </p>
                 <p className="truncate text-[11px] font-medium text-slate-500">
-                  {cartItems[0].color} • {cartItems[0].variant} • Qty {totalCount}
+                  {checkoutItems[0].color} • {checkoutItems[0].variant} • Qty {checkoutCount}
                 </p>
               </div>
               <p className="shrink-0 text-[15px] font-black text-[#9D174D]">
@@ -629,34 +790,32 @@ export function CartCheckoutPage({
               </div>
 
               {form.paymentMode === 'upi' && (
-                <div data-c-key="upiId" className="space-y-2 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
-                  <div className="flex flex-wrap gap-1.5">
-                    {['GPay', 'PhonePe', 'Paytm', 'BHIM'].map((app) => (
+                <div className="space-y-2.5 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
+                  <p className="text-[12px] font-bold text-slate-700">Choose your UPI app:</p>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[
+                      { id: 'gpay', label: 'GPay' },
+                      { id: 'phonepe', label: 'PhonePe' },
+                      { id: 'paytm', label: 'Paytm' },
+                      { id: 'bhim', label: 'BHIM' },
+                    ].map((app) => (
                       <button
-                        key={app}
+                        key={app.id}
                         type="button"
-                        onClick={() => setField({ upiApp: app.toLowerCase() })}
-                        className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-extrabold ${
-                          form.upiApp === app.toLowerCase()
-                            ? 'border-emerald-600 bg-emerald-600 text-white'
-                            : 'border-emerald-200 bg-white text-emerald-800'
+                        onClick={() => setField({ upiApp: app.id })}
+                        className={`flex min-h-[42px] cursor-pointer items-center justify-center rounded-xl border text-[12px] font-extrabold transition active:scale-95 ${
+                          form.upiApp === app.id
+                            ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                            : 'border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-50'
                         }`}
                       >
-                        {app}
+                        {app.label}
                       </button>
                     ))}
                   </div>
-                  <div className="flex justify-between">
-                    <label className="text-[12px] font-bold text-slate-700">Enter UPI ID *</label>
-                    {hasErr('upiId') && <span className="text-[11px] font-extrabold text-rose-600">Required</span>}
-                  </div>
-                  <input
-                    type="text"
-                    value={form.upiId}
-                    onChange={(e) => setField({ upiId: e.target.value })}
-                    placeholder="yourname@okaxis / 9876543210@ybl"
-                    className={inputCls('upiId', 'bg-white')}
-                  />
+                  <p className="text-[11.5px] font-semibold text-slate-600">
+                    Next step will redirect directly to your <strong className="uppercase text-emerald-700">{form.upiApp}</strong> app — no UPI ID typing needed.
+                  </p>
                   {upiDiscount > 0 && (
                     <p className="text-[11.5px] font-extrabold text-emerald-700">
                       ✓ Extra ₹1,500 UPI Instant Discount Applied!
@@ -744,63 +903,222 @@ export function CartCheckoutPage({
                 </div>
               )}
 
+              {/* Mandatory Terms & Conditions Checkbox */}
+              <div data-c-key="terms">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAcceptedTerms((v) => !v)
+                    clearKey('terms')
+                  }}
+                  className={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[12px] font-semibold transition ${
+                    acceptedTerms
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                      : hasErr('terms')
+                        ? 'border-2 border-rose-500 bg-rose-50/75 text-rose-800 ring-2 ring-rose-200'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  <span
+                    className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border text-[10px] font-black ${
+                      acceptedTerms
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : hasErr('terms')
+                          ? 'border-rose-500 bg-white text-transparent'
+                          : 'border-slate-300 bg-white text-transparent'
+                    }`}
+                  >
+                    ✓
+                  </span>
+                  <span className="leading-snug">
+                    I agree to Phone City <strong>Terms & Conditions</strong>, 7-day replacement policy & open-box delivery check.
+                    {form.paymentMode === 'cod' && (
+                      <span className="block mt-0.5 text-[11px] font-bold text-amber-800">
+                        Cash on Delivery selected — no online payment required now.
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </div>
+
               {formError && (
                 <p className="rounded-xl bg-rose-50 px-3 py-2 text-center text-xs font-bold text-rose-700">
                   {formError}
                 </p>
               )}
+
+              {/* Prominent Inline Submit Button right inside the form */}
+              <button
+                type="button"
+                disabled={processing}
+                onClick={handlePlaceOrder}
+                className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#0F766E] to-[#10B981] py-3.5 text-[14px] font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98] disabled:opacity-75"
+              >
+                {processing
+                  ? 'Confirming Order...'
+                  : form.paymentMode === 'cod'
+                    ? `✓ Confirm COD Order • ${formatINR(finalPayable)}`
+                    : `🔒 Proceed to Pay • ${formatINR(finalPayable)}`}
+              </button>
             </section>
           </div>
         )}
       </main>
 
-      {/* Sticky Bottom Action Bar */}
-      {cartItems.length > 0 && !confirmedOrder && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur md:bottom-0">
+      {/* Sticky Bottom Action Bar — ONLY on Cart list (no duplicate Pay button on Checkout!) */}
+      {cartItems.length > 0 && step === 'cart' && !confirmedOrder && (
+        <div className="fixed inset-x-0 bottom-[60px] z-40 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_18px_rgba(15,23,42,0.1)] backdrop-blur md:bottom-0">
           <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold text-slate-500">
-                {upiDiscount > 0 ? 'After ₹1,500 UPI off' : 'Total Payable'}
-              </p>
+              <p className="text-[11px] font-semibold text-slate-500">Total Payable</p>
               <p className="text-lg leading-tight font-black text-slate-900">
-                {formatINR(step === 'cart' ? subtotal : finalPayable)}
+                {formatINR(subtotal)}
               </p>
             </div>
-            {step === 'cart' ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('checkout')
-                  window.scrollTo({ top: 0, behavior: 'smooth' })
-                }}
-                className="flex-1 max-w-[240px] cursor-pointer rounded-xl bg-gradient-to-r from-[#9D174D] via-[#BE185D] to-[#DB2777] py-3 text-sm font-extrabold text-white shadow-md transition active:scale-[0.98]"
-              >
-                Proceed to Checkout →
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={processing}
-                onClick={handlePlaceOrder}
-                className="flex-1 max-w-[260px] cursor-pointer rounded-xl bg-gradient-to-r from-[#0F766E] to-[#10B981] py-3 text-sm font-extrabold text-white shadow-md transition active:scale-[0.98] disabled:opacity-75"
-              >
-                {processing
-                  ? 'Confirming Order...'
-                  : form.paymentMode === 'cod'
-                    ? `Place COD Order • ${formatINR(finalPayable)}`
-                    : `Pay & Order • ${formatINR(finalPayable)}`}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCheckoutId(null)
+                setStep('checkout')
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
+              className="flex-1 max-w-[240px] cursor-pointer rounded-xl bg-gradient-to-r from-[#9D174D] via-[#BE185D] to-[#DB2777] py-3 text-sm font-extrabold text-white shadow-md transition active:scale-[0.98]"
+            >
+              Proceed to Checkout →
+            </button>
           </div>
         </div>
       )}
 
-      {/* Modern Celebratory Order Confirmed Popup (with Animation + Sound!) */}
-      {confirmedOrder && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+      {/* Secure Online Payment Sheet rendered at document.body so it never clips! */}
+      {showPaymentSheet && !confirmedOrder && createPortal(
+        <div
+          className="fixed inset-0 z-[90] flex h-[100dvh] items-end justify-center bg-slate-950/60 backdrop-blur-[2px] md:items-center md:p-4"
+          onClick={() => !payingNow && setShowPaymentSheet(false)}
+        >
           <div
-            className={`relative w-full max-w-sm overflow-hidden rounded-3xl bg-white p-6 text-center shadow-2xl transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              popReady ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-6 scale-90 opacity-0'
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-2xl md:rounded-3xl"
+          >
+            {/* Gateway Header */}
+            <div className="flex items-center justify-between bg-gradient-to-r from-[#5E22B8] via-[#7C3AED] to-[#BE185D] px-5 py-4 text-white">
+              <div>
+                <p className="text-[10.5px] font-bold tracking-widest text-amber-200 uppercase">
+                  🔒 Secure Payment Gateway
+                </p>
+                <p className="mt-0.5 text-sm font-extrabold">Phone City Certified</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] text-white/80 uppercase">Payable</p>
+                <p className="text-xl font-black tabular-nums">{formatINR(finalPayable)}</p>
+              </div>
+            </div>
+
+            <div className="space-y-4 p-5">
+              {form.paymentMode === 'upi' && (
+                <div className="space-y-3 text-center">
+                  <div className="mx-auto flex h-32 w-32 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-400 bg-emerald-50/50 p-3">
+                    <div className="grid grid-cols-5 gap-1">
+                      {[1,1,1,0,1, 1,0,1,1,0, 1,1,1,0,1, 0,1,0,1,1, 1,0,1,1,1].map((bit, i) => (
+                        <span
+                          key={i}
+                          className={`h-3 w-3 rounded-[2px] ${bit ? 'bg-slate-900' : 'bg-white'}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-xs font-extrabold text-slate-800">
+                    Redirecting to <span className="uppercase text-emerald-700">{form.upiApp}</span> for {formatINR(finalPayable)}
+                  </p>
+                  <a
+                    href={`upi://pay?pa=phonecity@upi&pn=Phone%20City&am=${finalPayable}&cu=INR&tn=PhoneCity%20Order`}
+                    onClick={() => onTriggerToast?.(`Opening ${form.upiApp.toUpperCase()} app...`)}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 py-2.5 text-[13px] font-extrabold text-emerald-800 transition hover:bg-emerald-100 active:scale-[0.98]"
+                  >
+                    <span>↗</span>
+                    <span>Open {form.upiApp.toUpperCase()} App Now</span>
+                  </a>
+                  <p className="text-[11px] font-medium text-slate-500">
+                    After completing payment in app, tap Confirm below.
+                  </p>
+                </div>
+              )}
+
+              {form.paymentMode === 'card' && (
+                <div className="space-y-3">
+                  <div className="rounded-xl bg-slate-50 p-3 text-xs">
+                    <p className="font-semibold text-slate-500">Card Ending In</p>
+                    <p className="mt-0.5 font-mono text-sm font-black text-slate-900">
+                      •••• •••• •••• {form.cardNumber.replace(/\s/g, '').slice(-4) || '0000'}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Enter 4-digit Bank OTP</label>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={cardOtp}
+                      onChange={(e) => setCardOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="1234"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center font-mono text-lg font-black tracking-[0.4em] focus:border-[#BE185D] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {form.paymentMode === 'emi' && (
+                <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-4 text-center">
+                  <p className="text-xs font-bold text-[#4C1D95] uppercase">No-Cost EMI Authorization</p>
+                  <p className="mt-1 text-2xl font-black text-[#5B21B6]">
+                    {formatINR(emiPerMonth)}<span className="text-sm font-bold"> / mo</span>
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-slate-600">
+                    For {form.emiMonths} months • 0% Interest • Instant Approval
+                  </p>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={payingNow}
+                onClick={handleCompleteOnlinePayment}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0F766E] to-[#10B981] py-3.5 text-sm font-extrabold text-white shadow-lg transition active:scale-[0.98] disabled:opacity-80"
+              >
+                {payingNow ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    <span>Verifying Payment...</span>
+                  </>
+                ) : (
+                  <span>
+                    {form.paymentMode === 'emi'
+                      ? `Authorize EMI & Confirm Order`
+                      : `Pay ${formatINR(finalPayable)} & Confirm`}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={payingNow}
+                onClick={() => setShowPaymentSheet(false)}
+                className="w-full cursor-pointer rounded-xl py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              >
+                Cancel & Change Payment Mode
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+
+      {/* Celebratory Centered Order Confirmed Popup (Portal -> ALWAYS centered on mobile + 2s auto-redirect!) */}
+      {confirmedOrder && createPortal(
+        <div className="fixed inset-0 z-[100] flex h-[100dvh] w-full items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
+          <div
+            className={`relative max-h-[88dvh] w-full max-w-[335px] overflow-hidden rounded-3xl bg-white p-5 text-center shadow-2xl transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              popReady ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-5 scale-90 opacity-0'
             }`}
           >
             {/* Confetti burst dots */}
@@ -808,94 +1126,91 @@ export function CartCheckoutPage({
               <span
                 key={i}
                 aria-hidden="true"
-                className={`absolute h-2.5 w-2.5 animate-bounce rounded-full opacity-90 ${cls}`}
+                className={`absolute h-2 w-2 animate-bounce rounded-full opacity-90 ${cls}`}
                 style={{ animationDelay: `${i * 75}ms` }}
               />
             ))}
 
             {/* Animated Success Check Ring */}
-            <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
+            <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
               <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/35" />
-              <span className="absolute inset-1.5 rounded-full bg-emerald-100" />
-              <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-3xl font-black text-white shadow-lg">
+              <span className="absolute inset-1 rounded-full bg-emerald-100" />
+              <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-2xl font-black text-white shadow-lg">
                 ✓
               </div>
             </div>
 
-            <p className="mt-3 text-[11px] font-extrabold tracking-widest text-emerald-700 uppercase">
+            <p className="mt-2.5 text-[10.5px] font-extrabold tracking-widest text-emerald-700 uppercase">
               {confirmedOrder.refId} • Order Confirmed!
             </p>
-            <h3 className="mt-1 text-2xl font-black text-slate-900">
+            <h3 className="mt-0.5 text-xl font-black text-slate-900">
               Thank You, {confirmedOrder.customer.name.split(' ')[0]}! 🎉
             </h3>
-            <p className="mt-0.5 text-xs font-medium text-slate-500">
-              Your order has been placed successfully with Phone City.
+            <p className="mt-0.5 text-[11.5px] font-medium text-slate-500">
+              Your order is placed successfully.
             </p>
 
             {/* Ordered Item Card */}
-            <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-left">
+            <div className="mt-3 flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-slate-50 p-2.5 text-left">
               <img
                 src={confirmedOrder.image}
                 alt={confirmedOrder.itemName}
-                className="h-12 w-12 shrink-0 rounded-xl bg-white p-1 object-contain mix-blend-multiply shadow-xs"
+                className="h-11 w-11 shrink-0 rounded-xl bg-white p-1 object-contain mix-blend-multiply shadow-xs"
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-extrabold text-slate-900">
+                <p className="truncate text-[12.5px] font-extrabold text-slate-900">
                   {confirmedOrder.itemName}
                 </p>
-                <p className="truncate text-[11px] font-semibold text-slate-500">
+                <p className="truncate text-[10.5px] font-semibold text-slate-500">
                   {confirmedOrder.variantLabel}
                 </p>
               </div>
-              <p className="shrink-0 text-[13.5px] font-black text-emerald-700">
+              <p className="shrink-0 text-[13px] font-black text-emerald-700">
                 {formatINR(confirmedOrder.finalPrice)}
               </p>
             </div>
 
-            <div className="mt-3 space-y-1.5 rounded-2xl bg-emerald-50/70 p-3 text-left text-[11.5px] font-semibold text-emerald-900">
+            <div className="mt-2.5 space-y-1 rounded-2xl bg-emerald-50/70 px-3 py-2.5 text-left text-[11px] font-semibold text-emerald-900">
               <div className="flex justify-between gap-2">
                 <span>Payment</span>
                 <span className="font-extrabold uppercase">{confirmedOrder.payoutMethod}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span>Est. Delivery</span>
+                <span>Delivery</span>
                 <span className="font-extrabold">{confirmedOrder.pickupDateText}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span>Address</span>
-                <span className="truncate font-bold">
-                  {confirmedOrder.customer.area}, {confirmedOrder.customer.district}
-                </span>
               </div>
             </div>
 
-            <div className="mt-5 space-y-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const rec = confirmedOrder
-                  setConfirmedOrder(null)
-                  onOrderConfirmed?.(rec, 'orders')
-                  onTriggerToast?.(`Order ${rec.refId} added to My Orders!`)
-                }}
-                className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] py-3 text-sm font-extrabold text-white shadow-md active:scale-95"
-              >
-                View My Orders →
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const rec = confirmedOrder
-                  setConfirmedOrder(null)
-                  onOrderConfirmed?.(rec, 'home')
-                }}
-                className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 active:scale-95"
-              >
-                Continue Shopping
-              </button>
+            {/* 2-second auto-redirect progress bar */}
+            <div className="mt-3.5">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-[#6D28D9] transition-all duration-[2000ms] ease-linear"
+                  style={{ width: popReady ? '100%' : '0%' }}
+                />
+              </div>
+              <p className="mt-1.5 text-[11px] font-bold text-[#5B21B6]">
+                Opening My Orders in {redirectSec}s...
+              </p>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (redirectedRef.current) return
+                redirectedRef.current = true
+                const rec = confirmedOrder
+                setConfirmedOrder(null)
+                onOrderConfirmed?.(rec, 'orders')
+                onTriggerToast?.(`Order ${rec.refId} added to My Orders!`)
+              }}
+              className="mt-2.5 w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] py-2.5 text-[13px] font-extrabold text-white shadow-md active:scale-95"
+            >
+              View My Orders Now →
+            </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

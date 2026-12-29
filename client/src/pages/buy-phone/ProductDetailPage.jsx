@@ -64,15 +64,9 @@ export function ProductDetailPage({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, zoomOpen])
 
-  if (!item) return null
-
   const activeColor = details.colors.find((c) => c.id === selectedColorId) || details.defaultColor
   const activeVariant = details.variants.find((v) => v.id === selectedVariantId) || details.variants[0]
-  const isAvailable = activeColor.available
-  const isIphone = (item.brandId || '').toLowerCase() === 'apple'
-  const isPhone = (item.category || 'phones') === 'phones'
-
-  const baseBuy = item.buyPriceValue || Math.round(((item.priceValue || 15000) * 1.35) / 100) * 100
+  const baseBuy = item?.buyPriceValue || Math.round(((item?.priceValue || 15000) * 1.35) / 100) * 100
   const finalPrice = baseBuy + (activeVariant.delta || 0)
   const mrpPrice = Math.round((finalPrice * 1.42) / 500) * 500
   const priceDropAmt = mrpPrice - finalPrice
@@ -81,6 +75,7 @@ export function ProductDetailPage({
 
   // Live real-time price drop: hold original price for 0.3s (300ms), then smoothly roll down to deal price
   useEffect(() => {
+    if (!item) return
     setPriceDropped(false)
     setAnimatedPrice(mrpPrice)
     let rafId = 0
@@ -105,7 +100,13 @@ export function ProductDetailPage({
       clearTimeout(startTimer)
       if (rafId) cancelAnimationFrame(rafId)
     }
-  }, [item.id, selectedVariantId, mrpPrice, finalPrice])
+  }, [item?.id, selectedVariantId, mrpPrice, finalPrice])
+
+  if (!item) return null
+
+  const isAvailable = activeColor.available
+  const isIphone = (item.brandId || '').toLowerCase() === 'apple'
+  const isPhone = (item.category || 'phones') === 'phones'
 
   // Multi-angle gallery slides
   const slides = isPhone

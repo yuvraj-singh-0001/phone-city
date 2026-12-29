@@ -489,14 +489,9 @@ function App() {
           <OrdersPage
             orders={orders}
             lang={lang}
-            onBackHome={() => {
-              setActiveService('sell')
-              selectTab('home')
-            }}
-            onBrowseSell={() => {
-              setActiveService('sell')
-              selectTab('categories', 'for-you')
-            }}
+            activeService={activeService}
+            onBackHome={() => selectTab('home')}
+            onBrowseSell={() => selectTab('categories', activeService === 'repair' ? 'all-repairs' : 'for-you')}
             onUpdateOrder={updateOrder}
             onTriggerToast={triggerToast}
           />
@@ -504,10 +499,24 @@ function App() {
           <CartCheckoutPage
             cartItems={cartItems}
             lang={lang}
+            location={location}
             detectedLocation={detectedLocation}
             startAtCheckout={cartStartCheckout}
             onUpdateQty={updateCartQty}
             onRemoveItem={removeFromCart}
+            onViewItem={(entry) => {
+              const found =
+                BUY_CATALOG_ITEMS.find((i) => i.id === entry.itemId) ||
+                BUY_CATALOG_ITEMS.find((i) => i.name === entry.name)
+              if (found) {
+                setBuyItem({ ...found, mode: 'buy' })
+                pushNavState({ buyId: found.id })
+              }
+            }}
+            onDetectedLocation={(loc) => {
+              setDetectedLocation(loc)
+              if (loc.displayCity) setLocation(loc.displayCity)
+            }}
             onBackHome={() => {
               setCartStartCheckout(false)
               selectTab('home')
@@ -519,7 +528,19 @@ function App() {
             }}
             onOrderConfirmed={(orderRecord, nextDest) => {
               saveNewOrder(orderRecord)
-              clearCart()
+              if (orderRecord.orderedIds?.length) {
+                setCartItems((prev) => {
+                  const updated = prev.filter((c) => !orderRecord.orderedIds.includes(c.id))
+                  try {
+                    localStorage.setItem('phonecity_cart', JSON.stringify(updated))
+                  } catch {
+                    // ignore quota error
+                  }
+                  return updated
+                })
+              } else {
+                clearCart()
+              }
               setCartStartCheckout(false)
               if (nextDest === 'orders') {
                 selectTab('account')
@@ -730,7 +751,7 @@ function App() {
           onBuyNow={(entry) => {
             addToCart(entry)
             setBuyItem(null)
-            setCartStartCheckout(true)
+            setCartStartCheckout(false)
             setActiveTab('cart')
             window.scrollTo({ top: 0, behavior: 'instant' })
             pushNavState({ tab: 'cart', buyId: null, quoteId: null, fullQuoteId: null })

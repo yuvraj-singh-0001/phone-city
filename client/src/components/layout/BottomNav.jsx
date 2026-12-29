@@ -96,11 +96,11 @@ export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTr
         className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
       >
         {activeTab === 'account' && (
-          <span className="absolute -top-1.5 h-[3px] w-9 rounded-full bg-[#6D28D9]" />
+          <span className={`absolute -top-1.5 h-[3px] w-9 rounded-full ${accentBar}`} />
         )}
         <svg
           viewBox="0 0 24 24"
-          className={`h-5 w-5 ${activeTab === 'account' ? 'text-[#6D28D9]' : 'text-slate-500'}`}
+          className={`h-5 w-5 ${activeTab === 'account' ? accentText : 'text-slate-500'}`}
           fill={activeTab === 'account' ? 'currentColor' : 'none'}
           stroke="currentColor"
           strokeWidth="1.8"
@@ -117,7 +117,7 @@ export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTr
         </svg>
         <span
           className={`text-[10px] font-semibold ${
-            activeTab === 'account' ? 'text-[#6D28D9]' : 'text-slate-600'
+            activeTab === 'account' ? accentText : 'text-slate-600'
           }`}
         >
           {t.nav.account}
@@ -131,12 +131,12 @@ export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTr
         className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
       >
         {activeTab === 'cart' && (
-          <span className="absolute -top-1.5 h-[3px] w-9 rounded-full bg-[#6D28D9]" />
+          <span className={`absolute -top-1.5 h-[3px] w-9 rounded-full ${accentBar}`} />
         )}
         <span className="relative">
           <svg
             viewBox="0 0 24 24"
-            className={`h-5 w-5 ${activeTab === 'cart' ? 'text-[#6D28D9]' : 'text-slate-500'}`}
+            className={`h-5 w-5 ${activeTab === 'cart' ? accentText : 'text-slate-500'}`}
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
@@ -157,7 +157,7 @@ export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTr
         </span>
         <span
           className={`text-[10px] font-semibold ${
-            activeTab === 'cart' ? 'text-[#6D28D9]' : 'text-slate-600'
+            activeTab === 'cart' ? accentText : 'text-slate-600'
           }`}
         >
           {t.nav.cart}
