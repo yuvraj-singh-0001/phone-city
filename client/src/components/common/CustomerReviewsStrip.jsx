@@ -162,7 +162,7 @@ export function CustomerReviewsStrip({ lang = 'en', onTriggerToast }) {
   return (
     <section
       aria-label="Customer reviews"
-      className="mx-auto w-full max-w-6xl px-3 pt-4 pb-4 sm:px-6 md:pt-6 lg:px-8"
+      className="mx-auto w-full max-w-6xl px-3 pt-4 pb-4 sm:px-6 md:max-w-none md:px-4 md:pt-6 lg:px-8 xl:px-12"
     >
       {/* Header Row */}
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">

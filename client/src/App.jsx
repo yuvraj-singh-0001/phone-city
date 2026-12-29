@@ -19,6 +19,7 @@ import { VoiceSearchModal } from './components/modals/VoiceSearchModal'
 import { CameraScanModal } from './components/modals/CameraScanModal'
 import { AboutUsModal } from './components/modals/AboutUsModal'
 import { SellPhoneHome } from './pages/sell-phone/SellPhoneHome'
+import { DesktopHomePage } from './pages/home/DesktopHomePage'
 import { BuyPhonePage } from './pages/buy-phone/BuyPhonePage'
 import { ProductDetailPage } from './pages/buy-phone/ProductDetailPage'
 import { RepairPage } from './pages/repair/RepairPage'
@@ -44,6 +45,7 @@ function App() {
   const [search, setSearch] = useState('')
   const [activeTab, setActiveTab] = useState('home')
   const [activeService, setActiveService] = useState('sell')
+  const [isDesktopAllHome, setIsDesktopAllHome] = useState(true)
   const [categorySection, setCategorySection] = useState('for-you')
   const [categoryQuery, setCategoryQuery] = useState('')
   const [categoryRepairFilter, setCategoryRepairFilter] = useState('all')
@@ -462,12 +464,14 @@ function App() {
   }
 
   const handleSelectService = (serviceId, openCatalogForOther = false, sourceRect = null) => {
+    const wasAllHome = isDesktopAllHome
+    setIsDesktopAllHome(false)
     const resolvedTarget = serviceId === 'quote' ? 'warranty' : serviceId
     const isMajorSwitch =
       openCatalogForOther &&
       sourceRect &&
       (serviceId === 'sell' || serviceId === 'buy' || serviceId === 'repair' || serviceId === 'warranty') &&
-      (serviceId !== activeService || activeTab !== 'home')
+      (serviceId !== activeService || activeTab !== 'home' || wasAllHome)
 
     if (isMajorSwitch) {
       fxTimersRef.current.forEach(clearTimeout)
@@ -759,7 +763,7 @@ function App() {
   ]
 
   return (
-    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-white">
+    <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-white">
       {/* Mobile Header — 100% unchanged on phones (< md) */}
       <div className="md:hidden">
         <Header
@@ -789,6 +793,13 @@ function App() {
         activeTab={activeTab}
         onSelectTab={selectTab}
         activeService={activeService}
+        isAllHome={isDesktopAllHome}
+        onSelectHome={() => {
+          setIsDesktopAllHome(true)
+          setActiveTab('home')
+          window.scrollTo({ top: 0, behavior: 'instant' })
+          pushNavState({ tab: 'home', service: activeService, quoteId: null, fullQuoteId: null })
+        }}
         onSelectService={handleSelectService}
         location={location}
         onOpenLocation={openLocationSheet}
@@ -948,6 +959,54 @@ function App() {
               triggerToast(totalCartCount > 0 ? `${totalCartCount} item(s) in your Cart` : 'Your Cart is empty')
             }}
           />
+        ) : isDesktopAllHome && activeTab === 'home' ? (
+          <>
+            {/* Desktop Default Unified Home (md+ only) */}
+            <DesktopHomePage
+              lang={lang}
+              location={location}
+              onSelectService={(svc) => handleSelectService(svc, true)}
+              onSelectBrand={(brand) => {
+                setIsDesktopAllHome(false)
+                openBrandCatalog(brand)
+              }}
+              onViewAllCategories={() => {
+                setIsDesktopAllHome(false)
+                selectTab('categories', 'for-you')
+              }}
+            />
+            {/* Mobile Home stays 100% untouched (< md) */}
+            <div className="md:hidden">
+              <SellPhoneHome
+                lang={lang}
+                t={t}
+                search={search}
+                onSearchChange={setSearch}
+                entered={viewEntered}
+                headingGlow={headingGlow}
+                onSelectBrand={openBrandCatalog}
+                onSelectItem={(item) => openSearchCatalog(item?.name || search, 'sell')}
+                onSearchSubmit={(q) => openSearchCatalog(q, 'sell')}
+                onSlideAction={handleSellSlideAction}
+                onViewAllCategories={() => {
+                  setActiveService('sell')
+                  selectTab('categories', 'for-you')
+                }}
+                onOpenVoice={() => setShowVoiceModal(true)}
+                onOpenCamera={() => setShowCameraModal(true)}
+                onTriggerToast={triggerToast}
+              />
+            </div>
+            <RecentlyViewedStrip
+              items={recentItems}
+              lang={lang}
+              onOpenItem={openRecentItem}
+              onClear={clearRecentlyViewed}
+              className="pb-2"
+            />
+            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} />
+            <Footer t={t} location={location} />
+          </>
         ) : activeService === 'buy' ? (
           <>
             <BuyPhonePage

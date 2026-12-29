@@ -22,7 +22,7 @@ export function RecentlyViewedStrip({
   return (
     <section
       aria-label="Recently viewed items"
-      className={`mx-auto w-full max-w-6xl px-3 pt-4 pb-2 sm:px-6 md:pt-6 lg:px-8 ${className}`}
+      className={`mx-auto w-full max-w-6xl px-3 pt-4 pb-2 sm:px-6 md:max-w-none md:px-4 md:pt-6 lg:px-8 xl:px-12 ${className}`}
     >
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <div>

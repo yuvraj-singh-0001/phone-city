@@ -490,16 +490,16 @@ export function RepairPage({
 
       {/* Main Content */}
       <main className="flex-1 bg-white pb-20 md:pb-0">
-        {/* Heading (subtitle removed so hero & brands fit cleanly on one mobile screen) */}
-        <section className="mx-auto w-full max-w-6xl px-3 pt-2 sm:px-6 md:pt-4 lg:px-8">
+        {/* Heading (mobile only; desktop opens directly with full-bleed hero banner) */}
+        <section className="mx-auto w-full max-w-6xl px-3 pt-2 sm:px-6 md:hidden">
           <h2 className="text-[17px] leading-tight font-extrabold tracking-tight text-slate-900 sm:text-xl md:text-[26px]">
             {lang === 'en' ? 'Doorstep Mobile Repair' : 'डोरस्टेप मोबाइल रिपेयर'}
           </h2>
         </section>
 
-        {/* Infinite Seamless Ocean-Blue Hero Carousel */}
+        {/* Infinite Seamless Ocean-Blue Hero Carousel — True Full-Bleed on Desktop */}
         <section
-          className={`mx-auto w-full max-w-6xl pt-1.5 transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] md:pt-3 ${cardSettle}`}
+          className={`mx-auto w-full max-w-6xl pt-1.5 transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] md:max-w-none md:pt-0 ${cardSettle}`}
           style={{ transitionDelay: entered ? '40ms' : '0ms' }}
         >
           <div
@@ -518,8 +518,30 @@ export function RepairPage({
                 moveTrack(delta < 0 ? trackIndex + 1 : trackIndex - 1)
               }
             }}
-            className="w-full overflow-hidden py-1"
+            className="relative w-full overflow-hidden py-1 md:py-0"
           >
+            {/* Desktop Prev / Next Arrows */}
+            <button
+              type="button"
+              onClick={() => moveTrack(trackIndex - 1)}
+              aria-label="Previous slide"
+              className="absolute top-1/2 left-4 z-30 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/60 bg-white/85 text-slate-800 shadow-lg backdrop-blur transition hover:scale-105 hover:bg-white active:scale-95 md:flex lg:left-6"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <path d="m14.5 6.5-5.5 5.5 5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => moveTrack(trackIndex + 1)}
+              aria-label="Next slide"
+              className="absolute top-1/2 right-4 z-30 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/60 bg-white/85 text-slate-800 shadow-lg backdrop-blur transition hover:scale-105 hover:bg-white active:scale-95 md:flex lg:right-6"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <path d="m9.5 6.5 5.5 5.5-5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+
             <div
               onTransitionEnd={handleTransitionEnd}
               className={`flex will-change-transform ${
@@ -530,62 +552,89 @@ export function RepairPage({
               style={{ transform: `translateX(-${trackIndex * 100}%)` }}
             >
               {LOOP_SLIDES.map((item) => (
-                <div key={item.loopKey} className="w-full shrink-0 px-3 sm:px-6 lg:px-8">
+                <div key={item.loopKey} className="w-full shrink-0 px-3 sm:px-6 md:px-0">
                   <div
                     onClick={() => {
                       if (!didSwipeRef.current) onSlideAction(item)
                     }}
-                    className={`relative flex h-[156px] w-full cursor-pointer items-stretch justify-between gap-2 overflow-hidden rounded-2xl border-2 border-cyan-300/75 bg-gradient-to-br shadow-[0_8px_22px_rgba(12,45,87,0.24)] sm:h-[220px] md:h-[270px] md:rounded-3xl lg:h-[310px] ${item.bgClass}`}
+                    className={`relative flex h-[156px] w-full cursor-pointer items-stretch justify-between gap-2 overflow-hidden rounded-2xl border-2 border-cyan-300/75 bg-gradient-to-br shadow-[0_8px_22px_rgba(12,45,87,0.24)] sm:h-[220px] md:h-[330px] md:rounded-none md:border-x-0 md:border-t-0 md:border-b-2 md:border-cyan-300/50 md:px-16 md:shadow-none lg:h-[380px] lg:px-24 xl:h-[410px] xl:px-28 ${item.bgClass}`}
                   >
                     <div
-                      className={`pointer-events-none absolute -right-6 top-1/2 h-44 w-44 -translate-y-1/2 rounded-full blur-3xl sm:h-60 sm:w-60 md:h-72 md:w-72 ${item.glowClass}`}
+                      className={`pointer-events-none absolute -right-6 top-1/2 h-44 w-44 -translate-y-1/2 rounded-full blur-3xl sm:h-60 sm:w-60 md:right-24 md:h-80 md:w-80 lg:h-96 lg:w-96 ${item.glowClass}`}
                     />
+                    <div className="pointer-events-none absolute top-0 left-1/3 hidden h-72 w-72 -translate-y-1/3 rounded-full bg-white/8 blur-3xl md:block" />
 
-                    <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-between p-3.5 pr-1 sm:p-6 md:p-8 lg:p-10">
+                    <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-between p-3.5 pr-1 sm:p-6 md:justify-center md:gap-4 md:py-8 md:pr-6">
                       <div>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-amber-300/20 px-2.5 py-0.5 text-[9.5px] font-extrabold tracking-wide text-amber-200 backdrop-blur-sm sm:px-3 sm:py-1 sm:text-xs">
-                          <span>⚡</span>
-                          <span className="truncate">{lang === 'en' ? item.tagEn : item.tagHi}</span>
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-amber-300/20 px-2.5 py-0.5 text-[9.5px] font-extrabold tracking-wide text-amber-200 backdrop-blur-sm sm:px-3 sm:py-1 sm:text-xs">
+                            <span>⚡</span>
+                            <span className="truncate">{lang === 'en' ? item.tagEn : item.tagHi}</span>
+                          </span>
+                          <span className="hidden items-center gap-1 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-[11px] font-bold text-white/95 backdrop-blur-sm md:inline-flex">
+                            <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" />
+                            {lang === 'en' ? 'Doorstep Mobile Repair' : 'डोरस्टेप मोबाइल रिपेयर'}
+                          </span>
+                        </div>
 
-                        <h3 className="mt-2 truncate text-[18px] leading-tight font-extrabold tracking-tight text-white sm:text-3xl md:mt-3 md:text-4xl lg:text-[42px]">
+                        <h3 className="mt-2 truncate text-[18px] leading-tight font-extrabold tracking-tight text-white sm:text-3xl md:mt-3 md:text-5xl lg:text-[56px]">
                           {lang === 'en' ? item.titleEn : item.titleHi}
                         </h3>
 
-                        <p className="mt-0.5 text-[14px] leading-tight font-extrabold text-amber-300 sm:text-xl md:mt-1.5 md:text-2xl">
+                        <p className="mt-0.5 text-[14px] leading-tight font-extrabold text-amber-300 sm:text-xl md:mt-2 md:text-2xl lg:text-[30px]">
                           {lang === 'en' ? item.priceTextEn : item.priceTextHi}
                         </p>
 
-                        <p className="mt-1 line-clamp-2 text-[10px] font-medium text-cyan-50/90 sm:text-xs md:mt-2 md:text-sm">
+                        <p className="mt-1 line-clamp-2 text-[10px] font-medium text-cyan-50/90 sm:text-xs md:mt-2 md:max-w-xl md:text-[15px]">
                           {lang === 'en' ? item.subEn : item.subHi}
                         </p>
+
+                        <div className="mt-3.5 hidden flex-wrap items-center gap-2 md:flex">
+                          {[
+                            lang === 'en' ? '✓ 30-Min Home Visit' : '✓ 30 मिनट होम विज़िट',
+                            lang === 'en' ? '✓ Genuine Spare Parts' : '✓ जेनुइन स्पेयर पार्ट्स',
+                            lang === 'en' ? '✓ Pay After Repair' : '✓ रिपेयर के बाद भुगतान',
+                          ].map((chip) => (
+                            <span
+                              key={chip}
+                              className="rounded-full border border-white/20 bg-white/12 px-3 py-1 text-[11.5px] font-bold text-white/95 backdrop-blur-xs lg:text-[12px]"
+                            >
+                              {chip}
+                            </span>
+                          ))}
+                        </div>
                       </div>
 
-                      <div>
+                      <div className="flex flex-wrap items-center gap-4">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation()
                             onSlideAction(item)
                           }}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#FDE047] to-[#F59E0B] px-3 py-1.5 text-[11px] font-extrabold text-slate-950 shadow-lg transition hover:brightness-105 active:scale-95 sm:rounded-xl sm:px-4 sm:py-2 sm:text-sm md:px-5 md:py-2.5 md:text-base"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#FDE047] to-[#F59E0B] px-3 py-1.5 text-[11px] font-extrabold text-slate-950 shadow-lg transition hover:brightness-105 active:scale-95 sm:rounded-xl sm:px-4 sm:py-2 sm:text-sm md:px-6 md:py-3 md:text-[15px]"
                         >
                           <span>📅</span>
                           <span>{lang === 'en' ? item.ctaEn : item.ctaHi}</span>
                           <span>→</span>
                         </button>
+                        <span className="hidden text-[12px] font-semibold text-cyan-50/85 lg:inline">
+                          {lang === 'en'
+                            ? '6-Month Repair Warranty • Certified Technicians'
+                            : '6 महीने रिपेयर वारंटी • सर्टिफाइड टेक्नीशियन'}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="relative z-10 flex w-[40%] shrink-0 items-center justify-center p-2 pr-2.5 sm:w-[38%] sm:p-4 sm:pr-14 md:w-[36%] md:p-5 md:pr-20 lg:pr-24">
+                    <div className="relative z-10 flex w-[40%] shrink-0 items-center justify-center p-2 pr-2.5 sm:w-[38%] sm:p-4 sm:pr-14 md:w-[40%] md:p-6 md:pr-24 lg:w-[42%] lg:pr-28">
                       <img
                         src={item.image}
                         alt={lang === 'en' ? item.titleEn : item.titleHi}
-                        className="max-h-full max-w-full object-contain drop-shadow-[0_10px_22px_rgba(0,0,0,0.42)] transition-transform duration-500 hover:scale-105"
+                        className="max-h-full max-w-full object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.42)] transition-transform duration-500 hover:scale-105"
                       />
                     </div>
 
-                    <div className="pointer-events-none absolute right-3 bottom-3 z-20 hidden sm:block md:right-5 md:bottom-4">
+                    <div className="pointer-events-none absolute right-3 bottom-3 z-20 hidden sm:block md:right-16 md:bottom-6 lg:right-20 lg:bottom-8">
                       <TopValueBadge
                         topLabel={item.badge[0]}
                         middleLabel={item.badge[1]}
@@ -617,7 +666,7 @@ export function RepairPage({
         </section>
 
         {/* Popular Repairs Row (matches mockup!) */}
-        <section className="mx-auto w-full max-w-6xl px-3 pt-2 sm:px-6 md:pt-6 lg:px-8">
+        <section className="mx-auto w-full max-w-6xl px-3 pt-2 sm:px-6 md:max-w-none md:px-4 md:pt-7 lg:px-8 xl:px-12">
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] leading-tight font-extrabold tracking-tight text-slate-900 sm:text-xl md:text-[24px]">
               {lang === 'en' ? 'Popular Repairs' : 'लोकप्रिय रिपेयर'}
@@ -670,7 +719,7 @@ export function RepairPage({
         {/* Brands We Repair (3D Cyan-Teal Pedestal Logos!) */}
         <section
           data-brand-section
-          className="mx-auto w-full max-w-6xl px-3 pt-2.5 pb-2 sm:px-6 md:pt-7 md:pb-6 lg:px-8"
+          className="mx-auto w-full max-w-6xl px-3 pt-2.5 pb-2 sm:px-6 md:max-w-none md:px-4 md:pt-8 md:pb-6 lg:px-8 xl:px-12"
         >
           <div className="flex items-center justify-between">
             <h2
@@ -734,7 +783,7 @@ export function RepairPage({
           className={`mt-2 w-full border-t border-cyan-100 bg-gradient-to-b from-white via-[#ECFEFF] to-[#E0F2FE] py-3.5 transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] md:mt-4 md:py-5 ${cardSettle}`}
           style={{ transitionDelay: entered ? '160ms' : '0ms' }}
         >
-          <div className="mx-auto flex w-full max-w-6xl flex-col items-center px-3 text-center sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-6xl flex-col items-center px-3 text-center sm:px-6 md:max-w-none md:px-4 lg:px-8 xl:px-12">
             <div className="flex items-center justify-center gap-1.5 text-[12.5px] font-black tracking-tight text-[#0C2D57] sm:text-sm md:text-lg">
               <span className="text-amber-500">⚡</span>
               <span>

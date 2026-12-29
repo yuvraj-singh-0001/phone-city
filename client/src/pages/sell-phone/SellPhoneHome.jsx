@@ -124,7 +124,7 @@ export function SellPhoneHome({
         {/* Select Your Brand to Sell */}
         <section
           data-brand-section
-          className="mx-auto w-full max-w-6xl px-3 pt-3.5 pb-2 sm:px-6 md:pt-8 md:pb-6 lg:px-8"
+          className="mx-auto w-full max-w-6xl px-3 pt-3.5 pb-2 sm:px-6 md:max-w-none md:px-4 md:pt-8 md:pb-6 lg:px-8 xl:px-12"
         >
           <div className="flex items-center justify-between">
             <h2
@@ -185,7 +185,7 @@ export function SellPhoneHome({
           className={`mt-2 w-full bg-gradient-to-b from-white via-[#F5F0FF] to-[#EDE5FF] pt-1 pb-5 transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] md:mt-4 ${cardSettle}`}
           style={{ transitionDelay: entered ? '150ms' : '0ms' }}
         >
-          <div className="mx-auto w-full max-w-6xl px-3 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-6xl px-3 sm:px-6 md:max-w-none md:px-4 lg:px-8 xl:px-12">
             <CashDealsRibbon title={t.cashDealsTitle} subtitle={t.cashDealsSub} />
           </div>
         </section>

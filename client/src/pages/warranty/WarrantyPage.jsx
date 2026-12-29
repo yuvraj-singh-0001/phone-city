@@ -570,7 +570,7 @@ export function WarrantyPage({
     }`
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-3 pt-3 pb-24 sm:px-6 md:pt-5 lg:px-8">
+    <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-3 pt-3 pb-24 sm:px-6 md:max-w-none md:px-4 md:pt-5 lg:px-8 xl:px-12">
       {/* Search Bar (Warranty Code / IMEI / Order ID) */}
       <form
         onSubmit={(e) => {
@@ -659,8 +659,35 @@ export function WarrantyPage({
             </p>
           </div>
 
-          {/* Seamless Infinite Emerald-Gold Hero Carousel */}
-          <div className="relative overflow-hidden rounded-3xl shadow-[0_12px_28px_rgba(6,78,59,0.24)]">
+          {/* Seamless Infinite Emerald-Gold Hero Carousel — Full-Bleed on Desktop */}
+          <div className="relative overflow-hidden rounded-3xl shadow-[0_12px_28px_rgba(6,78,59,0.24)] md:-mx-4 md:rounded-none md:shadow-none lg:-mx-8 xl:-mx-12">
+            <button
+              type="button"
+              onClick={() => {
+                setNoAnim(false)
+                setSlideIdx((prev) => (prev <= 0 ? HERO_SLIDES.length - 1 : prev - 1))
+              }}
+              aria-label="Previous slide"
+              className="absolute top-1/2 left-4 z-30 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/60 bg-white/85 text-slate-800 shadow-lg backdrop-blur transition hover:scale-105 hover:bg-white active:scale-95 md:flex lg:left-6"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <path d="m14.5 6.5-5.5 5.5 5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setNoAnim(false)
+                setSlideIdx((prev) => prev + 1)
+              }}
+              aria-label="Next slide"
+              className="absolute top-1/2 right-4 z-30 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/60 bg-white/85 text-slate-800 shadow-lg backdrop-blur transition hover:scale-105 hover:bg-white active:scale-95 md:flex lg:right-6"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <path d="m9.5 6.5 5.5 5.5-5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+
             <div
               className={`flex ${noAnim ? '' : 'transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]'}`}
               style={{ transform: `translateX(-${slideIdx * 100}%)` }}
@@ -672,24 +699,38 @@ export function WarrantyPage({
                   tabIndex={0}
                   onClick={() => switchCategory(slide.action)}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && switchCategory(slide.action)}
-                  className={`relative flex min-w-full cursor-pointer items-center justify-between gap-3 overflow-hidden bg-gradient-to-br px-4 py-5 text-white sm:px-7 sm:py-7 ${slide.bgCls}`}
+                  className={`relative flex min-w-full cursor-pointer items-center justify-between gap-3 overflow-hidden bg-gradient-to-br px-4 py-5 text-white sm:px-7 sm:py-7 md:min-h-[330px] md:px-16 lg:min-h-[370px] lg:px-24 xl:px-28 ${slide.bgCls}`}
                 >
-                  <div className="pointer-events-none absolute -right-8 -bottom-10 h-44 w-44 rounded-full bg-amber-300/20 blur-2xl" />
-                  <div className="relative z-10 min-w-0 flex-1 space-y-1.5 pr-1">
-                    <span className="inline-flex items-center rounded-full border border-amber-300/45 bg-amber-400/20 px-2.5 py-0.5 text-[9.5px] font-extrabold tracking-wide text-amber-200 uppercase">
+                  <div className="pointer-events-none absolute -right-8 -bottom-10 h-44 w-44 rounded-full bg-amber-300/20 blur-2xl md:h-80 md:w-80" />
+                  <div className="relative z-10 min-w-0 flex-1 space-y-1.5 pr-1 md:space-y-3">
+                    <span className="inline-flex items-center rounded-full border border-amber-300/45 bg-amber-400/20 px-2.5 py-0.5 text-[9.5px] font-extrabold tracking-wide text-amber-200 uppercase md:px-3 md:py-1 md:text-xs">
                       {lang === 'hi' ? slide.badgeHi : slide.badgeEn}
                     </span>
-                    <h3 className="text-[19px] leading-tight font-black text-white sm:text-3xl">
+                    <h3 className="text-[19px] leading-tight font-black text-white sm:text-3xl md:text-5xl lg:text-[54px]">
                       {lang === 'hi' ? slide.titleHi : slide.titleEn}
                     </h3>
-                    <p className="text-[12px] font-bold text-amber-200 sm:text-base">
+                    <p className="text-[12px] font-bold text-amber-200 sm:text-base md:text-2xl">
                       {lang === 'hi' ? slide.subHi : slide.subEn}
                     </p>
-                    <span className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706] px-3.5 py-2 text-[11.5px] font-black text-slate-950 shadow-md sm:px-5 sm:py-2.5 sm:text-sm">
+                    <div className="hidden flex-wrap items-center gap-2 pt-1 md:flex">
+                      {[
+                        lang === 'hi' ? '✓ तुरंत PC-WAR कोड' : '✓ Instant PC-WAR Code',
+                        lang === 'hi' ? '✓ कोई छुपा शुल्क नहीं' : '✓ Zero Hidden Fees',
+                        lang === 'hi' ? '✓ लाइव क्लेम ट्रैकिंग' : '✓ Live Claim Tracking',
+                      ].map((chip) => (
+                        <span
+                          key={chip}
+                          className="rounded-full border border-white/20 bg-white/12 px-3 py-1 text-[11.5px] font-bold text-white/95"
+                        >
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
+                    <span className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706] px-3.5 py-2 text-[11.5px] font-black text-slate-950 shadow-md sm:px-5 sm:py-2.5 sm:text-sm md:px-6 md:py-3 md:text-[15px]">
                       {lang === 'hi' ? slide.ctaHi : slide.ctaEn}
                     </span>
                   </div>
-                  <div className="relative z-10 flex h-22 w-22 shrink-0 items-center justify-center rounded-2xl bg-white/14 p-2.5 ring-2 ring-amber-300/45 shadow-lg sm:h-36 sm:w-36 sm:rounded-3xl">
+                  <div className="relative z-10 flex h-22 w-22 shrink-0 items-center justify-center rounded-2xl bg-white/14 p-2.5 ring-2 ring-amber-300/45 shadow-lg sm:h-36 sm:w-36 sm:rounded-3xl md:h-48 md:w-48 md:p-5 lg:h-56 lg:w-56">
                     <img src={slide.image} alt={slide.titleEn} className="h-full w-full object-contain drop-shadow-md" />
                   </div>
                 </div>

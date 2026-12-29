@@ -1,18 +1,19 @@
 export function TopValueBadge({ topLabel = 'TOP', middleLabel = 'VALUE', bottomLabel = 'PICKS' }) {
   return (
-    <div className="relative flex h-14 w-14 select-none flex-col items-center justify-center sm:h-16 sm:w-16 md:h-20 md:w-20">
-      <svg viewBox="0 0 80 80" className="absolute inset-0 h-full w-full drop-shadow-md">
-        <path
-          d="M40 3l7.5 6.8 9.9-2.1 4.2 9.2 10 1.4 1 10.1 9.1 4.5-2.5 9.8 6.5 7.8-6.5 7.8 2.5 9.8-9.1 4.5-1 10.1-10 1.4-4.2 9.2-9.9-2.1L40 77l-7.5-6.8-9.9 2.1-4.2-9.2-10-1.4-1-10.1-9.1-4.5 2.5-9.8-6.5-7.8 6.5-7.8-2.5-9.8 9.1-4.5 1-10.1 10-1.4 4.2-9.2 9.9 2.1L40 3Z"
+    <div className="relative flex h-14 w-14 select-none flex-col items-center justify-center sm:h-16 sm:w-16 md:h-24 md:w-24">
+      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full drop-shadow-md">
+        <polygon
+          points="50,3 59,12 72,8 75,20 88,22 86,35 96,43 89,55 95,67 83,73 82,86 69,86 62,97 50,90 38,97 31,86 18,86 17,73 5,67 11,55 4,43 14,35 12,22 25,20 28,8 41,12"
           fill="#6D28D9"
           stroke="#FACC15"
           strokeWidth="3.5"
+          strokeLinejoin="round"
         />
-        <circle cx="40" cy="40" r="27" fill="#4C1D95" stroke="#FDE047" strokeWidth="1.5" />
+        <circle cx="50" cy="50" r="32" fill="#4C1D95" stroke="#FDE047" strokeWidth="1.8" />
       </svg>
       <div className="relative z-10 text-center leading-[0.95] font-black tracking-tight">
         <span className="block text-[9px] text-amber-300 md:text-[11px]">{topLabel}</span>
-        <span className="block text-[10px] text-white md:text-[13px]">{middleLabel}</span>
+        <span className="block text-[10px] text-white md:text-[14px]">{middleLabel}</span>
         <span className="block text-[8px] text-amber-200 md:text-[10px]">{bottomLabel}</span>
       </div>
     </div>
