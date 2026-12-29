@@ -162,6 +162,7 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
   const [step, setStep] = useState(0) // 0: Questions, 1: Final Lock & Photos
   const [answers, setAnswers] = useState({})
   const [hint, setHint] = useState('')
+  const [missingKeys, setMissingKeys] = useState([])
   const [lastCut, setLastCut] = useState(0)
   const [pickupSlot, setPickupSlot] = useState(null)
   const [payoutMethod, setPayoutMethod] = useState(null)
@@ -191,6 +192,7 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
     setStep(0)
     setAnswers({})
     setHint('')
+    setMissingKeys([])
     setLastCut(0)
     setPickupSlot(null)
     setPayoutMethod(null)
@@ -238,39 +240,40 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
     reader.readAsDataURL(file)
   }
 
+  const clearMissing = (...keys) => {
+    setMissingKeys((prev) => (prev.length ? prev.filter((k) => !keys.includes(k)) : prev))
+  }
+
+  const hasMissing = (key) => missingKeys.includes(key)
+
+  const scrollToMissingKey = (key) => {
+    requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-q-key="${key}"]`)
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }
+
   const handleLock = () => {
-    if (!customer.name.trim()) {
-      setFormError('Please enter your full name.')
+    const missing = []
+    if (!customer.name.trim()) missing.push('name')
+    if (!customer.email.trim() || !customer.email.includes('@')) missing.push('email')
+    if (customer.mobile.length !== 10) missing.push('mobile')
+    if (!customer.state) missing.push('state')
+    if (!customer.district) missing.push('district')
+    if (!customer.area.trim()) missing.push('area')
+    if (customer.pincode.length !== 6) missing.push('pincode')
+    if (!customer.payoutMethod) missing.push('payoutMethod')
+    if (customer.payoutMethod === 'upi' && !customer.upiId.includes('@')) missing.push('upiId')
+    if (customer.payoutMethod === 'qr' && !customer.qrUrl) missing.push('qrUrl')
+    if (!allChecked) missing.push('checks')
+
+    if (missing.length > 0) {
+      setMissingKeys(missing)
+      setFormError('Please fill/select the highlighted red field(s) to lock your price.')
+      scrollToMissingKey(missing[0])
       return
     }
-    if (!customer.email.trim() || !customer.email.includes('@')) {
-      setFormError('Please enter a valid Gmail / email address.')
-      return
-    }
-    if (customer.mobile.length !== 10) {
-      setFormError('Please enter a valid 10-digit mobile number.')
-      return
-    }
-    if (!customer.state || !customer.district || !customer.area.trim() || customer.pincode.length !== 6) {
-      setFormError('Please complete State → District → Area/Village → 6-digit Pincode.')
-      return
-    }
-    if (!customer.payoutMethod) {
-      setFormError('Please select a payment mode (UPI / QR / Bank / Cash).')
-      return
-    }
-    if (customer.payoutMethod === 'upi' && !customer.upiId.includes('@')) {
-      setFormError('Please enter a valid UPI ID (e.g. name@upi).')
-      return
-    }
-    if (customer.payoutMethod === 'qr' && !customer.qrUrl) {
-      setFormError('Please upload your payment QR code image.')
-      return
-    }
-    if (!allChecked) {
-      setFormError('Please tick all 3 owner declarations below.')
-      return
-    }
+    setMissingKeys([])
     setFormError('')
     const refId = `PC-${Math.floor(1000 + Math.random() * 9000)}`
     const schedule = assignPickupDate(customer.state, customer.district)
@@ -381,13 +384,28 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
       <div className="flex flex-1 flex-col overflow-hidden rounded-t-[28px] bg-white shadow-[0_-10px_30px_rgba(20,5,55,0.28)]">
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-200" />
 
-        <div className="flex-1 overflow-y-auto px-4 pt-3 pb-4">
-          <div className="mx-auto w-full max-w-xl space-y-4">
+        <div className="flex-1 overflow-y-auto px-3.5 pt-3 pb-5 sm:px-5">
+          <div className="mx-auto w-full max-w-2xl space-y-4">
             {step === 0 ? (
               <>
                 {questions.map((q) => (
-                  <div key={q.id}>
-                    <p className="mb-1.5 text-[14px] font-extrabold text-slate-900">{q.title}</p>
+                  <div
+                    key={q.id}
+                    data-q-key={q.id}
+                    className={`rounded-2xl transition-all duration-200 ${
+                      hasMissing(q.id)
+                        ? 'border-2 border-rose-400 bg-rose-50/60 p-2.5 ring-2 ring-rose-200/80'
+                        : ''
+                    }`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <p className="text-[14px] font-extrabold text-slate-900">{q.title}</p>
+                      {hasMissing(q.id) && (
+                        <span className="shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[10.5px] font-extrabold text-white">
+                          Required
+                        </span>
+                      )}
+                    </div>
                     <div className={`grid gap-2 ${q.options.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
                       {q.options.map((opt) => {
                         const selected = answers[q.id] === opt.id
@@ -398,10 +416,11 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
                             type="button"
                             onClick={() => {
                               setAnswers((prev) => ({ ...prev, [q.id]: opt.id }))
+                              clearMissing(q.id)
                               setHint('')
                               setLastCut(cutAmt)
                             }}
-                            className={`cursor-pointer rounded-xl border px-2 py-2.5 text-center transition active:scale-95 ${
+                            className={`flex min-h-[58px] cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-2.5 text-center transition active:scale-95 ${
                               selected
                                 ? cutAmt > 0
                                   ? 'border-rose-500 bg-rose-50 text-rose-800 ring-1 ring-rose-300'
@@ -422,7 +441,7 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
                   </div>
                 ))}
                 {hint && (
-                  <p className="rounded-xl bg-amber-50 px-3 py-2 text-center text-[12.5px] font-bold text-amber-800">
+                  <p className="rounded-xl bg-rose-50 px-3 py-2 text-center text-[12.5px] font-bold text-rose-700">
                     {hint}
                   </p>
                 )}
@@ -450,6 +469,8 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
                   value={customer}
                   onChange={setCustomer}
                   onError={setFormError}
+                  invalidFields={missingKeys}
+                  onClearField={(k) => clearMissing(k)}
                 />
 
                 <div className="rounded-xl border border-slate-200 p-3.5">
@@ -512,7 +533,19 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div
+                  data-q-key="checks"
+                  className={`space-y-2 rounded-2xl transition ${
+                    hasMissing('checks')
+                      ? 'border-2 border-rose-400 bg-rose-50/60 p-2.5 ring-2 ring-rose-200/80'
+                      : ''
+                  }`}
+                >
+                  {hasMissing('checks') && (
+                    <p className="text-[11.5px] font-extrabold text-rose-600">
+                      Please tick all 3 declarations below *
+                    </p>
+                  )}
                   {[
                     ['owner', `I am the genuine owner of this ${isLaptop ? 'laptop' : 'device'}.`],
                     ['noLock', isLaptop ? 'No BIOS / iCloud / Windows lock.' : 'No Find My / account lock.'],
@@ -522,15 +555,23 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
                       key={k}
                       type="button"
                       onClick={() => {
-                        setChecks((p) => ({ ...p, [k]: !p[k] }))
+                        setChecks((p) => {
+                          const next = { ...p, [k]: !p[k] }
+                          if (next.owner && next.noLock && next.noEmi) clearMissing('checks')
+                          return next
+                        })
                         if (formError) setFormError('')
                       }}
-                      className={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[13px] font-semibold ${
-                        checks[k] ? 'border-emerald-500 bg-emerald-50 text-emerald-950' : 'border-slate-200 bg-white text-slate-700'
+                      className={`flex min-h-[48px] w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[13px] font-semibold transition ${
+                        checks[k]
+                          ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                          : hasMissing('checks')
+                            ? 'border-rose-400 bg-white text-slate-800'
+                            : 'border-slate-200 bg-white text-slate-700'
                       }`}
                     >
                       <span
-                        className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border text-[10px] font-black ${
+                        className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border text-[10px] font-black ${
                           checks[k] ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 text-transparent'
                         }`}
                       >
@@ -553,7 +594,7 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
 
         {/* Bottom CTA */}
         <div className="shrink-0 border-t border-slate-100 bg-white px-4 py-3">
-          <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-3">
+          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3">
             {step === 1 && (
               <div className="shrink-0">
                 <p className="text-[11px] font-semibold text-slate-500">Exact Payout:</p>
@@ -566,10 +607,15 @@ export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBook
               type="button"
               onClick={() => {
                 if (step === 0) {
-                  if (!allAnswered) {
-                    setHint('Please answer all questions above to continue.')
+                  const missing = questions.filter((q) => !answers[q.id]).map((q) => q.id)
+                  if (missing.length > 0) {
+                    setMissingKeys(missing)
+                    setHint('Please answer the highlighted red question(s) to continue.')
+                    scrollToMissingKey(missing[0])
                     return
                   }
+                  setMissingKeys([])
+                  setHint('')
                   setStep(1)
                 } else {
                   handleLock()

@@ -6,14 +6,24 @@ import {
   detectCurrentLocation,
 } from '../../data/indiaLocations'
 
-export function CustomerPickupForm({ value, onChange, onError }) {
+export function CustomerPickupForm({ value, onChange, onError, invalidFields = [], onClearField }) {
   const [detecting, setDetecting] = useState(false)
   const [detectMsg, setDetectMsg] = useState('')
 
+  const hasErr = (key) => invalidFields.includes(key)
+
   const setField = (patch) => {
     onChange({ ...value, ...patch })
+    if (onClearField) Object.keys(patch).forEach((k) => onClearField(k))
     if (onError) onError('')
   }
+
+  const inputCls = (key, extra = '') =>
+    `mt-1 w-full min-h-[44px] rounded-lg border px-3 py-2.5 text-[13px] font-semibold text-slate-900 transition focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+      hasErr(key)
+        ? 'border-rose-500 bg-rose-50/75 ring-2 ring-rose-200 focus:border-rose-500'
+        : 'border-slate-200 bg-slate-50 focus:border-[#6D28D9]'
+    } ${extra}`
 
   const districtOptions = value.state
     ? INDIA_STATES_DISTRICTS[value.state] || []
@@ -34,6 +44,12 @@ export function CustomerPickupForm({ value, onChange, onError }) {
         area: loc.area || value.area,
         pincode: loc.pincode || value.pincode,
       })
+      if (onClearField) {
+        if (loc.state) onClearField('state')
+        if (loc.district) onClearField('district')
+        if (loc.area) onClearField('area')
+        if (loc.pincode) onClearField('pincode')
+      }
       setDetectMsg(`✓ Detected ${loc.displayCity} (${loc.source === 'gps' ? 'GPS' : 'IP'})`)
       if (onError) onError('')
     } catch {
@@ -56,34 +72,47 @@ export function CustomerPickupForm({ value, onChange, onError }) {
   return (
     <div className="space-y-3">
       {/* Customer Contact Details */}
-      <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+      <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5">
         <h4 className="text-[14px] font-extrabold text-slate-900">Customer Details</h4>
 
-        <div>
-          <label className="text-[12px] font-bold text-slate-700">Full Name *</label>
+        <div data-q-key="name">
+          <div className="flex items-center justify-between">
+            <label className="text-[12px] font-bold text-slate-700">Full Name *</label>
+            {hasErr('name') && <span className="text-[11px] font-extrabold text-rose-600">Required</span>}
+          </div>
           <input
             type="text"
             value={value.name}
             onChange={(e) => setField({ name: e.target.value })}
             placeholder="Enter your full name"
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-semibold text-slate-900 focus:border-[#6D28D9] focus:bg-white focus:outline-none"
+            className={inputCls('name')}
           />
         </div>
 
-        <div>
-          <label className="text-[12px] font-bold text-slate-700">Gmail / Email *</label>
+        <div data-q-key="email">
+          <div className="flex items-center justify-between">
+            <label className="text-[12px] font-bold text-slate-700">Gmail / Email *</label>
+            {hasErr('email') && (
+              <span className="text-[11px] font-extrabold text-rose-600">Valid email required</span>
+            )}
+          </div>
           <input
             type="email"
             value={value.email}
             onChange={(e) => setField({ email: e.target.value })}
             placeholder="example@gmail.com"
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-semibold text-slate-900 focus:border-[#6D28D9] focus:bg-white focus:outline-none"
+            className={inputCls('email')}
           />
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <div>
-            <label className="text-[12px] font-bold text-slate-700">Mobile Number *</label>
+          <div data-q-key="mobile">
+            <div className="flex items-center justify-between">
+              <label className="text-[12px] font-bold text-slate-700">Mobile Number *</label>
+              {hasErr('mobile') && (
+                <span className="text-[11px] font-extrabold text-rose-600">10 digits</span>
+              )}
+            </div>
             <input
               type="tel"
               inputMode="numeric"
@@ -91,7 +120,7 @@ export function CustomerPickupForm({ value, onChange, onError }) {
               value={value.mobile}
               onChange={(e) => setField({ mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })}
               placeholder="10-digit mobile"
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-semibold text-slate-900 focus:border-[#6D28D9] focus:bg-white focus:outline-none"
+              className={inputCls('mobile')}
             />
           </div>
           <div>
@@ -103,14 +132,14 @@ export function CustomerPickupForm({ value, onChange, onError }) {
               value={value.altMobile}
               onChange={(e) => setField({ altMobile: e.target.value.replace(/\D/g, '').slice(0, 10) })}
               placeholder="Optional number"
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-semibold text-slate-900 focus:border-[#6D28D9] focus:bg-white focus:outline-none"
+              className={inputCls('altMobile')}
             />
           </div>
         </div>
       </div>
 
       {/* Cascading Location: State -> District -> Area/Block/Village -> Pincode */}
-      <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+      <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5">
         <div className="flex items-center justify-between gap-2">
           <h4 className="text-[14px] font-extrabold text-slate-900">Pickup Location</h4>
           <button
@@ -131,12 +160,15 @@ export function CustomerPickupForm({ value, onChange, onError }) {
         )}
 
         {/* 1. State (always enabled first!) */}
-        <div>
-          <label className="text-[12px] font-bold text-slate-700">1. State *</label>
+        <div data-q-key="state">
+          <div className="flex items-center justify-between">
+            <label className="text-[12px] font-bold text-slate-700">1. State *</label>
+            {hasErr('state') && <span className="text-[11px] font-extrabold text-rose-600">Select State</span>}
+          </div>
           <select
             value={value.state}
             onChange={(e) => setField({ state: e.target.value, district: '', area: '', pincode: '' })}
-            className="mt-1 w-full cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13px] font-semibold text-slate-900 focus:border-[#6D28D9] focus:bg-white focus:outline-none"
+            className={inputCls('state', 'cursor-pointer')}
           >
             <option value="">-- Select State first --</option>
             {STATE_NAMES.map((st) => (
@@ -146,15 +178,20 @@ export function CustomerPickupForm({ value, onChange, onError }) {
         </div>
 
         {/* 2. District (unlocked ONLY after State!) */}
-        <div>
-          <label className={`text-[12px] font-bold ${value.state ? 'text-slate-700' : 'text-slate-400'}`}>
-            2. District * {!value.state && '(Select State first)'}
-          </label>
+        <div data-q-key="district">
+          <div className="flex items-center justify-between">
+            <label className={`text-[12px] font-bold ${value.state ? 'text-slate-700' : 'text-slate-400'}`}>
+              2. District * {!value.state && '(Select State first)'}
+            </label>
+            {hasErr('district') && (
+              <span className="text-[11px] font-extrabold text-rose-600">Select District</span>
+            )}
+          </div>
           <select
             value={value.district}
             disabled={!value.state}
             onChange={(e) => setField({ district: e.target.value, area: '', pincode: '' })}
-            className="mt-1 w-full cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13px] font-semibold text-slate-900 focus:border-[#6D28D9] focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className={inputCls('district', 'cursor-pointer')}
           >
             <option value="">-- Select District --</option>
             {hasCustomDistrict && (
@@ -167,25 +204,35 @@ export function CustomerPickupForm({ value, onChange, onError }) {
         </div>
 
         {/* 3. Area / Block / Village (unlocked ONLY after District!) */}
-        <div>
-          <label className={`text-[12px] font-bold ${value.district ? 'text-slate-700' : 'text-slate-400'}`}>
-            3. Area / Block / Village *
-          </label>
+        <div data-q-key="area">
+          <div className="flex items-center justify-between">
+            <label className={`text-[12px] font-bold ${value.district ? 'text-slate-700' : 'text-slate-400'}`}>
+              3. Area / Block / Village *
+            </label>
+            {hasErr('area') && (
+              <span className="text-[11px] font-extrabold text-rose-600">Required</span>
+            )}
+          </div>
           <input
             type="text"
             disabled={!value.district}
             value={value.area}
             onChange={(e) => setField({ area: e.target.value })}
             placeholder={value.district ? 'Enter area, block or village' : 'Select District first'}
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-semibold text-slate-900 focus:border-[#6D28D9] focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className={inputCls('area')}
           />
         </div>
 
         {/* 4. Pincode (unlocked ONLY after Area!) */}
-        <div>
-          <label className={`text-[12px] font-bold ${value.area.trim() ? 'text-slate-700' : 'text-slate-400'}`}>
-            4. Pincode (6 digits) *
-          </label>
+        <div data-q-key="pincode">
+          <div className="flex items-center justify-between">
+            <label className={`text-[12px] font-bold ${value.area.trim() ? 'text-slate-700' : 'text-slate-400'}`}>
+              4. Pincode (6 digits) *
+            </label>
+            {hasErr('pincode') && (
+              <span className="text-[11px] font-extrabold text-rose-600">6 digits required</span>
+            )}
+          </div>
           <input
             type="tel"
             inputMode="numeric"
@@ -194,7 +241,7 @@ export function CustomerPickupForm({ value, onChange, onError }) {
             value={value.pincode}
             onChange={(e) => setField({ pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
             placeholder={value.area.trim() ? 'Enter 6-digit pincode' : 'Enter Area / Village first'}
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-semibold tracking-wider text-slate-900 focus:border-[#6D28D9] focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className={inputCls('pincode', 'tracking-wider')}
           />
         </div>
 
@@ -211,8 +258,20 @@ export function CustomerPickupForm({ value, onChange, onError }) {
       </div>
 
       {/* Payout Method: UPI / QR Code / Bank / Cash + Save Checkbox */}
-      <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
-        <h4 className="text-[14px] font-extrabold text-slate-900">Payment Mode *</h4>
+      <div
+        data-q-key="payoutMethod"
+        className={`space-y-2.5 rounded-2xl border p-3.5 transition ${
+          hasErr('payoutMethod')
+            ? 'border-2 border-rose-400 bg-rose-50/60 ring-2 ring-rose-200'
+            : 'border-slate-200 bg-white'
+        }`}
+      >
+        <div className="flex items-center justify-between">
+          <h4 className="text-[14px] font-extrabold text-slate-900">Payment Mode *</h4>
+          {hasErr('payoutMethod') && (
+            <span className="text-[11px] font-extrabold text-rose-600">Choose one</span>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             ['upi', '⚡ UPI ID'],
@@ -224,7 +283,7 @@ export function CustomerPickupForm({ value, onChange, onError }) {
               key={id}
               type="button"
               onClick={() => setField({ payoutMethod: id })}
-              className={`cursor-pointer rounded-xl border py-2 text-[12.5px] font-bold transition active:scale-95 ${
+              className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border px-2 py-2 text-[12.5px] font-bold transition active:scale-95 ${
                 value.payoutMethod === id
                   ? 'border-emerald-600 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -236,21 +295,31 @@ export function CustomerPickupForm({ value, onChange, onError }) {
         </div>
 
         {value.payoutMethod === 'upi' && (
-          <div>
-            <label className="text-[12px] font-bold text-slate-700">Enter Your UPI ID *</label>
+          <div data-q-key="upiId">
+            <div className="flex items-center justify-between">
+              <label className="text-[12px] font-bold text-slate-700">Enter Your UPI ID *</label>
+              {hasErr('upiId') && (
+                <span className="text-[11px] font-extrabold text-rose-600">Valid UPI ID required</span>
+              )}
+            </div>
             <input
               type="text"
               value={value.upiId}
               onChange={(e) => setField({ upiId: e.target.value })}
               placeholder="name@upi / 9876543210@ybl"
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-semibold focus:border-emerald-500 focus:bg-white focus:outline-none"
+              className={inputCls('upiId', 'focus:border-emerald-500')}
             />
           </div>
         )}
 
         {value.payoutMethod === 'qr' && (
-          <div>
-            <label className="text-[12px] font-bold text-slate-700">Upload Your Payment QR Code *</label>
+          <div data-q-key="qrUrl">
+            <div className="flex items-center justify-between">
+              <label className="text-[12px] font-bold text-slate-700">Upload Your Payment QR Code *</label>
+              {hasErr('qrUrl') && (
+                <span className="text-[11px] font-extrabold text-rose-600">Upload QR image</span>
+              )}
+            </div>
             {value.qrUrl ? (
               <div className="relative mt-1.5 flex items-center gap-3 rounded-xl border border-emerald-400 bg-emerald-50/50 p-2">
                 <img src={value.qrUrl} alt="Payment QR" className="h-16 w-16 rounded-lg object-cover" />
@@ -267,7 +336,13 @@ export function CustomerPickupForm({ value, onChange, onError }) {
                 </button>
               </div>
             ) : (
-              <label className="mt-1.5 flex h-20 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-emerald-400 bg-emerald-50/30 text-center transition hover:bg-emerald-50">
+              <label
+                className={`mt-1.5 flex h-20 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed text-center transition hover:bg-emerald-50 ${
+                  hasErr('qrUrl')
+                    ? 'border-rose-500 bg-rose-50/70'
+                    : 'border-emerald-400 bg-emerald-50/30'
+                }`}
+              >
                 <span className="text-lg">📱</span>
                 <span className="text-[12px] font-bold text-emerald-800">Tap to upload QR screenshot</span>
                 <input
