@@ -1,5 +1,6 @@
 import { BRANDS } from '../../data/homeData'
 import { CashDealsRibbon } from '../../components/common/PromoGraphics'
+import { LiveSearchDropdown } from '../../components/common/LiveSearchDropdown'
 import { HeroCarousel } from './HeroCarousel'
 
 export function SellPhoneHome({
@@ -10,6 +11,8 @@ export function SellPhoneHome({
   entered = true,
   headingGlow = false,
   onSelectBrand,
+  onSelectItem,
+  onSearchSubmit,
   onViewAllCategories,
   onSlideAction,
   onTriggerToast,
@@ -25,8 +28,9 @@ export function SellPhoneHome({
   return (
     <>
       {/* Search Strip */}
-      <section className="w-full border-b border-purple-100 bg-[#F2ECFD]">
+      <section className="relative z-30 w-full border-b border-purple-100 bg-[#F2ECFD]">
         <div className="mx-auto w-full max-w-6xl px-3 py-2.5 sm:px-6 md:py-3.5 lg:px-8">
+          <div className="relative">
           <div className="flex items-center gap-2.5 rounded-xl border border-purple-200/80 bg-white px-3.5 py-3 shadow-[0_2px_8px_rgba(109,40,217,0.08)] md:px-4 md:py-3.5">
             <svg
               viewBox="0 0 24 24"
@@ -43,6 +47,11 @@ export function SellPhoneHome({
               type="text"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && search.trim()) {
+                  onSearchSubmit?.(search.trim())
+                }
+              }}
               placeholder={t.searchPlaceholder}
               className="w-full bg-transparent text-[13px] font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none sm:text-sm"
             />
@@ -86,6 +95,17 @@ export function SellPhoneHome({
                 <circle cx="12" cy="12.5" r="3" />
               </svg>
             </button>
+          </div>
+          <LiveSearchDropdown
+            mode="sell"
+            query={search}
+            lang={lang}
+            onSelectItem={(item) => {
+              onSelectItem?.(item)
+            }}
+            onClear={() => onSearchChange('')}
+            onViewAll={() => (search.trim() ? onSearchSubmit?.(search.trim()) : onViewAllCategories?.())}
+          />
           </div>
         </div>
       </section>

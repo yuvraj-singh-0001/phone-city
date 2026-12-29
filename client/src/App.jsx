@@ -29,6 +29,8 @@ function App() {
   const [activeTab, setActiveTab] = useState('home')
   const [activeService, setActiveService] = useState('sell')
   const [categorySection, setCategorySection] = useState('for-you')
+  const [categoryQuery, setCategoryQuery] = useState('')
+  const [categoryRepairFilter, setCategoryRepairFilter] = useState('all')
   const [buyCondition, setBuyCondition] = useState('all')
   const [selectedBrand, setSelectedBrand] = useState(null)
   const [quoteItem, setQuoteItem] = useState(null)
@@ -149,10 +151,28 @@ function App() {
 
   const openBrandCatalog = (brand) => {
     const sectionKey = `brand-${brand.id}`
+    setCategoryQuery('')
+    setCategoryRepairFilter('all')
     setCategorySection(sectionKey)
     setActiveTab('categories')
     window.scrollTo({ top: 0, behavior: 'instant' })
     pushNavState({ tab: 'categories', service: activeService, section: sectionKey, quoteId: null })
+  }
+
+  // Open Categories list pre-filtered to whatever the user searched / picked from the live dropdown
+  const openSearchCatalog = (queryText, targetMode, options = {}) => {
+    const svc = targetMode || activeService
+    const cleanQuery = (queryText || '').trim()
+    const nextSection = svc === 'repair' ? 'all-repairs' : 'for-you'
+    const nextRepFilter = svc === 'repair' ? options.repairFilter || 'all' : 'all'
+    setActiveService(svc)
+    setCategorySection(nextSection)
+    setCategoryQuery(cleanQuery)
+    setCategoryRepairFilter(nextRepFilter)
+    setSearch('')
+    setActiveTab('categories')
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    pushNavState({ tab: 'categories', service: svc, section: nextSection, quoteId: null, fullQuoteId: null })
   }
 
   const handleSelectService = (serviceId, openCatalogForOther = false, sourceRect = null) => {
@@ -298,7 +318,9 @@ function App() {
 
   const selectTab = (tabId, nextSection) => {
     const sectionToUse = nextSection ?? (tabId === 'categories' ? 'for-you' : categorySection)
-    if (tabId === activeTab && sectionToUse === categorySection) return
+    if (tabId === activeTab && sectionToUse === categorySection && !categoryQuery) return
+    setCategoryQuery('')
+    setCategoryRepairFilter('all')
     setCategorySection(sectionToUse)
     setActiveTab(tabId)
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -307,6 +329,7 @@ function App() {
       service: activeService,
       section: sectionToUse,
       quoteId: null,
+      fullQuoteId: null,
       location: false,
       menu: false,
     })
@@ -405,6 +428,8 @@ function App() {
             lang={lang}
             activeService={activeService}
             initialSection={categorySection}
+            initialQuery={categoryQuery}
+            initialRepairFilter={categoryRepairFilter}
             buyCondition={buyCondition}
             onChangeBuyCondition={setBuyCondition}
             onSelectService={(svc) => handleSelectService(svc, false)}
@@ -425,6 +450,8 @@ function App() {
               entered={viewEntered}
               headingGlow={headingGlow}
               onSelectBrand={openBrandCatalog}
+              onSelectItem={(item) => openSearchCatalog(item?.name || search, 'buy')}
+              onSearchSubmit={(q) => openSearchCatalog(q, 'buy')}
               onSlideAction={handleBuySlideAction}
               onViewAllCategories={() => {
                 setActiveService('buy')
@@ -443,6 +470,12 @@ function App() {
               entered={viewEntered}
               headingGlow={headingGlow}
               onSelectBrand={openBrandCatalog}
+              onSelectItem={(item) =>
+                openSearchCatalog(item?.name || search, 'repair', {
+                  repairFilter: item?.repairPartType || item?.category || 'all',
+                })
+              }
+              onSearchSubmit={(q) => openSearchCatalog(q, 'repair')}
               onSelectRepairService={(rep) => {
                 const found = REPAIR_PARTS_CATALOG.find((s) => s.id === rep.id)
                 openQuote(
@@ -481,6 +514,8 @@ function App() {
               entered={viewEntered}
               headingGlow={headingGlow}
               onSelectBrand={openBrandCatalog}
+              onSelectItem={(item) => openSearchCatalog(item?.name || search, 'sell')}
+              onSearchSubmit={(q) => openSearchCatalog(q, 'sell')}
               onSlideAction={handleSellSlideAction}
               onViewAllCategories={() => {
                 setActiveService('sell')

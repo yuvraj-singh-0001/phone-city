@@ -169,6 +169,8 @@ export function CategoriesPage({
   lang,
   activeService = 'sell',
   initialSection = 'for-you',
+  initialQuery = '',
+  initialRepairFilter = 'all',
   buyCondition = 'all',
   onChangeBuyCondition,
   onSelectService,
@@ -182,9 +184,9 @@ export function CategoriesPage({
   const [selectedRail, setSelectedRail] = useState(
     mode === 'repair' ? 'all-repairs' : initialSection || 'for-you',
   )
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  const [repairFilter, setRepairFilter] = useState('all')
+  const [searchOpen, setSearchOpen] = useState(Boolean(initialQuery))
+  const [query, setQuery] = useState(initialQuery || '')
+  const [repairFilter, setRepairFilter] = useState(initialRepairFilter || 'all')
   const [paneReady, setPaneReady] = useState(true)
   const [revealTick, setRevealTick] = useState(0)
 
@@ -215,19 +217,22 @@ export function CategoriesPage({
 
   useEffect(() => {
     snapshotCards()
+    const hasInitQ = Boolean(initialQuery && initialQuery.trim())
     if (mode === 'repair' && initialSection && initialSection.startsWith('brand-')) {
       setSelectedRail(initialSection)
-      setRepairFilter('all')
-      setQuery('')
+      setRepairFilter(initialRepairFilter || 'all')
+      setQuery(hasInitQ ? initialQuery : '')
+      if (hasInitQ) setSearchOpen(true)
     } else if (mode === 'repair' && initialSection === 'laptops') {
       setSelectedRail('laptops')
       setRepairFilter('laptop-fix')
-      setQuery('')
+      setQuery(hasInitQ ? initialQuery : '')
+      if (hasInitQ) setSearchOpen(true)
     } else {
       setSelectedRail(mode === 'repair' ? 'all-repairs' : initialSection || 'for-you')
-      setRepairFilter('all')
-      setQuery('')
-      if (mode === 'sell' && initialSection && initialSection.startsWith('brand-')) {
+      setRepairFilter(mode === 'repair' ? initialRepairFilter || 'all' : 'all')
+      setQuery(hasInitQ ? initialQuery : '')
+      if (hasInitQ || (mode === 'sell' && initialSection && initialSection.startsWith('brand-'))) {
         setSearchOpen(true)
       }
     }
@@ -240,7 +245,7 @@ export function CategoriesPage({
       requestAnimationFrame(() => setPaneReady(true))
     })
     return () => cancelAnimationFrame(id)
-  }, [mode, initialSection])
+  }, [mode, initialSection, initialQuery, initialRepairFilter])
 
   const railItems = useMemo(() => {
     if (mode === 'repair') {
@@ -254,12 +259,12 @@ export function CategoriesPage({
 
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const matchQuery = (item) =>
-      !q ||
-      item.name.toLowerCase().includes(q) ||
-      item.popular.toLowerCase().includes(q) ||
-      (item.brandName || '').toLowerCase().includes(q) ||
-      (item.conditionBadgeEn || '').toLowerCase().includes(q)
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : []
+    const matchQuery = (item) => {
+      if (!tokens.length) return true
+      const hay = `${item.name} ${item.popular || ''} ${item.brandName || ''} ${item.brandId || ''} ${item.conditionBadgeEn || ''}`.toLowerCase()
+      return tokens.every((tk) => hay.includes(tk))
+    }
 
     const sortByQueryRelevance = (list) => {
       if (!q) return list

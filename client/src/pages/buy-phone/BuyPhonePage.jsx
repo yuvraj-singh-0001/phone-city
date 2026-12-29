@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BRANDS } from '../../data/homeData'
 import { BUY_CONDITION_FILTERS } from '../../data/catalogData'
 import { CashDealsRibbon, TopValueBadge } from '../../components/common/PromoGraphics'
+import { LiveSearchDropdown } from '../../components/common/LiveSearchDropdown'
 import heroApple from '../../assets/hero-apple.png'
 import heroSamsung from '../../assets/hero-samsung.png'
 import heroOnePlus from '../../assets/hero-oneplus.png'
@@ -173,6 +174,8 @@ export function BuyPhonePage({
   entered = true,
   headingGlow = false,
   onSelectBrand,
+  onSelectItem,
+  onSearchSubmit,
   onViewAllCategories,
   onSlideAction,
   onTriggerToast,
@@ -284,8 +287,9 @@ export function BuyPhonePage({
   return (
     <>
       {/* Blush-Pink Search Strip */}
-      <section className="w-full border-b border-pink-100 bg-[#FDF2F8]">
+      <section className="relative z-30 w-full border-b border-pink-100 bg-[#FDF2F8]">
         <div className="mx-auto w-full max-w-6xl px-3 pt-2.5 pb-2 sm:px-6 md:py-3.5 lg:px-8">
+          <div className="relative">
           <div className="flex items-center gap-2.5 rounded-xl border border-pink-200/80 bg-white px-3.5 py-3 shadow-[0_2px_8px_rgba(190,24,93,0.08)] md:px-4 md:py-3.5">
             <svg
               viewBox="0 0 24 24"
@@ -302,6 +306,11 @@ export function BuyPhonePage({
               type="text"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && search.trim()) {
+                  onSearchSubmit?.(search.trim())
+                }
+              }}
               placeholder={
                 lang === 'en'
                   ? 'Search iPhone, Samsung, OnePlus to Buy...'
@@ -349,6 +358,17 @@ export function BuyPhonePage({
                 <circle cx="12" cy="12.5" r="3" />
               </svg>
             </button>
+          </div>
+          <LiveSearchDropdown
+            mode="buy"
+            query={search}
+            lang={lang}
+            onSelectItem={(item) => {
+              onSelectItem?.(item)
+            }}
+            onClear={() => onSearchChange('')}
+            onViewAll={() => (search.trim() ? onSearchSubmit?.(search.trim()) : onViewAllCategories?.())}
+          />
           </div>
 
           {/* Condition Filter Pills */}

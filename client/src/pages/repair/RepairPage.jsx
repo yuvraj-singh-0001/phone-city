@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { TopValueBadge } from '../../components/common/PromoGraphics'
+import { LiveSearchDropdown } from '../../components/common/LiveSearchDropdown'
 import heroDisplayFix from '../../assets/repair/hero-display-fix.png'
 import iconScreen from '../../assets/repair/icon-repair-screen.png'
 import iconBattery from '../../assets/repair/icon-repair-battery.png'
@@ -260,6 +261,8 @@ export function RepairPage({
   entered = true,
   headingGlow = false,
   onSelectBrand,
+  onSelectItem,
+  onSearchSubmit,
   onSelectRepairService,
   onSlideAction,
   onViewAllCategories,
@@ -376,8 +379,9 @@ export function RepairPage({
   return (
     <>
       {/* Soft Ice-Cyan Search Strip */}
-      <section className="w-full border-b border-cyan-100 bg-[#ECFEFF]">
+      <section className="relative z-30 w-full border-b border-cyan-100 bg-[#ECFEFF]">
         <div className="mx-auto w-full max-w-6xl px-3 pt-2 pb-1.5 sm:px-6 md:py-3.5 lg:px-8">
+          <div className="relative">
           <div className="flex items-center gap-2.5 rounded-xl border border-cyan-200/80 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_rgba(14,116,144,0.08)] md:px-4 md:py-3.5">
             <svg
               viewBox="0 0 24 24"
@@ -394,6 +398,11 @@ export function RepairPage({
               type="text"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && search.trim()) {
+                  onSearchSubmit?.(search.trim())
+                }
+              }}
               placeholder={
                 lang === 'en'
                   ? 'Search phone model for screen, battery repair...'
@@ -441,6 +450,17 @@ export function RepairPage({
                 <circle cx="12" cy="12.5" r="3" />
               </svg>
             </button>
+          </div>
+          <LiveSearchDropdown
+            mode="repair"
+            query={search}
+            lang={lang}
+            onSelectItem={(item) => {
+              onSelectItem?.(item)
+            }}
+            onClear={() => onSearchChange('')}
+            onViewAll={() => (search.trim() ? onSearchSubmit?.(search.trim()) : onViewAllCategories?.())}
+          />
           </div>
 
           {/* Repair Category Filter Pills */}
