@@ -11,6 +11,7 @@ import iconRepairWater from '../../assets/repair/icon-repair-water.png'
 import iconRepairSpeaker from '../../assets/repair/icon-repair-speaker.png'
 import laptopMacbook from '../../assets/laptop-macbook.webp'
 import audioAirpods from '../../assets/audio-airpods.webp'
+import logoMascotImg from '../../assets/logo-mascot.png'
 
 const PLANS_KEY = 'phonecity_warranty_plans'
 const CLAIMS_KEY = 'phonecity_warranty_claims'
@@ -327,6 +328,8 @@ const CLAIM_ISSUES = [
 export function WarrantyCategoriesView({
   lang = 'en',
   cartCount = 0,
+  onBackHome,
+  onSelectService,
   onOpenCart,
   onAddPlanToCart,
   onSaveOrder,
@@ -561,31 +564,78 @@ export function WarrantyCategoriesView({
   }, [claims, trackFilter])
 
   return (
-    <div className="flex min-h-[calc(100dvh-60px)] w-full flex-1 flex-col bg-slate-50 pb-16 md:pb-6">
+    <div className="flex min-h-[calc(100dvh-60px)] w-full flex-1 flex-col bg-slate-50 pb-16 md:min-h-screen md:pb-6">
       {/* Clean Sticky Header + Top 3 Warranty Tabs */}
       <div className="sticky top-0 z-20 border-b border-emerald-100 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
-          <div>
-            <h2 className="text-[17px] font-black tracking-tight text-[#064E3B]">
-              {lang === 'hi' ? 'वारंटी केयर' : 'Warranty Care'}
-            </h2>
-            <p className="text-[10.5px] font-semibold text-emerald-700">
-              Check Validity • Claim Free • Take Extended Plan
-            </p>
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-3 py-2.5 sm:px-6 lg:max-w-none lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            {onBackHome && (
+              <button
+                type="button"
+                onClick={onBackHome}
+                className="hidden shrink-0 cursor-pointer items-center gap-2.5 transition active:scale-95 lg:flex"
+                title={lang === 'hi' ? 'होम पर जाएं' : 'Go to Home'}
+              >
+                <img src={logoMascotImg} alt="Phone City" className="h-9 w-9 object-contain" />
+                <div className="text-left leading-none">
+                  <span className="block text-[17px] font-black tracking-tight text-slate-900">
+                    Phone City
+                  </span>
+                  <span className="text-[8.5px] font-extrabold tracking-[0.14em] text-slate-500 uppercase">
+                    SELL • BUY • REPAIR
+                  </span>
+                </div>
+              </button>
+            )}
+            <div className="min-w-0 lg:hidden">
+              <h2 className="truncate text-[17px] font-black tracking-tight text-[#064E3B]">
+                {lang === 'hi' ? 'वारंटी केयर' : 'Warranty Care'}
+              </h2>
+              <p className="truncate text-[10.5px] font-semibold text-emerald-700">
+                Check Validity • Claim Free • Take Extended Plan
+              </p>
+            </div>
           </div>
+
+          {onSelectService && (
+            <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
+              {[
+                { id: 'sell', labelEn: 'Sell', labelHi: 'बेचें', idleCls: 'border-purple-200/80 bg-purple-50/60 text-[#5B21B6] hover:bg-purple-50' },
+                { id: 'buy', labelEn: 'Buy', labelHi: 'खरीदें', idleCls: 'border-pink-200/80 bg-pink-50/60 text-[#9D174D] hover:bg-pink-50' },
+                { id: 'repair', labelEn: 'Repair', labelHi: 'रिपेयर', idleCls: 'border-cyan-200/80 bg-cyan-50/60 text-[#0369A1] hover:bg-cyan-50' },
+                { id: 'warranty', labelEn: 'Warranty', labelHi: 'वारंटी', activeCls: 'border-[#059669] bg-[#059669] text-white shadow-xs' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => tab.id !== 'warranty' && onSelectService(tab.id)}
+                  className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[12.5px] font-extrabold transition active:scale-95 ${
+                    tab.id === 'warranty' ? tab.activeCls : tab.idleCls
+                  }`}
+                >
+                  {lang === 'hi' ? tab.labelHi : tab.labelEn}
+                </button>
+              ))}
+            </div>
+          )}
+
           <button
             type="button"
+            data-nav-target="cart"
             onClick={onOpenCart}
             aria-label="Open Cart"
-            className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 active:scale-95"
+            className="relative flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-emerald-50 px-2.5 text-[#064E3B] ring-1 ring-emerald-200 active:scale-95 lg:px-3.5"
           >
             <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M3 4h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.5a1.5 1.5 0 0 0 1.4-1.1L20.5 7H6" strokeLinecap="round" strokeLinejoin="round" />
               <circle cx="10" cy="19" r="1.4" fill="currentColor" />
               <circle cx="17" cy="19" r="1.4" fill="currentColor" />
             </svg>
+            <span className="hidden text-[12.5px] font-extrabold lg:inline">
+              {lang === 'hi' ? 'कार्ट' : 'Cart'}
+            </span>
             {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9.5px] font-black text-white">
+              <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9.5px] font-black text-white lg:static">
                 {cartCount}
               </span>
             )}
@@ -593,7 +643,7 @@ export function WarrantyCategoriesView({
         </div>
 
         {/* Exact 3 Top Warranty Category Tabs */}
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-3 gap-1.5 px-3 pb-2.5 sm:px-6">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-3 gap-1.5 px-3 pb-2.5 sm:px-6 lg:max-w-none lg:px-10">
           {TOP_MODES.map((m) => {
             const active = topMode === m.id
             return (
@@ -616,7 +666,7 @@ export function WarrantyCategoriesView({
       </div>
 
       {/* Split-Pane Layout: Left Vertical Rail + Right Dynamic Content */}
-      <div className="mx-auto flex w-full max-w-6xl flex-1">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 lg:max-w-none">
         {/* Left Rail */}
         <aside className="w-[88px] shrink-0 overflow-y-auto border-r border-slate-200/80 bg-white sm:w-28 md:w-36">
           {railItems.map((item) => {

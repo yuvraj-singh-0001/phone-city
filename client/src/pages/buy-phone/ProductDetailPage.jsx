@@ -229,9 +229,19 @@ export function ProductDetailPage({
     }
 
     const galRect = galleryRef.current?.getBoundingClientRect()
-    const cartRect = cartBtnRef.current?.getBoundingClientRect()
+    const visibleDesktopCart = Array.from(document.querySelectorAll('[data-nav-target="cart"]')).find((el) => {
+      const r = el.getBoundingClientRect()
+      return r.width > 0 && r.height > 0
+    })
+    const rawMobileRect = cartBtnRef.current?.getBoundingClientRect()
+    const cartRect =
+      window.innerWidth >= 1024 && visibleDesktopCart
+        ? visibleDesktopCart.getBoundingClientRect()
+        : rawMobileRect && rawMobileRect.width > 0
+          ? rawMobileRect
+          : null
 
-    // Launch silky flying thumbnail from the product gallery straight into the top-right Cart icon
+    // Launch silky flying thumbnail from the product gallery straight into the visible Cart icon
     if (galRect && cartRect) {
       const startSize = Math.min(116, Math.max(82, galRect.height * 0.45))
       const startX = galRect.left + galRect.width / 2 - startSize / 2
@@ -309,9 +319,9 @@ export function ProductDetailPage({
   ]
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-100">
-      {/* Sticky Flipkart-style Top Bar */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5 py-2.5 shadow-[0_1px_6px_rgba(15,23,42,0.05)] sm:px-4">
+    <div className="fixed inset-0 z-50 flex flex-col bg-slate-100 lg:relative lg:inset-auto lg:z-auto lg:min-h-[calc(100vh-148px)] lg:bg-[#F6F8FC]">
+      {/* Sticky Flipkart-style Top Bar (Mobile/Tablet Only — Desktop uses main DesktopHeader + inline breadcrumb!) */}
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5 py-2.5 shadow-[0_1px_6px_rgba(15,23,42,0.05)] sm:px-4 lg:hidden">
         <div className="flex min-w-0 items-center gap-1.5">
           <button
             type="button"
@@ -372,11 +382,11 @@ export function ProductDetailPage({
         </div>
       </header>
 
-      {/* Scrollable Product Body */}
-      <div className="flex-1 overflow-y-auto pb-24">
-        <div className="mx-auto w-full max-w-4xl space-y-2.5 md:px-4 md:pt-3">
-          {/* 1. Multi-Angle Swipeable Gallery Card */}
-          <section className="relative bg-white pb-3 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs">
+      {/* Scrollable Product Body — Full-Width Flipkart 2-Column Layout on Desktop! */}
+      <div className="flex-1 overflow-y-auto pb-24 lg:overflow-visible lg:pb-12">
+        <div className="mx-auto w-full max-w-4xl space-y-2.5 md:px-4 md:pt-3 lg:grid lg:max-w-[1340px] lg:grid-cols-[minmax(430px,0.44fr)_minmax(0,0.56fr)] lg:items-start lg:gap-6 lg:space-y-0 lg:px-8 lg:pt-4">
+          {/* 1. LEFT STICKY COLUMN: Multi-Angle Gallery + Flipkart-Style Add to Cart & Buy Now Buttons (Above the fold!) */}
+          <section className="relative bg-white pb-3 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs lg:sticky lg:top-16 lg:col-start-1 lg:row-start-1 lg:row-span-6 lg:self-start lg:rounded-2xl lg:p-3.5 lg:shadow-[0_6px_26px_rgba(15,23,42,0.05)]">
             {/* Floating Wishlist & Condition Badge */}
             <span className="absolute top-3 left-3 z-20 rounded-full bg-gradient-to-r from-[#9D174D] to-[#DB2777] px-2.5 py-0.5 text-[10.5px] font-extrabold text-white shadow-sm">
               {item.conditionBadgeEn || 'Certified Like New'}
@@ -403,7 +413,7 @@ export function ProductDetailPage({
                 <div
                   key={s.id}
                   onClick={() => setZoomOpen(true)}
-                  className="relative flex h-[238px] w-full shrink-0 cursor-zoom-in snap-center flex-col items-center justify-center px-6 pt-7 pb-6 sm:h-[320px]"
+                  className="relative flex h-[238px] w-full shrink-0 cursor-zoom-in snap-center flex-col items-center justify-center px-6 pt-7 pb-6 sm:h-[320px] lg:h-[285px] lg:rounded-xl lg:pt-5 lg:pb-7 xl:h-[320px]"
                   style={{
                     background: `radial-gradient(circle at 50% 45%, ${activeColor.hex}22 0%, #FFFFFF 68%)`,
                   }}
@@ -443,7 +453,7 @@ export function ProductDetailPage({
                     <img
                       src={s.src}
                       alt={s.label}
-                      className={`max-h-[188px] w-auto object-contain transition duration-300 sm:max-h-[255px] ${
+                      className={`max-h-[188px] w-auto object-contain transition duration-300 sm:max-h-[255px] lg:max-h-[235px] xl:max-h-[270px] ${
                         s.kind === 'zoom' ? 'scale-125' : ''
                       } ${s.kind === 'cutout' ? 'drop-shadow-[0_18px_28px_rgba(15,23,42,0.22)]' : 'mix-blend-multiply'} ${activeColor.tint} ${
                         !isAvailable ? 'opacity-60 grayscale-[35%]' : ''
@@ -486,7 +496,7 @@ export function ProductDetailPage({
             </div>
 
             {/* Clickable Angle Thumbnails Strip */}
-            <div className="mt-2.5 flex items-center justify-center gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="mt-2.5 flex items-center justify-center gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] lg:mt-2 lg:pb-0 [&::-webkit-scrollbar]:hidden">
               {slides.map((s, idx) => {
                 const active = activeSlide === idx
                 return (
@@ -521,10 +531,69 @@ export function ProductDetailPage({
                 )
               })}
             </div>
+
+            {/* Desktop Flipkart-Style Action Buttons Right Beneath Product Image */}
+            <div className="mt-4 hidden gap-3 border-t border-slate-100 pt-4 lg:mt-3 lg:flex lg:pt-3">
+              {isAvailable ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleCartAdd}
+                    disabled={Boolean(flyingItem)}
+                    className={`flex-1 cursor-pointer rounded-xl border-2 py-3 text-[13.5px] font-extrabold transition active:scale-[0.98] disabled:opacity-80 ${
+                      justAdded
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                        : 'border-[#BE185D] bg-white text-[#9D174D] hover:bg-pink-50'
+                    }`}
+                  >
+                    {justAdded ? '✓ Added to Cart' : '🛒 Add to Cart'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onBuyNow?.({
+                        id: `${item.id}-${activeColor.id}-${activeVariant.id}`,
+                        itemId: item.id,
+                        name: item.name,
+                        image: item.image,
+                        color: activeColor.name,
+                        variant: activeVariant.label,
+                        price: finalPrice,
+                        warranty: details.warranty,
+                      })
+                    }
+                    className="flex-1 cursor-pointer rounded-xl bg-gradient-to-r from-[#9D174D] via-[#BE185D] to-[#DB2777] py-3 text-[13.5px] font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98]"
+                  >
+                    ⚡ Buy Now • {formatINR(finalPrice)}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleNotify}
+                  className={`w-full cursor-pointer rounded-xl py-3 text-[13.5px] font-extrabold transition active:scale-[0.98] ${
+                    notifiedColors.includes(activeColor.id)
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-900 text-white hover:bg-slate-800'
+                  }`}
+                >
+                  {notifiedColors.includes(activeColor.id)
+                    ? `✓ Alert Enabled for ${activeColor.name}`
+                    : `🔔 Notify Me When ${activeColor.name} is Available`}
+                </button>
+              )}
+            </div>
+
+            {/* Desktop Trust Badges Strip */}
+            <div className="mt-2.5 hidden items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-600 lg:flex">
+              <span>✓ 32-Pt Certified</span>
+              <span>✓ {details.warranty}</span>
+              <span>✓ 7-Day Replace</span>
+            </div>
           </section>
 
           {/* 2. Title, Live Price Cut & RAM/Storage on FIRST SCREEN */}
-          <section className="bg-white p-3.5 md:rounded-3xl md:border md:border-slate-200 md:p-4 md:shadow-xs">
+          <section className="bg-white p-3.5 md:rounded-3xl md:border md:border-slate-200 md:p-4 md:shadow-xs lg:col-start-2 lg:rounded-2xl lg:p-5 lg:shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[10.5px] font-extrabold tracking-wide text-[#9D174D] uppercase">
@@ -615,7 +684,7 @@ export function ProductDetailPage({
           </section>
 
           {/* 3. Modern Compact Color Swatch Strip */}
-          <section className="bg-white px-4 py-3 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs">
+          <section className="bg-white px-4 py-3 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs lg:col-start-2 lg:rounded-2xl lg:px-5 lg:py-4 lg:shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
                 <span className="font-semibold text-slate-500">Color</span>
@@ -715,7 +784,7 @@ export function ProductDetailPage({
           </section>
 
           {/* 4. Delivery & Location (moved lower below RAM & Color!) */}
-          <section className="bg-white px-4 py-3 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs">
+          <section className="bg-white px-4 py-3 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs lg:col-start-2 lg:rounded-2xl lg:px-5 lg:py-3.5 lg:shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
             <div className="flex items-center justify-between gap-2 text-xs">
               <div className="min-w-0">
                 <p className="text-[10.5px] font-bold text-slate-400 uppercase">Delivery Location</p>
@@ -735,7 +804,7 @@ export function ProductDetailPage({
           </section>
 
           {/* 5. Highlights Strip */}
-          <section className="bg-white p-4 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs">
+          <section className="bg-white p-4 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs lg:col-start-2 lg:rounded-2xl lg:p-5 lg:shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
             <h2 className="text-[14px] font-extrabold text-slate-900">Key Highlights</h2>
             <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {[
@@ -754,7 +823,7 @@ export function ProductDetailPage({
           </section>
 
           {/* 6. 32-Point Certified Quality Check */}
-          <section className="bg-white p-4 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs">
+          <section className="bg-white p-4 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs lg:col-start-2 lg:rounded-2xl lg:p-5 lg:shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
             <div className="flex items-center justify-between">
               <h2 className="text-[14px] font-extrabold text-slate-900">
                 32-Point Quality Verified
@@ -777,7 +846,7 @@ export function ProductDetailPage({
           </section>
 
           {/* 7. Full Flipkart-style Specifications Table */}
-          <section className="bg-white p-4 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs">
+          <section className="bg-white p-4 md:rounded-3xl md:border md:border-slate-200 md:shadow-xs lg:col-start-2 lg:rounded-2xl lg:p-5 lg:shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
             <h2 className="text-[15px] font-extrabold text-slate-900">Full Specifications</h2>
             <div className="mt-3 space-y-4">
               {specRows.map((section) => (
@@ -800,8 +869,8 @@ export function ProductDetailPage({
         </div>
       </div>
 
-      {/* Sticky Bottom Flipkart-style Action Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur">
+      {/* Sticky Bottom Flipkart-style Action Bar (Mobile/Tablet Only — Desktop buttons sit cleanly under gallery image!) */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">
         <div className="mx-auto flex w-full max-w-4xl items-center gap-2.5">
           {isAvailable ? (
             <>

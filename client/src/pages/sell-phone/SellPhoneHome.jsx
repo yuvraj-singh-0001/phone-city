@@ -161,16 +161,16 @@ export function SellPhoneHome({
                   key={brand.id}
                   type="button"
                   onClick={() => onSelectBrand(brand)}
-                  className="group flex cursor-pointer flex-col items-center rounded-xl py-1 transition hover:bg-purple-50/80 active:scale-95 sm:rounded-2xl sm:border sm:border-transparent sm:p-3 sm:hover:border-purple-200 sm:hover:shadow-sm"
+                  className="group flex cursor-pointer flex-col items-center rounded-xl py-1 transition hover:bg-purple-50/80 active:scale-95 sm:rounded-2xl sm:border sm:border-transparent sm:p-3 sm:hover:border-purple-200 sm:hover:shadow-sm lg:py-4 lg:hover:border-transparent lg:hover:bg-transparent lg:hover:shadow-none"
                 >
-                  <div className="flex h-[64px] w-[64px] items-center justify-center sm:h-22 sm:w-22 md:h-26 md:w-26">
+                  <div className="flex h-[64px] w-[64px] items-center justify-center sm:h-22 sm:w-22 md:h-26 md:w-26 lg:h-36 lg:w-36 xl:h-44 xl:w-44">
                     <img
                       src={brand.image}
                       alt={brand.name}
-                      className="h-full w-full object-contain mix-blend-multiply transition duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
+                      className="h-full w-full object-contain mix-blend-multiply transition duration-200 group-hover:-translate-y-0.5 group-hover:scale-105 lg:group-hover:translate-y-0 lg:group-hover:scale-100"
                     />
                   </div>
-                  <span className="mt-1 text-center text-[11.5px] leading-tight font-semibold text-slate-800 sm:mt-1.5 sm:text-[13px] md:text-[15px]">
+                  <span className="mt-1 text-center text-[11.5px] leading-tight font-semibold text-slate-800 sm:mt-1.5 sm:text-[13px] md:text-[15px] lg:mt-3 lg:text-base xl:text-lg">
                     {brand.name}
                   </span>
                 </button>

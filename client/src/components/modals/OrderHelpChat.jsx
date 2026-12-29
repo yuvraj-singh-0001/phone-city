@@ -41,27 +41,58 @@ export function OrderHelpChat({ order, lang = 'en', onClose, onTriggerToast }) {
   const [customText, setCustomText] = useState('')
   const scrollEndRef = useRef(null)
   const timerRef = useRef(null)
+  const typeIntervalRef = useRef(null)
+
+  const clearTimers = () => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    if (typeIntervalRef.current) clearInterval(typeIntervalRef.current)
+  }
+
+  const streamBotMessage = (fullText, onDone) => {
+    const id = `bot-${Date.now()}-${Math.random()}`
+    let i = 0
+    const step = fullText.length > 180 ? 5 : fullText.length > 90 ? 3 : 2
+    setMessages((prev) => [...prev, { id, role: 'bot', text: '', streaming: true }])
+    typeIntervalRef.current = setInterval(() => {
+      i = Math.min(fullText.length, i + step)
+      const slice = fullText.slice(0, i)
+      const done = i >= fullText.length
+      setMessages((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, text: slice, streaming: !done } : m)),
+      )
+      if (done) {
+        clearInterval(typeIntervalRef.current)
+        typeIntervalRef.current = null
+        onDone?.()
+      }
+    }, 18)
+  }
 
   useEffect(() => {
     if (!order) return
+    clearTimers()
     const firstName = order.customer?.name?.split(' ')[0] || 'there'
-    setMessages([
-      {
-        id: 'welcome',
-        role: 'bot',
-        text: `Hi ${firstName}! 👋\nChoose a topic below or type your question in **English / Hinglish** for order **#${order.refId}** (${allFaqs.length} instant answers ready):`,
-      },
-    ])
-    setViewMode('menu')
+    const hr = new Date().getHours()
+    const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'
+    const welcomeText = `${greet}, ${firstName}! 👋\nI'm Phone City Support. Pick a topic below or type your question in **English / Hinglish** for order **#${order.refId}** (${allFaqs.length} instant answers ready):`
+
+    setMessages([])
+    setViewMode('hidden')
     setActiveCatId(null)
-    setTypingLabel('')
+    setTypingLabel('Support is typing...')
     setAwaitingFeedback(false)
     setShowEscalation(false)
     setRelatedFaqs([])
     setCustomText('')
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
-    }
+
+    timerRef.current = setTimeout(() => {
+      setTypingLabel('')
+      streamBotMessage(welcomeText, () => {
+        setViewMode('menu')
+      })
+    }, 520)
+
+    return () => clearTimers()
   }, [order, allFaqs.length])
 
   useEffect(() => {
@@ -80,18 +111,16 @@ export function OrderHelpChat({ order, lang = 'en', onClose, onTriggerToast }) {
 
   const pushBotReply = (text, opts = {}) => {
     const { label = 'Typing...', openFeedback = true, nextRelated = [], escalate = false } = opts
+    clearTimers()
     setTypingLabel(label)
-    if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => {
       setTypingLabel('')
-      setMessages((prev) => [
-        ...prev,
-        { id: `bot-${Date.now()}`, role: 'bot', text },
-      ])
-      setAwaitingFeedback(openFeedback)
-      setRelatedFaqs(nextRelated)
-      if (escalate) setShowEscalation(true)
-    }, 420)
+      streamBotMessage(text, () => {
+        setAwaitingFeedback(openFeedback)
+        setRelatedFaqs(nextRelated)
+        if (escalate) setShowEscalation(true)
+      })
+    }, 360)
   }
 
   const goToMenu = (logUser = false) => {
@@ -204,7 +233,7 @@ export function OrderHelpChat({ order, lang = 'en', onClose, onTriggerToast }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[110] flex h-[100dvh] w-full items-end justify-center bg-slate-950/60 backdrop-blur-[2px] md:items-center md:p-4"
+      className="fixed inset-0 z-[110] flex h-[100dvh] w-full items-end justify-center bg-slate-950/60 backdrop-blur-[2px] md:items-center md:p-4 lg:pointer-events-none lg:items-end lg:justify-end lg:bg-transparent lg:p-6 lg:backdrop-blur-none"
       onClick={onClose}
     >
       <div
@@ -212,7 +241,7 @@ export function OrderHelpChat({ order, lang = 'en', onClose, onTriggerToast }) {
         aria-modal="true"
         aria-label="Order Help Chat"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[93dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-slate-100 shadow-2xl md:h-[680px] md:rounded-3xl"
+        className="flex h-[93dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-slate-100 shadow-2xl md:h-[680px] md:rounded-3xl lg:pointer-events-auto lg:h-[min(600px,calc(100vh-110px))] lg:w-[400px] lg:max-w-none lg:rounded-2xl lg:border lg:border-slate-200/90 lg:shadow-[0_22px_60px_rgba(15,23,42,0.22)]"
       >
         {/* Top Bar */}
         <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-[#5E22B8] via-[#6D28D9] to-[#0E7490] px-3.5 py-3 text-white shadow-sm">
@@ -284,6 +313,12 @@ export function OrderHelpChat({ order, lang = 'en', onClose, onTriggerToast }) {
                 }`}
               >
                 {msg.role === 'bot' ? <RichText text={msg.text} /> : msg.text}
+                {msg.streaming && (
+                  <span
+                    aria-hidden="true"
+                    className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-[#6D28D9] align-middle"
+                  />
+                )}
               </div>
             </div>
           ))}
@@ -433,7 +468,7 @@ export function OrderHelpChat({ order, lang = 'en', onClose, onTriggerToast }) {
           )}
 
           {/* Quick "Go to Menu" pill after closing / solved state */}
-          {viewMode === 'hidden' && !awaitingFeedback && !typingLabel && (
+          {viewMode === 'hidden' && !awaitingFeedback && !typingLabel && messages.length > 0 && !messages.some((m) => m.streaming) && (
             <div className="flex flex-wrap justify-center gap-2 pt-1">
               <button
                 type="button"

@@ -473,9 +473,9 @@ export function CartCheckoutPage({
         activeSubTab === 'cart' && step === 'cart' ? 'pb-40 md:pb-24' : 'pb-24 md:pb-12'
       }`}
     >
-      {/* Sticky Clean White Top Bar */}
-      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-3 py-3 sm:px-5">
+      {/* Sticky Clean White Top Bar (Inline on desktop so no stacked navbar!) */}
+      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur lg:static lg:border-b-0 lg:bg-transparent lg:pt-6 lg:backdrop-blur-none">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-3 py-3 sm:px-5 lg:max-w-[1380px] lg:px-8 lg:pb-2">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -559,7 +559,7 @@ export function CartCheckoutPage({
       </div>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-3 pt-3.5 sm:px-5">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-3 pt-3.5 sm:px-5 lg:max-w-[1380px] lg:px-8">
         {activeSubTab === 'account' ? (
           <CartAccountPanel
             profile={accountProfile}
@@ -594,18 +594,20 @@ export function CartCheckoutPage({
             </button>
           </div>
         ) : step === 'cart' ? (
-          <div className="space-y-3">
+          <div className="space-y-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+            {/* Left Column on Desktop: Deliver To + Spacious Cart Item Cards */}
+            <div className="space-y-3 lg:col-span-8 lg:space-y-4">
             {/* Top Auto-Fetched Delivery Location Bar (Flipkart style!) */}
-            <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-pink-100 bg-white px-3.5 py-2.5 shadow-xs">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pink-50 text-sm">
+            <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-pink-100 bg-white px-3.5 py-2.5 shadow-xs lg:px-5 lg:py-3.5">
+              <div className="flex min-w-0 items-center gap-2 lg:gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pink-50 text-sm lg:h-10 lg:w-10 lg:text-base">
                   📍
                 </span>
                 <div className="min-w-0">
                   <p className="text-[10.5px] font-bold text-slate-400 uppercase">
                     Deliver to
                   </p>
-                  <p className="truncate text-[13px] font-extrabold text-slate-900">
+                  <p className="truncate text-[13px] font-extrabold text-slate-900 lg:text-[14.5px]">
                     {form.area && form.district
                       ? `${form.area}, ${form.district}${form.pincode ? ` - ${form.pincode}` : ''}`
                       : location}
@@ -616,7 +618,7 @@ export function CartCheckoutPage({
                 type="button"
                 onClick={handleAutoDetect}
                 disabled={detecting}
-                className="shrink-0 cursor-pointer rounded-full border border-pink-200 bg-pink-50 px-3 py-1.5 text-[11px] font-extrabold text-[#9D174D] transition hover:bg-pink-100 active:scale-95 disabled:opacity-60"
+                className="shrink-0 cursor-pointer rounded-full border border-pink-200 bg-pink-50 px-3 py-1.5 text-[11px] font-extrabold text-[#9D174D] transition hover:bg-pink-100 active:scale-95 disabled:opacity-60 lg:px-4 lg:py-2 lg:text-xs"
               >
                 {detecting ? 'Fetching...' : 'Auto Detect'}
               </button>
@@ -626,12 +628,12 @@ export function CartCheckoutPage({
             {cartItems.map((entry) => (
               <div
                 key={entry.id}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition lg:shadow-[0_4px_18px_rgba(15,23,42,0.04)] lg:hover:border-pink-200"
               >
-                <div className="flex gap-3 p-3.5">
+                <div className="flex gap-3 p-3.5 lg:gap-5 lg:p-5">
                   <div
                     onClick={() => onViewItem?.(entry)}
-                    className="flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-pink-50/70 p-1.5 transition hover:scale-105"
+                    className="flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-pink-50/70 p-1.5 transition hover:scale-105 lg:h-24 lg:w-24 lg:rounded-2xl lg:p-2"
                   >
                     <img
                       src={entry.image}
@@ -652,18 +654,18 @@ export function CartCheckoutPage({
                     )}
                     <h3
                       onClick={() => entry.type !== 'repair' && entry.type !== 'warranty' && onViewItem?.(entry)}
-                      className={`truncate text-[14.5px] font-extrabold text-slate-900 ${
+                      className={`truncate text-[14.5px] font-extrabold text-slate-900 lg:text-[17px] ${
                         entry.type !== 'repair' && entry.type !== 'warranty' ? 'cursor-pointer hover:text-[#9D174D]' : ''
                       }`}
                     >
                       {entry.name}
                     </h3>
-                    <p className="text-[11.5px] font-medium text-slate-500">
+                    <p className="text-[11.5px] font-medium text-slate-500 lg:text-[13px]">
                       {entry.type === 'repair' || entry.type === 'warranty'
                         ? `${entry.color} • ${entry.variant}`
                         : `${entry.color} • ${entry.variant}`}
                     </p>
-                    <p className="mt-0.5 text-[11px] font-bold text-emerald-700">
+                    <p className="mt-0.5 text-[11px] font-bold text-emerald-700 lg:mt-1 lg:text-[12px]">
                       ✓ {entry.warranty || '6-Mo Warranty'} •{' '}
                       {entry.type === 'repair'
                         ? 'Includes ₹150 Visit Fee'
@@ -671,26 +673,26 @@ export function CartCheckoutPage({
                           ? 'Instant PC-WAR Code after pay'
                           : 'Free Delivery'}
                     </p>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <p className="text-[15px] font-black text-slate-900">
+                    <div className="mt-2 flex items-center justify-between gap-2 lg:mt-3">
+                      <p className="text-[15px] font-black text-slate-900 lg:text-[19px] lg:tabular-nums">
                         {formatINR(entry.price * (entry.qty || 1))}
                       </p>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 lg:gap-3">
                         <div className="flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
                           <button
                             type="button"
                             onClick={() => onUpdateQty?.(entry.id, -1)}
-                            className="cursor-pointer px-2.5 py-1 text-xs font-black text-slate-700 hover:bg-slate-200"
+                            className="cursor-pointer px-2.5 py-1 text-xs font-black text-slate-700 hover:bg-slate-200 lg:px-3 lg:py-1.5"
                           >
                             −
                           </button>
-                          <span className="min-w-[24px] text-center text-xs font-extrabold text-slate-900">
+                          <span className="min-w-[24px] text-center text-xs font-extrabold text-slate-900 lg:min-w-[28px]">
                             {entry.qty || 1}
                           </span>
                           <button
                             type="button"
                             onClick={() => onUpdateQty?.(entry.id, 1)}
-                            className="cursor-pointer px-2.5 py-1 text-xs font-black text-slate-700 hover:bg-slate-200"
+                            className="cursor-pointer px-2.5 py-1 text-xs font-black text-slate-700 hover:bg-slate-200 lg:px-3 lg:py-1.5"
                           >
                             +
                           </button>
@@ -698,7 +700,7 @@ export function CartCheckoutPage({
                         <button
                           type="button"
                           onClick={() => onRemoveItem?.(entry.id)}
-                          className="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline"
+                          className="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline lg:text-xs"
                         >
                           Remove
                         </button>
@@ -708,11 +710,11 @@ export function CartCheckoutPage({
                 </div>
 
                 {/* Action Row: View Details & Buy Now */}
-                <div className="grid grid-cols-2 gap-2 border-t border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+                <div className="grid grid-cols-2 gap-2 border-t border-slate-100 bg-slate-50/70 px-3.5 py-2.5 lg:flex lg:items-center lg:justify-end lg:gap-3 lg:px-5 lg:py-3">
                   <button
                     type="button"
                     onClick={() => onViewItem?.(entry)}
-                    className="cursor-pointer rounded-xl border border-slate-300 bg-white py-2 text-[12px] font-extrabold text-slate-700 transition hover:bg-slate-100 active:scale-[0.98]"
+                    className="cursor-pointer rounded-xl border border-slate-300 bg-white py-2 text-[12px] font-extrabold text-slate-700 transition hover:bg-slate-100 active:scale-[0.98] lg:px-5 lg:py-2 lg:text-[12.5px]"
                   >
                     View Details
                   </button>
@@ -725,43 +727,67 @@ export function CartCheckoutPage({
                       setStep('checkout')
                       window.scrollTo({ top: 0, behavior: 'smooth' })
                     }}
-                    className="cursor-pointer rounded-xl bg-gradient-to-r from-[#9D174D] to-[#DB2777] py-2 text-[12px] font-extrabold text-white shadow-xs transition hover:brightness-105 active:scale-[0.98]"
+                    className="cursor-pointer rounded-xl bg-gradient-to-r from-[#9D174D] to-[#DB2777] py-2 text-[12px] font-extrabold text-white shadow-xs transition hover:brightness-105 active:scale-[0.98] lg:px-6 lg:py-2 lg:text-[12.5px]"
                   >
                     ⚡ Buy Now
                   </button>
                 </div>
               </div>
             ))}
+            </div>
 
-            {/* Price Breakdown Card */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <h4 className="text-[13px] font-extrabold tracking-wide text-slate-800 uppercase">
-                Price Details
-              </h4>
-              <div className="mt-2.5 space-y-1.5 text-[13px]">
-                <div className="flex justify-between text-slate-600">
-                  <span>Price ({totalCount} item{totalCount === 1 ? '' : 's'})</span>
-                  <span className="font-bold text-slate-900">{formatINR(subtotal)}</span>
+            {/* Right Sticky Column on Desktop: Flipkart-Style Price Details + Checkout CTA */}
+            <aside className="lg:sticky lg:top-20 lg:col-span-4 lg:self-start">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:p-5 lg:shadow-[0_6px_24px_rgba(15,23,42,0.05)]">
+                <h4 className="border-b border-slate-100 pb-2.5 text-[13px] font-extrabold tracking-wide text-slate-800 uppercase">
+                  Price Details
+                </h4>
+                <div className="mt-3 space-y-2.5 text-[13px] lg:text-[13.5px]">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Price ({totalCount} item{totalCount === 1 ? '' : 's'})</span>
+                    <span className="font-bold text-slate-900 tabular-nums">{formatINR(subtotal)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Delivery Charges</span>
+                    <span className="font-extrabold text-emerald-700">FREE</span>
+                  </div>
+                  <div className="flex justify-between rounded-xl bg-emerald-50/70 px-3 py-2 text-[12.5px] text-emerald-800">
+                    <span className="font-semibold">UPI Extra Instant Offer</span>
+                    <span className="font-extrabold">−₹1,500</span>
+                  </div>
+                  <div className="flex justify-between border-t border-slate-200/80 pt-3 text-[16px] font-black text-slate-900">
+                    <span>Total Amount</span>
+                    <span className="tabular-nums">{formatINR(subtotal)}</span>
+                  </div>
                 </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>Delivery Charges</span>
-                  <span className="font-extrabold text-emerald-700">FREE</span>
-                </div>
-                <div className="flex justify-between text-emerald-700">
-                  <span>UPI Extra Instant Offer</span>
-                  <span className="font-extrabold">−₹1,500 at checkout</span>
-                </div>
-                <div className="flex justify-between border-t border-slate-100 pt-2.5 text-[15px] font-black text-slate-900">
-                  <span>Total Amount</span>
-                  <span>{formatINR(subtotal)}</span>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCheckoutId(null)
+                    setFormError('')
+                    setMissingKeys([])
+                    setStep('checkout')
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                  className="mt-4 hidden w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#9D174D] via-[#BE185D] to-[#DB2777] py-3.5 text-[14px] font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98] lg:flex"
+                >
+                  <span>Proceed to Checkout</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+
+                <div className="mt-4 hidden space-y-1.5 border-t border-slate-100 pt-3.5 text-[11.5px] font-semibold text-slate-500 lg:block">
+                  <p>✓ Safe & encrypted UPI / Card / COD checkout</p>
+                  <p>✓ 32-point quality verified before dispatch</p>
+                  <p>✓ 7-day easy doorstep replacement</p>
                 </div>
               </div>
-            </div>
+            </aside>
           </div>
         ) : (
-          <div className="space-y-3">
-            {/* Compact Order Summary Header (shows ONLY the selected item(s)!) */}
-            <div className="flex items-center gap-3 rounded-2xl border border-pink-100 bg-white p-3 shadow-xs">
+          <div className="space-y-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+            {/* Compact Order Summary Header (Mobile/Tablet Only — Desktop uses sticky right summary card!) */}
+            <div className="flex items-center gap-3 rounded-2xl border border-pink-100 bg-white p-3 shadow-xs lg:hidden">
               <img
                 src={checkoutItems[0].image}
                 alt={checkoutItems[0].name}
@@ -781,9 +807,12 @@ export function CartCheckoutPage({
               </p>
             </div>
 
-            {/* Customer Details Card */}
-            <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <h3 className="text-[14px] font-extrabold text-slate-900">Customer Details</h3>
+            {/* LEFT COLUMN (Desktop): Customer Details + Delivery Location + Payment Mode */}
+            <div className="space-y-3 lg:col-span-8 lg:space-y-4">
+            {/* Customer Details Card — All 4 Fields in ONE Clean Desktop Row! */}
+            <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:p-5 lg:shadow-[0_4px_18px_rgba(15,23,42,0.04)]">
+              <h3 className="text-[14px] font-extrabold text-slate-900 lg:text-[15.5px]">Customer Details</h3>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-3">
               <div data-c-key="name">
                 <div className="flex justify-between">
                   <label className="text-[12px] font-bold text-slate-700">Full Name *</label>
@@ -812,7 +841,6 @@ export function CartCheckoutPage({
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div data-c-key="mobile">
                   <div className="flex justify-between">
                     <label className="text-[12px] font-bold text-slate-700">Mobile Number *</label>
@@ -843,10 +871,10 @@ export function CartCheckoutPage({
               </div>
             </section>
 
-            {/* Delivery Location Card (State -> District -> Area -> Pincode) */}
-            <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            {/* Delivery Location Card — All 4 Fields in ONE Clean Desktop Row! */}
+            <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:p-5 lg:shadow-[0_4px_18px_rgba(15,23,42,0.04)]">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[14px] font-extrabold text-slate-900">Delivery Location</h3>
+                <h3 className="text-[14px] font-extrabold text-slate-900 lg:text-[15.5px]">Delivery Location</h3>
                 <button
                   type="button"
                   onClick={handleAutoDetect}
@@ -863,7 +891,7 @@ export function CartCheckoutPage({
                 </p>
               )}
 
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.45fr_0.8fr] lg:gap-3">
                 <div data-c-key="state">
                   <div className="flex justify-between">
                     <label className="text-[12px] font-bold text-slate-700">1. State *</label>
@@ -901,12 +929,11 @@ export function CartCheckoutPage({
                     ))}
                   </select>
                 </div>
-              </div>
 
               <div data-c-key="area">
                 <div className="flex justify-between">
-                  <label className={`text-[12px] font-bold ${form.district ? 'text-slate-700' : 'text-slate-400'}`}>
-                    3. House / Area / Block / Village *
+                  <label className={`truncate text-[12px] font-bold ${form.district ? 'text-slate-700' : 'text-slate-400'}`}>
+                    3. Area / Block / Village *
                   </label>
                   {hasErr('area') && <span className="text-[11px] font-extrabold text-rose-600">Required</span>}
                 </div>
@@ -922,8 +949,8 @@ export function CartCheckoutPage({
 
               <div data-c-key="pincode">
                 <div className="flex justify-between">
-                  <label className={`text-[12px] font-bold ${form.area.trim() ? 'text-slate-700' : 'text-slate-400'}`}>
-                    4. Pincode (6 digits) *
+                  <label className={`truncate text-[12px] font-bold ${form.area.trim() ? 'text-slate-700' : 'text-slate-400'}`}>
+                    4. Pincode *
                   </label>
                   {hasErr('pincode') && <span className="text-[11px] font-extrabold text-rose-600">6 digits</span>}
                 </div>
@@ -938,6 +965,7 @@ export function CartCheckoutPage({
                   className={inputCls('pincode', 'tracking-wider')}
                 />
               </div>
+              </div>
 
               {deliveryEta && (
                 <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
@@ -949,8 +977,8 @@ export function CartCheckoutPage({
             </section>
 
             {/* Payment Mode Card */}
-            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <h3 className="text-[14px] font-extrabold text-slate-900">Payment Mode</h3>
+            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:p-5 lg:shadow-[0_4px_18px_rgba(15,23,42,0.04)]">
+              <h3 className="text-[14px] font-extrabold text-slate-900 lg:text-[15.5px]">Payment Mode</h3>
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
@@ -1094,6 +1122,8 @@ export function CartCheckoutPage({
                 </div>
               )}
 
+              {/* Mobile Inline Terms & Submit (Desktop uses right sticky Order Summary card!) */}
+              <div className="space-y-3 lg:hidden">
               {/* Mandatory Terms & Conditions Checkbox */}
               <div data-c-key="terms">
                 <button
@@ -1151,14 +1181,124 @@ export function CartCheckoutPage({
                     ? `✓ Confirm COD Order • ${formatINR(finalPayable)}`
                     : `🔒 Proceed to Pay • ${formatINR(finalPayable)}`}
               </button>
+              </div>
             </section>
+            </div>
+
+            {/* RIGHT STICKY COLUMN (Desktop): Professional Order Summary + Terms + Pay CTA */}
+            <aside className="hidden lg:sticky lg:top-20 lg:col-span-4 lg:block lg:self-start">
+              <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_6px_26px_rgba(15,23,42,0.06)]">
+                <h4 className="border-b border-slate-100 pb-2.5 text-[13px] font-extrabold tracking-wide text-slate-800 uppercase">
+                  Order Summary
+                </h4>
+
+                {/* Selected Item(s) Mini Preview */}
+                <div className="space-y-2.5">
+                  {checkoutItems.map((ci) => (
+                    <div key={ci.id} className="flex items-center gap-3">
+                      <img
+                        src={ci.image}
+                        alt={ci.name}
+                        className="h-14 w-14 shrink-0 rounded-xl bg-pink-50/70 object-contain p-1.5 mix-blend-multiply ring-1 ring-pink-100"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13.5px] font-extrabold text-slate-900">{ci.name}</p>
+                        <p className="truncate text-[11px] font-medium text-slate-500">
+                          {ci.color} • {ci.variant} • Qty {ci.qty || 1}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-[13px] font-black text-slate-900 tabular-nums">
+                        {formatINR(ci.price * (ci.qty || 1))}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Price Breakdown */}
+                <div className="space-y-2 border-t border-slate-100 pt-3 text-[13px]">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Subtotal ({checkoutCount} item{checkoutCount === 1 ? '' : 's'})</span>
+                    <span className="font-bold text-slate-900 tabular-nums">{formatINR(checkoutSubtotal)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Delivery Charges</span>
+                    <span className="font-extrabold text-emerald-700">FREE</span>
+                  </div>
+                  {upiDiscount > 0 && (
+                    <div className="flex justify-between rounded-xl bg-emerald-50/80 px-3 py-1.5 text-[12px] text-emerald-800">
+                      <span className="font-semibold">UPI Instant Discount</span>
+                      <span className="font-extrabold">−{formatINR(upiDiscount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-slate-200/80 pt-3 text-[16px] font-black text-slate-900">
+                    <span>Total Payable</span>
+                    <span className="text-[#9D174D] tabular-nums">{formatINR(finalPayable)}</span>
+                  </div>
+                </div>
+
+                {/* Desktop Terms Checkbox */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAcceptedTerms((v) => !v)
+                    clearKey('terms')
+                  }}
+                  className={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[11.5px] font-semibold transition ${
+                    acceptedTerms
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                      : hasErr('terms')
+                        ? 'border-2 border-rose-500 bg-rose-50/75 text-rose-800 ring-2 ring-rose-200'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  <span
+                    className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9.5px] font-black ${
+                      acceptedTerms
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : hasErr('terms')
+                          ? 'border-rose-500 bg-white text-transparent'
+                          : 'border-slate-300 bg-white text-transparent'
+                    }`}
+                  >
+                    ✓
+                  </span>
+                  <span className="leading-snug">
+                    I agree to Phone City <strong>Terms & Conditions</strong>, 7-day replacement & open-box check.
+                    {form.paymentMode === 'cod' && (
+                      <span className="mt-0.5 block text-[10.5px] font-bold text-amber-800">
+                        Cash on Delivery — pay at doorstep.
+                      </span>
+                    )}
+                  </span>
+                </button>
+
+                {formError && (
+                  <p className="rounded-xl bg-rose-50 px-3 py-2 text-center text-xs font-bold text-rose-700">
+                    {formError}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  disabled={processing}
+                  onClick={handlePlaceOrder}
+                  className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#0F766E] to-[#10B981] py-3.5 text-[14px] font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98] disabled:opacity-75"
+                >
+                  {processing
+                    ? 'Confirming Order...'
+                    : form.paymentMode === 'cod'
+                      ? `✓ Confirm COD Order • ${formatINR(finalPayable)}`
+                      : `🔒 Proceed to Pay • ${formatINR(finalPayable)}`}
+                </button>
+              </div>
+            </aside>
           </div>
         )}
       </main>
 
       {/* Sticky Bottom Action Bar — ONLY on Cart list (no duplicate Pay button on Checkout or Account!) */}
       {activeSubTab === 'cart' && cartItems.length > 0 && step === 'cart' && !confirmedOrder && (
-        <div className="fixed inset-x-0 bottom-[60px] z-40 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_18px_rgba(15,23,42,0.1)] backdrop-blur md:bottom-0">
+        <div className="fixed inset-x-0 bottom-[60px] z-40 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_18px_rgba(15,23,42,0.1)] backdrop-blur md:bottom-0 lg:hidden">
           <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3">
             <div>
               <p className="text-[11px] font-semibold text-slate-500">Total Payable</p>

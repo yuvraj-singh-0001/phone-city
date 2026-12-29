@@ -615,7 +615,7 @@ export function BuyPhonePage({
               {lang === 'en' ? 'No matching brand found' : 'कोई ब्रांड नहीं मिला'}
             </div>
           ) : (
-            <div className="mt-3 grid grid-cols-5 gap-x-0.5 gap-y-3 sm:mt-4 sm:gap-4 md:mt-5 md:gap-5">
+            <div className="mt-3 grid grid-cols-5 gap-x-0.5 gap-y-3 sm:mt-4 sm:gap-4 md:mt-6 md:gap-x-6 md:gap-y-8">
               {orderedBrands.map((brand) => (
                 <button
                   key={brand.id}
@@ -624,16 +624,16 @@ export function BuyPhonePage({
                   }}
                   type="button"
                   onClick={() => onSelectBrand(brand)}
-                  className="group relative flex cursor-pointer flex-col items-center rounded-xl py-1 will-change-transform hover:bg-pink-50/80 active:scale-95 sm:rounded-2xl sm:border sm:border-transparent sm:p-3 sm:hover:border-pink-200 sm:hover:shadow-sm"
+                  className="group relative flex cursor-pointer flex-col items-center rounded-xl py-1 will-change-transform hover:bg-pink-50/80 active:scale-95 sm:rounded-2xl sm:border sm:border-transparent sm:p-3 sm:hover:border-pink-200 sm:hover:shadow-sm md:rounded-none md:border-0 md:bg-transparent md:p-1 md:hover:border-transparent md:hover:bg-transparent md:hover:shadow-none"
                 >
-                  <div className="flex h-[64px] w-[64px] items-center justify-center sm:h-22 sm:w-22 md:h-26 md:w-26">
+                  <div className="flex h-[64px] w-[64px] items-center justify-center sm:h-22 sm:w-22 md:h-36 md:w-36 lg:h-40 lg:w-40 xl:h-44 xl:w-44">
                     <img
                       src={brand.id === 'vivo' ? brandVivo : brand.image}
                       alt={brand.name}
-                      className="h-full w-full object-contain mix-blend-multiply transition duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
+                      className="h-full w-full object-contain mix-blend-multiply transition-transform duration-250 group-hover:-translate-y-0.5 group-hover:scale-105 md:group-hover:translate-y-0 md:group-hover:scale-[1.04]"
                     />
                   </div>
-                  <span className="mt-1 text-center text-[11.5px] leading-tight font-semibold text-slate-800 sm:mt-1.5 sm:text-[13px] md:text-[15px]">
+                  <span className="mt-1 text-center text-[11.5px] leading-tight font-semibold text-slate-800 transition-colors sm:mt-1.5 sm:text-[13px] md:mt-2 md:text-[15.5px] md:font-bold md:group-hover:text-[#9D174D]">
                     {brand.name}
                   </span>
                 </button>

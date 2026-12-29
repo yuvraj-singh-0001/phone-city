@@ -681,7 +681,7 @@ export function RepairPage({
           </div>
 
           <div
-            className={`mt-1.5 flex items-stretch gap-2 overflow-x-auto pb-0.5 transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mt-3.5 md:grid md:grid-cols-6 md:gap-3 md:overflow-visible ${cardSettle}`}
+            className={`mt-1.5 flex items-stretch gap-2 overflow-x-auto pb-0.5 transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mt-5 md:grid md:grid-cols-6 md:gap-x-5 md:gap-y-6 md:overflow-visible ${cardSettle}`}
             style={{ transitionDelay: entered ? '80ms' : '0ms' }}
           >
             {visiblePopularRepairs.map((rep) => {
@@ -691,22 +691,26 @@ export function RepairPage({
                   key={rep.id}
                   type="button"
                   onClick={() => onSelectRepairService(rep)}
-                  className={`flex min-w-[110px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border bg-white px-2 py-1.5 text-left shadow-[0_2px_8px_rgba(14,116,144,0.06)] transition active:scale-95 md:min-w-0 md:flex-col md:items-center md:p-3 md:text-center ${
+                  className={`group flex min-w-[110px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border bg-white px-2 py-1.5 text-left shadow-[0_2px_8px_rgba(14,116,144,0.06)] transition active:scale-95 md:min-w-0 md:flex-col md:items-center md:rounded-none md:border-0 md:bg-transparent md:p-1 md:text-center md:shadow-none md:hover:border-transparent md:hover:bg-transparent ${
                     isHighlighted
-                      ? 'border-[#06B6D4] ring-1 ring-cyan-200 bg-cyan-50/40'
+                      ? 'border-[#06B6D4] ring-1 ring-cyan-200 bg-cyan-50/40 md:ring-0'
                       : 'border-slate-200/85 hover:border-cyan-300 hover:bg-cyan-50/30'
                   }`}
                 >
-                  <img
-                    src={rep.image}
-                    alt={lang === 'en' ? rep.nameEn : rep.nameHi}
-                    className="h-8 w-8 shrink-0 object-contain md:h-12 md:w-12"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-[11.5px] leading-tight font-extrabold text-slate-900 md:mt-1 md:text-[13px]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center md:h-24 md:w-24 lg:h-28 lg:w-28 xl:h-32 xl:w-32">
+                    <img
+                      src={rep.image}
+                      alt={lang === 'en' ? rep.nameEn : rep.nameHi}
+                      className="h-full w-full object-contain mix-blend-multiply transition-transform duration-250 md:group-hover:scale-[1.06]"
+                    />
+                  </div>
+                  <div className="min-w-0 md:mt-2">
+                    <p className={`truncate text-[11.5px] leading-tight font-extrabold transition-colors md:text-[14px] ${
+                      isHighlighted ? 'text-slate-900 md:text-[#0E7490]' : 'text-slate-900 md:group-hover:text-[#0E7490]'
+                    }`}>
                       {lang === 'en' ? rep.nameEn : rep.nameHi}
                     </p>
-                    <p className="mt-0.5 text-[10px] font-semibold text-slate-500 md:text-[11.5px]">
+                    <p className="mt-0.5 text-[10px] font-semibold text-slate-500 md:text-[12px]">
                       {lang === 'en' ? `From ${rep.price}` : `${rep.price} से`}
                     </p>
                   </div>
@@ -750,7 +754,7 @@ export function RepairPage({
                 {lang === 'en' ? 'No matching brand found' : 'कोई ब्रांड नहीं मिला'}
               </div>
             ) : (
-              <div className="mt-2 grid grid-cols-5 gap-x-0.5 gap-y-2.5 sm:mt-4 sm:gap-4 md:mt-5 md:gap-5">
+              <div className="mt-2 grid grid-cols-5 gap-x-0.5 gap-y-2.5 sm:mt-4 sm:gap-4 md:mt-6 md:gap-x-6 md:gap-y-8">
                 {orderedBrands.map((brand) => (
                   <button
                     key={brand.id}
@@ -759,16 +763,16 @@ export function RepairPage({
                     }}
                     type="button"
                     onClick={() => onSelectBrand(brand)}
-                    className="group relative flex cursor-pointer flex-col items-center rounded-xl py-1 will-change-transform hover:bg-cyan-50/75 active:scale-95 sm:rounded-2xl sm:border sm:border-transparent sm:p-3 sm:hover:border-cyan-200 sm:hover:shadow-sm"
+                    className="group relative flex cursor-pointer flex-col items-center rounded-xl py-1 will-change-transform hover:bg-cyan-50/75 active:scale-95 sm:rounded-2xl sm:border sm:border-transparent sm:p-3 sm:hover:border-cyan-200 sm:hover:shadow-sm md:rounded-none md:border-0 md:bg-transparent md:p-1 md:hover:border-transparent md:hover:bg-transparent md:hover:shadow-none"
                   >
-                    <div className="flex h-[64px] w-[64px] items-center justify-center sm:h-22 sm:w-22 md:h-26 md:w-26">
+                    <div className="flex h-[64px] w-[64px] items-center justify-center sm:h-22 sm:w-22 md:h-36 md:w-36 lg:h-40 lg:w-40 xl:h-44 xl:w-44">
                       <img
                         src={brand.image}
                         alt={brand.name}
-                        className="h-full w-full object-contain mix-blend-multiply transition duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
+                        className="h-full w-full object-contain mix-blend-multiply transition-transform duration-250 group-hover:-translate-y-0.5 group-hover:scale-105 md:group-hover:translate-y-0 md:group-hover:scale-[1.04]"
                       />
                     </div>
-                    <span className="mt-1 text-center text-[11.5px] leading-tight font-semibold text-slate-800 sm:mt-1.5 sm:text-[13px] md:text-[15px]">
+                    <span className="mt-1 text-center text-[11.5px] leading-tight font-semibold text-slate-800 transition-colors sm:mt-1.5 sm:text-[13px] md:mt-2 md:text-[15.5px] md:font-bold md:group-hover:text-[#0E7490]">
                       {brand.name}
                     </span>
                   </button>

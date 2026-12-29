@@ -13,6 +13,7 @@ import quoteBoxImg from '../../assets/quote/quote-box.png'
 import quoteChargerImg from '../../assets/quote/quote-charger.png'
 import quoteShieldImg from '../../assets/quote/quote-verified-shield.png'
 import { CustomerPickupForm } from '../../components/quote/CustomerPickupForm'
+import { DesktopPickupFormCard } from '../../components/quote/DesktopPickupFormCard'
 import { assignPickupDate } from '../../data/indiaLocations'
 
 function formatINR(num) {
@@ -139,7 +140,7 @@ function RealPhoneHeroStage({ item, state, basePrice, isIphone, step, lastCutLab
             : 0
 
   return (
-    <div className="relative mx-auto flex h-[236px] w-full max-w-[380px] items-center justify-center sm:h-[270px]">
+    <div className="relative mx-auto flex h-[236px] w-full max-w-[380px] items-center justify-center sm:h-[270px] lg:h-[min(60vh,470px)] lg:max-w-none">
       <div
         className={`pointer-events-none absolute h-52 w-52 rounded-full blur-3xl transition-colors duration-500 ${
           isDead
@@ -185,7 +186,7 @@ function RealPhoneHeroStage({ item, state, basePrice, isIphone, step, lastCutLab
         key={stateKey}
         src={activeImg}
         alt={item?.name}
-        className={`relative z-10 h-[218px] w-auto max-w-[82%] object-contain drop-shadow-[0_22px_36px_rgba(12,4,36,0.55)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[250px] ${
+        className={`relative z-10 h-[218px] w-auto max-w-[82%] object-contain drop-shadow-[0_22px_36px_rgba(12,4,36,0.55)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[250px] lg:h-[min(54vh,420px)] ${
           isSlow ? 'blur-[0.6px] brightness-90' : ''
         } ${step === 0 ? '-rotate-[2deg] scale-[1.02]' : 'rotate-0'}`}
       />
@@ -205,15 +206,15 @@ function RealPhoneHeroStage({ item, state, basePrice, isIphone, step, lastCutLab
             <span
               className={`rounded-lg border px-2.5 py-1 text-xs font-bold shadow-lg backdrop-blur-md ${
                 state.region === 'indian'
-                  ? 'border-emerald-300/60 bg-emerald-500/35 text-white'
-                  : 'border-amber-300/70 bg-amber-500/40 text-amber-100'
+                  ? 'border-emerald-300/60 bg-emerald-500/35 text-white lg:border-emerald-300 lg:bg-emerald-600 lg:text-white'
+                  : 'border-amber-300/70 bg-amber-500/40 text-amber-100 lg:border-amber-400 lg:bg-amber-500 lg:text-slate-950'
               }`}
             >
               {state.region === 'indian' ? '🇮🇳 Indian' : '🌍 Global'}
             </span>
           )}
           {state.variantLabel && (
-            <span className="rounded-lg border border-white/30 bg-white/15 px-2.5 py-1 text-xs font-extrabold text-white shadow-lg backdrop-blur-md">
+            <span className="rounded-lg border border-white/30 bg-white/15 px-2.5 py-1 text-xs font-extrabold text-white shadow-lg backdrop-blur-md lg:border-slate-800/15 lg:bg-slate-900 lg:text-amber-300">
               {state.variantLabel}
             </span>
           )}
@@ -314,6 +315,7 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
   const variants = useMemo(() => buildVariants(item), [item])
 
   const [step, setStep] = useState(0)
+  const suppressAutoAdvanceRef = useRef(false)
   const [animIn, setAnimIn] = useState(true)
   const [slideDir, setSlideDir] = useState(1)
   const [lastCutAmt, setLastCutAmt] = useState(0)
@@ -327,6 +329,8 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
   const [checks, setChecks] = useState({ owner: false, noLock: false, noEmi: false })
   const [formError, setFormError] = useState('')
   const [submittedRef, setSubmittedRef] = useState(null)
+  const [showCutsDropdown, setShowCutsDropdown] = useState(false)
+  const [confirmAnimIn, setConfirmAnimIn] = useState(false)
   const [state, setState] = useState(EMPTY_STATE)
   const [customer, setCustomer] = useState(() => ({
     name: '',
@@ -360,6 +364,15 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
     setSubmittedRef(null)
     setState(EMPTY_STATE)
   }, [item])
+
+  useEffect(() => {
+    if (window.innerWidth >= 1024) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
 
   const selectedVariant = variants.find((v) => v.id === state.variantId) || variants[0]
   const basePrice = selectedVariant.price
@@ -484,6 +497,7 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
     }
     setStepHint('')
     setMissingKeys([])
+    if (next < step) suppressAutoAdvanceRef.current = true
     setSlideDir(next >= step ? 1 : -1)
     setAnimIn(false)
     setLastCutLabel('')
@@ -492,6 +506,16 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
       setAnimIn(true)
     }, 150)
   }
+
+  useEffect(() => {
+    if (step > 3 || !isStepComplete(step) || window.innerWidth < 1024) return
+    if (suppressAutoAdvanceRef.current) {
+      suppressAutoAdvanceRef.current = false
+      return
+    }
+    const timer = setTimeout(() => goStep(step + 1), 650)
+    return () => clearTimeout(timer)
+  }, [step, state, isIphone])
 
   const toggleIssue = (key) => {
     setStepHint('')
@@ -559,7 +583,40 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
     }
     setSubmittedOrder(order)
     setSubmittedRef(refId)
+    setConfirmAnimIn(false)
+    requestAnimationFrame(() => requestAnimationFrame(() => setConfirmAnimIn(true)))
+    // Gentle success chime (same feel on both mobile & laptop)
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext
+      if (AudioCtx) {
+        const ctx = new AudioCtx()
+        ;[523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ctx.createOscillator()
+          const gain = ctx.createGain()
+          osc.type = 'sine'
+          osc.frequency.value = freq
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime + idx * 0.09)
+          gain.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + idx * 0.09 + 0.02)
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.09 + 0.35)
+          osc.connect(gain)
+          gain.connect(ctx.destination)
+          osc.start(ctx.currentTime + idx * 0.09)
+          osc.stop(ctx.currentTime + idx * 0.09 + 0.38)
+        })
+      }
+    } catch {
+      // ignore blocked audio
+    }
   }
+
+  // Smooth auto-redirect straight into My Orders after 2.2s on both mobile & laptop
+  useEffect(() => {
+    if (!submittedRef || !submittedOrder) return undefined
+    const t = setTimeout(() => {
+      onConfirmBooking(submittedOrder)
+    }, 2200)
+    return () => clearTimeout(t)
+  }, [submittedRef, submittedOrder, onConfirmBooking])
 
   if (!item) return null
 
@@ -568,8 +625,12 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
 
   if (submittedRef && submittedOrder) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-[#2B0C62] via-[#541DB0] to-[#0F766E] p-5 text-white">
-        <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center text-slate-900 shadow-2xl">
+      <div className="fixed inset-0 z-[140] flex flex-col items-center justify-center bg-gradient-to-br from-[#2B0C62]/95 via-[#541DB0]/95 to-[#0F766E]/95 p-5 text-white backdrop-blur-sm">
+        <div
+          className={`w-full max-w-md rounded-3xl bg-white p-6 text-center text-slate-900 shadow-2xl transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            confirmAnimIn ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-6 scale-90 opacity-0'
+          }`}
+        >
           <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
             <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/35" />
             <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-3xl font-black text-white shadow-lg">
@@ -577,7 +638,7 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
             </div>
           </div>
           <p className="mt-3 text-xs font-extrabold tracking-widest text-emerald-700 uppercase">
-            Order Placed • {submittedRef}
+            Order Confirmed • {submittedRef}
           </p>
           <h2 className="mt-1 text-3xl font-black text-slate-900">{formatINR(finalPrice)}</h2>
           <p className="mt-1 text-sm font-bold text-slate-600">
@@ -603,10 +664,19 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
               <span className="font-bold text-emerald-700">{uploadedPhotoCount} / 4</span>
             </div>
           </div>
+          <div className="mt-4 overflow-hidden rounded-full bg-emerald-100">
+            <div
+              className="h-1.5 rounded-full bg-emerald-500 transition-all duration-[2100ms] ease-linear"
+              style={{ width: confirmAnimIn ? '100%' : '0%' }}
+            />
+          </div>
+          <p className="mt-1.5 text-[11px] font-semibold text-slate-400">
+            Moving to My Orders...
+          </p>
           <button
             type="button"
             onClick={() => onConfirmBooking(submittedOrder)}
-            className="mt-5 w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] py-3 text-sm font-extrabold text-white shadow-lg transition hover:brightness-105 active:scale-95"
+            className="mt-3 w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] py-3 text-sm font-extrabold text-white shadow-lg transition hover:brightness-105 active:scale-95"
           >
             View My Orders →
           </button>
@@ -630,10 +700,43 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
   const canAdvance = isStepComplete(step)
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-gradient-to-b from-[#2B0C62] via-[#541DB0] to-[#6D28D9]">
-      {/* Top Bar */}
-      <div className="shrink-0 px-4 pt-3 pb-1 text-white">
-        <div className="mx-auto flex w-full max-w-xl items-start justify-between gap-2">
+    <div className={`fixed inset-0 z-50 flex flex-col bg-gradient-to-b from-[#2B0C62] via-[#541DB0] to-[#6D28D9] lg:relative lg:inset-auto lg:z-auto lg:block lg:min-h-[calc(100vh-148px)] lg:bg-gradient-to-br lg:from-[#FFF8E4] lg:via-[#FCFBF7] lg:to-[#FFF4D6] lg:px-6 lg:py-5`}>
+      {/* Desktop Unified Warm Gold Card Wrapper for Steps 1–4 */}
+      <div className={`flex flex-1 flex-col overflow-hidden ${isVerify ? 'lg:block lg:overflow-visible' : 'lg:mx-auto lg:grid lg:w-full lg:max-w-[1220px] lg:flex-none lg:grid-cols-[minmax(360px,0.82fr)_minmax(0,1.18fr)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-amber-200/80 lg:bg-white lg:shadow-[0_14px_45px_rgba(15,23,42,0.08)] xl:max-w-[1280px]'}`}>
+      {/* Desktop Full-Width Amber Header Bar (Steps 1–4) */}
+      {!isVerify && (
+        <div className="hidden items-center justify-between gap-4 bg-gradient-to-r from-[#F4C44E] via-[#F7CE68] to-[#EAB33A] px-7 py-4 lg:col-span-2 lg:flex">
+          <div className="min-w-0">
+            <h2 className="truncate text-[21px] font-black tracking-tight text-slate-950">
+              {step === 0 ? item.name : `${item.name} — ${titles[step]}`}
+            </h2>
+            <p className="mt-0.5 text-[12.5px] font-semibold text-slate-800/85">
+              Step {step + 1} of 5 • Answer honestly for exact instant quote
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <div className="rounded-xl bg-slate-950/90 px-4 py-1.5 text-right shadow-sm">
+              <span className="block text-[9px] font-bold tracking-wider text-amber-200/90 uppercase">
+                Estimated Payout
+              </span>
+              <span className="text-[18px] leading-tight font-black text-amber-300 tabular-nums">
+                {formatINR(animatedPrice)}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => (step > 0 ? goStep(step - 1, true) : onClose())}
+              className="cursor-pointer rounded-xl border border-slate-900/20 bg-slate-900/10 px-4 py-2.5 text-[12.5px] font-extrabold text-slate-950 transition hover:bg-slate-900/20 active:scale-95"
+            >
+              ← Back
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Top Bar (100% Untouched) */}
+      <div className="shrink-0 px-4 pt-3 pb-1 text-white lg:hidden">
+        <div className="mx-auto flex w-full max-w-xl items-start justify-between gap-2 lg:max-w-none">
           <button
             type="button"
             onClick={() => (step > 0 ? goStep(step - 1, true) : onClose())}
@@ -666,7 +769,7 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
 
       {/* Standalone Floating Phone Stage */}
       {!isVerify ? (
-        <div className={`shrink-0 px-3 pb-1 transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${heroSlideClass}`}>
+        <div className={`shrink-0 px-3 pb-1 transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] lg:col-start-1 lg:row-start-2 lg:flex lg:items-center lg:justify-center lg:border-r lg:border-amber-200/60 lg:bg-gradient-to-b lg:from-[#FFFDF7] lg:to-[#FAF6EA] lg:px-8 lg:py-4 ${heroSlideClass}`}>
           <RealPhoneHeroStage
             item={item}
             state={state}
@@ -677,7 +780,7 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
           />
         </div>
       ) : (
-        <div className="shrink-0 px-4 pt-2 pb-4 text-center text-white">
+        <div className="shrink-0 px-4 pt-2 pb-4 text-center text-white lg:hidden">
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/25 px-3 py-1 text-xs font-extrabold tracking-widest text-emerald-100 uppercase ring-1 ring-emerald-200/40">
             🔒 Final Locked Offer
           </span>
@@ -691,18 +794,58 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
       )}
 
       {/* Uniform Clean Paper-Like Bottom Sheet */}
-      <div className="flex flex-1 flex-col overflow-hidden rounded-t-[28px] bg-white shadow-[0_-10px_30px_rgba(20,5,55,0.28)]">
-        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-200" />
+      <div className={`flex flex-1 flex-col overflow-hidden rounded-t-[28px] bg-white shadow-[0_-10px_30px_rgba(20,5,55,0.28)] lg:overflow-visible lg:rounded-none lg:shadow-none ${isVerify ? 'lg:bg-transparent' : 'lg:col-start-2 lg:row-start-2 lg:justify-between'}`}>
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-200 lg:hidden" />
 
-        <div className="flex-1 overflow-y-auto px-3.5 pt-3 pb-5 sm:px-5">
-          <div className={`mx-auto w-full max-w-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${sheetSlideClass}`}>
+        {/* Slim Desktop Step Progress Strip Inside Card */}
+        {!isVerify && (
+          <div className="hidden items-center justify-between gap-4 border-b border-slate-100 bg-[#FFFDF8] px-8 py-2.5 lg:flex">
+            <div className="flex items-center gap-3 text-[12px] font-bold">
+              {['Specs', 'Display', 'Body', 'Extras', 'Lock Offer'].map((lbl, idx) => (
+                <span
+                  key={lbl}
+                  className={`inline-flex items-center gap-1.5 ${
+                    idx === step
+                      ? 'font-extrabold text-slate-950'
+                      : idx < step
+                        ? 'text-emerald-700'
+                        : 'text-slate-400'
+                  }`}
+                >
+                  <span
+                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${
+                      idx === step
+                        ? 'bg-slate-950 text-amber-300'
+                        : idx < step
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-slate-100 text-slate-400'
+                    }`}
+                  >
+                    {idx < step ? '✓' : idx + 1}
+                  </span>
+                  <span>{lbl}</span>
+                </span>
+              ))}
+            </div>
+            <span className="text-[11.5px] font-bold text-slate-500">
+              {step + 1} / 5
+            </span>
+          </div>
+        )}
+
+        <div className={`flex-1 overflow-y-auto px-3.5 pt-3 pb-5 sm:px-5 lg:flex-none lg:overflow-visible ${isVerify ? 'lg:p-0' : 'lg:px-8 lg:pt-6 lg:pb-5'}`}>
+          <div className={`mx-auto w-full max-w-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:max-w-none ${sheetSlideClass}`}>
             {/* STEP 1: Region + Variant + Power (ALL UNSELECTED BY DEFAULT!) */}
             {step === 0 && (
-              <div className="space-y-3.5">
+              <div className="space-y-3.5 lg:divide-y lg:divide-slate-200/80 lg:space-y-0">
                 {isIphone && (
-                  <div data-q-key="region" className={qWrapCls('region')}>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <p className="text-[14px] font-extrabold text-slate-900">
+                  <div
+                    data-q-key="region"
+                    className={`${qWrapCls('region')} lg:rounded-none lg:border-0 lg:px-0 lg:pt-1 lg:pb-5 lg:ring-0`}
+                  >
+                    <div className="mb-2.5 flex items-center justify-between">
+                      <p className="flex items-center gap-2.5 text-[14px] font-extrabold text-slate-900 lg:text-[15.5px]">
+                        <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">01</span>
                         Indian or Global iPhone?
                       </p>
                       {hasMissing('region') && (
@@ -711,7 +854,7 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                         </span>
                       )}
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2.5 lg:gap-3">
                       {[
                         { id: 'indian', label: '🇮🇳 Indian iPhone' },
                         { id: 'global', label: '🌍 Global iPhone' },
@@ -720,10 +863,10 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                           key={r.id}
                           type="button"
                           onClick={() => patchWithFlash({ region: r.id }, r.id === 'global' ? pctCut(basePrice, 0.08) : 0, 'Global')}
-                          className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border px-3 py-2.5 text-[13px] font-bold transition active:scale-95 ${
+                          className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border px-3 py-2.5 text-[13px] font-bold transition active:scale-95 lg:min-h-[46px] lg:text-[14px] ${
                             state.region === r.id
-                              ? 'border-[#6D28D9] bg-purple-50 text-[#4C1D95] ring-1 ring-purple-300'
-                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                              ? 'border-[#6D28D9] bg-purple-50 text-[#4C1D95] ring-2 ring-purple-200'
+                              : 'border-slate-300/90 bg-white text-slate-800 hover:border-purple-300 hover:bg-purple-50/40'
                           }`}
                         >
                           {r.label}
@@ -733,9 +876,13 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                   </div>
                 )}
 
-                <div data-q-key="variantId" className={qWrapCls('variantId')}>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <h3 className="text-[14px] font-extrabold text-slate-900">
+                <div
+                  data-q-key="variantId"
+                  className={`${qWrapCls('variantId')} lg:rounded-none lg:border-0 lg:px-0 lg:py-3.5 lg:ring-0`}
+                >
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="flex items-center gap-2.5 text-[14px] font-extrabold text-slate-900 lg:text-[15px]">
+                      <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">02</span>
                       Choose your variant
                     </h3>
                     {hasMissing('variantId') && (
@@ -744,7 +891,7 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-2 lg:gap-3">
                     {variants.map((v) => {
                       const active = state.variantId === v.id
                       return (
@@ -752,10 +899,10 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                           key={v.id}
                           type="button"
                           onClick={() => patchWithFlash({ variantId: v.id, variantLabel: v.label }, 0, '')}
-                          className={`relative flex min-h-[58px] cursor-pointer flex-col justify-center rounded-xl border px-2.5 py-2.5 text-left transition active:scale-95 ${
+                          className={`relative flex min-h-[58px] cursor-pointer flex-col justify-center rounded-xl border px-2.5 py-2.5 text-left transition active:scale-95 lg:min-h-[60px] lg:items-center lg:px-3.5 lg:py-2 lg:text-center ${
                             active
-                              ? 'border-[#6D28D9] bg-purple-50 ring-1 ring-purple-300'
-                              : 'border-slate-200 bg-white hover:bg-slate-50'
+                              ? 'border-[#6D28D9] bg-purple-50 ring-2 ring-purple-200'
+                              : 'border-slate-300/90 bg-white hover:border-purple-300 hover:bg-purple-50/40'
                           }`}
                         >
                           {active && (
@@ -763,8 +910,8 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                               ✓
                             </span>
                           )}
-                          <p className="text-[13px] font-extrabold text-slate-900">{v.label}</p>
-                          <p className="mt-0.5 text-[12px] font-bold text-[#6D28D9]">
+                          <p className="text-[13px] font-extrabold text-slate-900 lg:text-[14.5px]">{v.label}</p>
+                          <p className="mt-0.5 text-[12px] font-bold text-[#6D28D9] lg:text-[14.5px] lg:font-black lg:tabular-nums">
                             {formatINR(v.price)}
                           </p>
                         </button>
@@ -773,9 +920,13 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                   </div>
                 </div>
 
-                <div data-q-key="power" className={qWrapCls('power')}>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <p className="text-[14px] font-extrabold text-slate-900">
+                <div
+                  data-q-key="power"
+                  className={`${qWrapCls('power')} lg:rounded-none lg:border-0 lg:px-0 lg:pt-3.5 lg:pb-1 lg:ring-0`}
+                >
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <p className="flex items-center gap-2.5 text-[14px] font-extrabold text-slate-900 lg:text-[15.5px]">
+                      <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">03</span>
                       Does the phone switch on?
                     </p>
                     {hasMissing('power') && (
@@ -784,7 +935,7 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-2.5 lg:gap-3">
                     {[
                       ['yes', 'ON ✓', 0],
                       ['slow', 'Slow', 0.12],
@@ -794,14 +945,14 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                         key={id}
                         type="button"
                         onClick={() => patchWithFlash({ power: id }, pctCut(basePrice, pct), lbl)}
-                        className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border px-2.5 py-2.5 text-[13px] font-bold transition active:scale-95 ${
+                        className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border px-2.5 py-2.5 text-[13px] font-bold transition active:scale-95 lg:min-h-[46px] lg:text-[14px] ${
                           state.power === id
                             ? id === 'dead'
-                              ? 'border-rose-500 bg-rose-500 text-white'
+                              ? 'border-rose-500 bg-rose-500 text-white ring-2 ring-rose-200'
                               : id === 'slow'
-                                ? 'border-amber-500 bg-amber-400 text-slate-950'
-                                : 'border-[#6D28D9] bg-[#6D28D9] text-white'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                ? 'border-amber-500 bg-amber-400 text-slate-950 ring-2 ring-amber-200'
+                                : 'border-[#6D28D9] bg-[#6D28D9] text-white ring-2 ring-purple-200'
+                            : 'border-slate-300/90 bg-white text-slate-800 hover:border-purple-300 hover:bg-purple-50/40'
                         }`}
                       >
                         {lbl}
@@ -812,14 +963,20 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
               </div>
             )}
 
-            {/* STEP 2: DISPLAY CONDITION (ALL UNSELECTED BY DEFAULT!) */}
+            {/* STEP 2: DISPLAY CONDITION (ALL UNSELECTED BY DEFAULT!) — Unified Desktop Format Matching Step 1 */}
             {step === 1 && (
-              <div className="space-y-3.5">
-                <div data-q-key="screen" className={qWrapCls('screen', 'space-y-3')}>
+              <div className="space-y-3.5 lg:divide-y lg:divide-slate-200/80 lg:space-y-0">
+                <div data-q-key="screen" className={`${qWrapCls('screen', 'space-y-3')} lg:rounded-none lg:border-0 lg:px-0 lg:pt-1 lg:pb-4 lg:ring-0`}>
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[15px] font-extrabold text-slate-900">
-                      Is your screen broken or scratched?
-                    </h3>
+                    <div>
+                      <h3 className="flex items-center gap-2.5 text-[15px] font-extrabold text-slate-900">
+                        <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">01</span>
+                        Is your screen broken or scratched?
+                      </h3>
+                      <p className="hidden text-[12px] font-medium text-slate-500 lg:mt-0.5 lg:ml-8.5 lg:block">
+                        Switch off the display and tilt under bright light to check clearly.
+                      </p>
+                    </div>
                     {hasMissing('screen') && (
                       <span className="shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[10.5px] font-extrabold text-white">
                         Required
@@ -827,23 +984,28 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-2.5 lg:gap-3">
                     <button
                       type="button"
                       onClick={() => patchWithFlash({ screen: 'flawless' }, 0, '')}
-                      className={`flex min-h-[122px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-3 py-4 text-center transition active:scale-95 ${
+                      className={`flex min-h-[122px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-3 py-4 text-center transition active:scale-95 lg:min-h-[58px] lg:flex-row lg:justify-between lg:rounded-xl lg:border lg:px-4 lg:py-2.5 lg:text-left ${
                         state.screen === 'flawless'
-                          ? 'border-emerald-500 bg-emerald-50/60 shadow-sm'
-                          : 'border-slate-200 bg-white hover:bg-slate-50'
+                          ? 'border-emerald-500 bg-emerald-50/70 shadow-sm lg:ring-2 lg:ring-emerald-200'
+                          : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/25 lg:border-slate-300/90'
                       }`}
                     >
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-lg font-black text-white">
-                        ✓
+                      <span className="flex items-center gap-2.5">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-lg font-black text-white lg:h-7 lg:w-7 lg:text-xs">
+                          ✓
+                        </span>
+                        <span className="hidden text-[14px] font-extrabold text-slate-900 lg:inline">
+                          Flawless Display
+                        </span>
                       </span>
-                      <p className="mt-2 text-[13px] leading-snug font-extrabold text-slate-900">
+                      <p className="mt-2 text-[13px] leading-snug font-extrabold text-slate-900 lg:hidden">
                         Flawless Display
                       </p>
-                      <p className="mt-0.5 text-[12px] font-semibold text-emerald-700">No cut</p>
+                      <p className="mt-0.5 text-[12px] font-semibold text-emerald-700 lg:mt-0">No cut</p>
                     </button>
 
                     <button
@@ -855,19 +1017,24 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                           'Cracked',
                         )
                       }
-                      className={`flex min-h-[122px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-3 py-4 text-center transition active:scale-95 ${
+                      className={`flex min-h-[122px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-3 py-4 text-center transition active:scale-95 lg:min-h-[58px] lg:flex-row lg:justify-between lg:rounded-xl lg:border lg:px-4 lg:py-2.5 lg:text-left ${
                         state.screen && state.screen !== 'flawless'
-                          ? 'border-rose-400 bg-rose-50/75 shadow-sm'
-                          : 'border-slate-200 bg-white hover:bg-slate-50'
+                          ? 'border-rose-400 bg-rose-50/75 shadow-sm lg:ring-2 lg:ring-rose-200'
+                          : 'border-slate-200 bg-white hover:border-rose-300 hover:bg-rose-50/25 lg:border-slate-300/90'
                       }`}
                     >
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500 text-lg font-black text-white">
-                        !
+                      <span className="flex items-center gap-2.5">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500 text-lg font-black text-white lg:h-7 lg:w-7 lg:rounded-lg lg:text-xs">
+                          !
+                        </span>
+                        <span className="hidden text-[14px] font-extrabold text-slate-900 lg:inline">
+                          Cracked / Scratched
+                        </span>
                       </span>
-                      <p className="mt-2 text-[13px] leading-snug font-extrabold text-slate-900">
+                      <p className="mt-2 text-[13px] leading-snug font-extrabold text-slate-900 lg:hidden">
                         Cracked / Scratched
                       </p>
-                      <p className="mt-0.5 text-[12px] font-bold text-rose-600">Select type</p>
+                      <p className="mt-0.5 text-[12px] font-bold text-rose-600 lg:mt-0">Select type</p>
                     </button>
                   </div>
 
@@ -883,10 +1050,10 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                           key={id}
                           type="button"
                           onClick={() => patchWithFlash({ screen: id }, pctCut(basePrice, pct), lbl)}
-                          className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border py-2 text-[12.5px] font-bold transition ${
+                          className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border py-2 text-[12.5px] font-bold transition lg:min-h-[44px] lg:text-[13.5px] ${
                             state.screen === id
                               ? 'border-rose-500 bg-rose-500 text-white'
-                              : 'border-rose-200 bg-rose-50/40 text-rose-700'
+                              : 'border-rose-200 bg-rose-50/40 text-rose-700 hover:bg-rose-50'
                           }`}
                         >
                           {lbl}
@@ -896,32 +1063,41 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                   )}
                 </div>
 
-                <div data-q-key="battery" className={qWrapCls('battery')}>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <p className="text-[14px] font-extrabold text-slate-900">Battery Backup</p>
+                <div data-q-key="battery" className={`${qWrapCls('battery')} lg:rounded-none lg:border-0 lg:px-0 lg:pt-4 lg:pb-1 lg:ring-0`}>
+                  <div className="mb-1 flex items-center justify-between">
+                    <p className="flex items-center gap-2.5 text-[14px] font-extrabold text-slate-900 lg:text-[15px]">
+                      <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">02</span>
+                      Battery backup
+                    </p>
                     {hasMissing('battery') && (
                       <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10.5px] font-extrabold text-white">
                         Required
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <p className="mb-2.5 text-[11px] font-medium text-slate-500 lg:ml-8.5 lg:text-[12px]">
+                    How long does it last on a typical charge?
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 lg:gap-3">
                     {[
-                      ['best', '10+ Hrs', 0],
-                      ['fine', '5–8 Hrs', 0.04],
-                      ['drain', '<4 Hrs', 0.09],
-                    ].map(([id, lbl, pct]) => (
+                      ['best', '10+ Hrs', 0, 'No cut'],
+                      ['fine', '5–8 Hrs', 0.04, 'Fine (80–90%)'],
+                      ['drain', '<4 Hrs', 0.09, 'Drains fast'],
+                    ].map(([id, lbl, pct, sub]) => (
                       <button
                         key={id}
                         type="button"
                         onClick={() => patchWithFlash({ battery: id }, pctCut(basePrice, pct), lbl)}
-                        className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border py-2.5 text-[13px] font-bold transition ${
+                        className={`flex min-h-[48px] cursor-pointer flex-col items-center justify-center rounded-xl border px-3 py-2 text-center text-[13px] font-bold transition active:scale-95 lg:min-h-[56px] lg:text-[14px] ${
                           state.battery === id
-                            ? 'border-[#6D28D9] bg-purple-50 text-[#4C1D95] ring-1 ring-purple-300'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            ? 'border-[#6D28D9] bg-purple-50 text-[#4C1D95] ring-2 ring-purple-200'
+                            : 'border-slate-300/90 bg-white text-slate-800 hover:border-purple-300 hover:bg-purple-50/35'
                         }`}
                       >
-                        {lbl}
+                        <span>{lbl}</span>
+                        <span className={`hidden text-[11.5px] font-semibold lg:mt-0.5 lg:inline ${id === 'best' ? 'text-emerald-700' : 'text-slate-500'}`}>
+                          {sub}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -929,19 +1105,22 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
               </div>
             )}
 
-            {/* STEP 3: BODY, NETWORK, ISSUES & REPAIRED (ALL UNSELECTED BY DEFAULT!) */}
+            {/* STEP 3: BODY, NETWORK, ISSUES & REPAIRED (ALL UNSELECTED BY DEFAULT!) — Unified Desktop Format */}
             {step === 2 && (
-              <div className="space-y-3.5">
-                <div data-q-key="body" className={qWrapCls('body')}>
+              <div className="space-y-3.5 lg:divide-y lg:divide-slate-200/80 lg:space-y-0">
+                <div data-q-key="body" className={`${qWrapCls('body')} lg:rounded-none lg:border-0 lg:px-0 lg:pt-1 lg:pb-3.5 lg:ring-0`}>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <p className="text-[14px] font-extrabold text-slate-900">Body & Back Panel</p>
+                    <p className="flex items-center gap-2.5 text-[14px] font-extrabold text-slate-900 lg:text-[15px]">
+                      <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">01</span>
+                      Body & Back Panel
+                    </p>
                     {hasMissing('body') && (
                       <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10.5px] font-extrabold text-white">
                         Required
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-2.5">
                     {[
                       ['flawless', 'Like New', 0],
                       ['light', 'Light Scratches', 0.03],
@@ -952,10 +1131,10 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                         key={id}
                         type="button"
                         onClick={() => patchWithFlash({ body: id }, pctCut(basePrice, pct), lbl)}
-                        className={`flex min-h-[58px] cursor-pointer flex-col justify-center rounded-xl border px-3 py-2.5 text-left transition active:scale-95 ${
+                        className={`flex min-h-[58px] cursor-pointer flex-col justify-center rounded-xl border px-3 py-2.5 text-left transition active:scale-95 lg:min-h-[52px] lg:items-center lg:py-2 lg:text-center ${
                           state.body === id
-                            ? 'border-[#6D28D9] bg-purple-50 text-[#4C1D95] ring-1 ring-purple-300'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            ? 'border-[#6D28D9] bg-purple-50 text-[#4C1D95] ring-2 ring-purple-200'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-purple-300 hover:bg-purple-50/35 lg:border-slate-300/90'
                         }`}
                       >
                         <p className="text-[13px] font-bold">{lbl}</p>
@@ -967,16 +1146,19 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                   </div>
                 </div>
 
-                <div data-q-key="network" className={qWrapCls('network')}>
+                <div data-q-key="network" className={`${qWrapCls('network')} lg:rounded-none lg:border-0 lg:px-0 lg:py-3.5 lg:ring-0`}>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <p className="text-[14px] font-extrabold text-slate-900">Calls & Network</p>
+                    <p className="flex items-center gap-2.5 text-[14px] font-extrabold text-slate-900 lg:text-[15px]">
+                      <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">02</span>
+                      Calls & Network
+                    </p>
                     {hasMissing('network') && (
                       <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10.5px] font-extrabold text-white">
                         Required
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2 lg:gap-3">
                     {[
                       ['ok', '✓ Working Fine', 0],
                       ['problem', 'Network Issue', 0.22],
@@ -985,12 +1167,12 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                         key={id}
                         type="button"
                         onClick={() => patchWithFlash({ network: id }, pctCut(basePrice, pct), 'Network')}
-                        className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border py-2.5 text-[13px] font-bold transition ${
+                        className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border py-2.5 text-[13px] font-bold transition lg:min-h-[44px] lg:py-2 lg:text-[14px] ${
                           state.network === id
                             ? id === 'ok'
-                              ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                              : 'border-rose-500 bg-rose-50 text-rose-700'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                              ? 'border-emerald-500 bg-emerald-50 text-emerald-700 lg:ring-2 lg:ring-emerald-200'
+                              : 'border-rose-500 bg-rose-50 text-rose-700 lg:ring-2 lg:ring-rose-200'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-purple-300 hover:bg-purple-50/35 lg:border-slate-300/90'
                         }`}
                       >
                         {lbl}
@@ -999,9 +1181,10 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                   </div>
                 </div>
 
-                <div data-q-key="issues" className={qWrapCls('issues')}>
+                <div data-q-key="issues" className={`${qWrapCls('issues')} lg:rounded-none lg:border-0 lg:px-0 lg:py-3.5 lg:ring-0`}>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <p className="text-[14px] font-extrabold text-slate-900">
+                    <p className="flex items-center gap-2.5 text-[14px] font-extrabold text-slate-900 lg:text-[15px]">
+                      <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">03</span>
                       What is NOT working?
                     </p>
                     {hasMissing('issues') && (
@@ -1010,7 +1193,7 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                     {['none', 'Camera', 'Face ID', 'Speaker/Mic', 'Charging', 'Wi-Fi', 'Buttons'].map((k) => {
                       const active = state.issues.includes(k)
                       return (
@@ -1018,12 +1201,12 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                           key={k}
                           type="button"
                           onClick={() => toggleIssue(k)}
-                          className={`flex min-h-[46px] cursor-pointer items-center justify-center rounded-xl border px-2 py-2 text-[13px] font-bold transition ${
+                          className={`flex min-h-[46px] cursor-pointer items-center justify-center rounded-xl border px-2 py-2 text-[13px] font-bold transition lg:min-h-[42px] ${
                             active
                               ? k === 'none'
-                                ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                                ? 'border-emerald-500 bg-emerald-50 text-emerald-700 lg:ring-2 lg:ring-emerald-200'
                                 : 'border-rose-500 bg-rose-500 text-white'
-                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-purple-300 hover:bg-purple-50/35 lg:border-slate-300/90'
                           }`}
                         >
                           {k === 'none' ? '✓ All Fine' : k}
@@ -1033,16 +1216,19 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                   </div>
                 </div>
 
-                <div data-q-key="repaired" className={qWrapCls('repaired')}>
+                <div data-q-key="repaired" className={`${qWrapCls('repaired')} lg:rounded-none lg:border-0 lg:px-0 lg:pt-3.5 lg:pb-1 lg:ring-0`}>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <p className="text-[14px] font-extrabold text-slate-900">Repaired before?</p>
+                    <p className="flex items-center gap-2.5 text-[14px] font-extrabold text-slate-900 lg:text-[15px]">
+                      <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">04</span>
+                      Repaired before?
+                    </p>
                     {hasMissing('repaired') && (
                       <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10.5px] font-extrabold text-white">
                         Required
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-4 gap-2 lg:gap-2.5">
                     {[
                       ['never', 'Never', 0],
                       ['screen', 'Screen', 0.12],
@@ -1053,10 +1239,10 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                         key={id}
                         type="button"
                         onClick={() => patchWithFlash({ repaired: id }, pctCut(basePrice, pct), lbl)}
-                        className={`flex min-h-[46px] cursor-pointer items-center justify-center rounded-xl border py-2 text-[12.5px] font-bold transition ${
+                        className={`flex min-h-[46px] cursor-pointer items-center justify-center rounded-xl border py-2 text-[12.5px] font-bold transition lg:min-h-[44px] lg:text-[13.5px] ${
                           state.repaired === id
-                            ? 'border-[#6D28D9] bg-purple-50 text-[#4C1D95] ring-1 ring-purple-300'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            ? 'border-[#6D28D9] bg-purple-50 text-[#4C1D95] ring-2 ring-purple-200'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-purple-300 hover:bg-purple-50/35 lg:border-slate-300/90'
                         }`}
                       >
                         {lbl}
@@ -1067,10 +1253,10 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
               </div>
             )}
 
-            {/* STEP 4: ACCESSORIES & EMI (ALL UNSELECTED BY DEFAULT!) */}
+            {/* STEP 4: ACCESSORIES & EMI (ALL UNSELECTED BY DEFAULT!) — Unified Desktop Format */}
             {step === 3 && (
-              <div className="space-y-2.5">
-                <h3 className="text-[15.5px] font-extrabold text-slate-900">
+              <div className="space-y-2.5 lg:divide-y lg:divide-slate-200/80 lg:space-y-0">
+                <h3 className="text-[15.5px] font-extrabold text-slate-900 lg:pb-3">
                   Accessories & Payment Details
                 </h3>
 
@@ -1106,24 +1292,28 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                   <div
                     key={row.n}
                     data-q-key={row.key}
-                    className={`flex min-h-[58px] items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
+                    className={`flex min-h-[58px] items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition lg:min-h-[60px] lg:rounded-none lg:border-0 lg:px-0 lg:py-3.5 ${
                       hasMissing(row.key)
                         ? 'border-2 border-rose-400 bg-rose-50/65 ring-2 ring-rose-200/80'
                         : 'border-slate-200 bg-white'
                     }`}
                   >
                     <div className="min-w-0">
-                      <span className="text-[13px] font-bold text-slate-800">{row.n}. {row.label}</span>
+                      <span className="flex items-center gap-2.5 text-[13px] font-bold text-slate-800 lg:text-[15px] lg:font-extrabold lg:text-slate-900">
+                        <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">0{row.n}</span>
+                        <span className="lg:hidden">{row.n}. </span>
+                        {row.label}
+                      </span>
                       {hasMissing(row.key) && (
                         <p className="text-[10.5px] font-extrabold text-rose-600">Required</p>
                       )}
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5 lg:gap-2.5">
                       <button
                         type="button"
                         onClick={row.onYes}
-                        className={`min-h-[38px] min-w-[60px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold ${
-                          row.val === true ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-700'
+                        className={`min-h-[38px] min-w-[60px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold transition lg:min-h-[42px] lg:min-w-[82px] lg:rounded-xl lg:text-[13.5px] ${
+                          row.val === true ? 'border-emerald-500 bg-emerald-50 text-emerald-700 lg:ring-2 lg:ring-emerald-200' : 'border-slate-200 bg-white text-slate-700 lg:border-slate-300/90'
                         }`}
                       >
                         Yes
@@ -1131,8 +1321,8 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                       <button
                         type="button"
                         onClick={row.onNo}
-                        className={`min-h-[38px] min-w-[92px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold ${
-                          row.val === false ? 'border-rose-500 bg-rose-50 text-rose-700' : 'border-slate-200 bg-white text-rose-600'
+                        className={`min-h-[38px] min-w-[92px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold transition lg:min-h-[42px] lg:min-w-[120px] lg:rounded-xl lg:text-[13.5px] ${
+                          row.val === false ? 'border-rose-500 bg-rose-50 text-rose-700 lg:ring-2 lg:ring-rose-200' : 'border-slate-200 bg-white text-rose-600 lg:border-slate-300/90'
                         }`}
                       >
                         No −{formatINR(row.noCut)}
@@ -1143,24 +1333,28 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
 
                 <div
                   data-q-key="hasPendingEmi"
-                  className={`flex min-h-[58px] items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
+                  className={`flex min-h-[58px] items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition lg:min-h-[60px] lg:rounded-none lg:border-0 lg:px-0 lg:py-3.5 ${
                     hasMissing('hasPendingEmi')
                       ? 'border-2 border-rose-400 bg-rose-50/65 ring-2 ring-rose-200/80'
                       : 'border-slate-200 bg-white'
                   }`}
                 >
                   <div>
-                    <span className="text-[13px] font-bold text-slate-800">4. Pending EMI?</span>
+                    <span className="flex items-center gap-2.5 text-[13px] font-bold text-slate-800 lg:text-[15px] lg:font-extrabold lg:text-slate-900">
+                      <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">04</span>
+                      <span className="lg:hidden">4. </span>
+                      Pending EMI?
+                    </span>
                     {hasMissing('hasPendingEmi') && (
                       <p className="text-[10.5px] font-extrabold text-rose-600">Required</p>
                     )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5 lg:gap-2.5">
                     <button
                       type="button"
                       onClick={() => patchWithFlash({ hasPendingEmi: false }, 0, '')}
-                      className={`min-h-[38px] min-w-[76px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold ${
-                        state.hasPendingEmi === false ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-700'
+                      className={`min-h-[38px] min-w-[76px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold transition lg:min-h-[42px] lg:min-w-[100px] lg:rounded-xl lg:text-[13.5px] ${
+                        state.hasPendingEmi === false ? 'border-emerald-500 bg-emerald-50 text-emerald-700 lg:ring-2 lg:ring-emerald-200' : 'border-slate-200 bg-white text-slate-700 lg:border-slate-300/90'
                       }`}
                     >
                       No EMI
@@ -1168,8 +1362,8 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                     <button
                       type="button"
                       onClick={() => patchWithFlash({ hasPendingEmi: true }, 0, '')}
-                      className={`min-h-[38px] min-w-[76px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold ${
-                        state.hasPendingEmi === true ? 'border-amber-500 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-700'
+                      className={`min-h-[38px] min-w-[76px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold transition lg:min-h-[42px] lg:min-w-[100px] lg:rounded-xl lg:text-[13.5px] ${
+                        state.hasPendingEmi === true ? 'border-amber-500 bg-amber-50 text-amber-800 lg:ring-2 lg:ring-amber-200' : 'border-slate-200 bg-white text-slate-700 lg:border-slate-300/90'
                       }`}
                     >
                       Yes
@@ -1179,24 +1373,28 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
 
                 <div
                   data-q-key="warranty"
-                  className={`flex min-h-[58px] items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
+                  className={`flex min-h-[58px] items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition lg:min-h-[60px] lg:rounded-none lg:border-0 lg:px-0 lg:pt-3.5 lg:pb-1 ${
                     hasMissing('warranty')
                       ? 'border-2 border-rose-400 bg-rose-50/65 ring-2 ring-rose-200/80'
                       : 'border-slate-200 bg-white'
                   }`}
                 >
                   <div>
-                    <span className="text-[13px] font-bold text-slate-800">5. Warranty Left?</span>
+                    <span className="flex items-center gap-2.5 text-[13px] font-bold text-slate-800 lg:text-[15px] lg:font-extrabold lg:text-slate-900">
+                      <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-[11px] font-black text-white lg:inline-flex">05</span>
+                      <span className="lg:hidden">5. </span>
+                      Warranty Left?
+                    </span>
                     {hasMissing('warranty') && (
                       <p className="text-[10.5px] font-extrabold text-rose-600">Required</p>
                     )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5 lg:gap-2.5">
                     <button
                       type="button"
                       onClick={() => patchWithFlash({ warranty: 'yes' }, 0, '')}
-                      className={`min-h-[38px] min-w-[76px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold ${
-                        state.warranty === 'yes' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-700'
+                      className={`min-h-[38px] min-w-[76px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold transition lg:min-h-[42px] lg:min-w-[100px] lg:rounded-xl lg:text-[13.5px] ${
+                        state.warranty === 'yes' ? 'border-emerald-500 bg-emerald-50 text-emerald-700 lg:ring-2 lg:ring-emerald-200' : 'border-slate-200 bg-white text-slate-700 lg:border-slate-300/90'
                       }`}
                     >
                       Yes
@@ -1204,8 +1402,8 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                     <button
                       type="button"
                       onClick={() => patchWithFlash({ warranty: 'ended' }, pctCut(basePrice, 0.03), 'Warranty Ended')}
-                      className={`min-h-[38px] min-w-[76px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold ${
-                        state.warranty === 'ended' ? 'border-rose-500 bg-rose-50 text-rose-700' : 'border-slate-200 bg-white text-rose-600'
+                      className={`min-h-[38px] min-w-[76px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-[12px] font-bold transition lg:min-h-[42px] lg:min-w-[100px] lg:rounded-xl lg:text-[13.5px] ${
+                        state.warranty === 'ended' ? 'border-rose-500 bg-rose-50 text-rose-700 lg:ring-2 lg:ring-rose-200' : 'border-slate-200 bg-white text-rose-600 lg:border-slate-300/90'
                       }`}
                     >
                       Ended
@@ -1215,172 +1413,263 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
               </div>
             )}
 
-            {/* STEP 5: SUMMARY, PICKUP, PAYOUT, IMEI, PHOTOS & DECLARATIONS */}
+            {/* STEP 5: Desktop = Clean 2-Step Warm Gold Card (Exact Reference Match!) | Mobile = Untouched */}
             {step === 4 && (
-              <div className="space-y-3.5">
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-[13px]">
-                  <div className="flex justify-between font-bold text-slate-800">
-                    <span>Best price ({state.variantLabel})</span>
-                    <span>{formatINR(basePrice)}</span>
-                  </div>
-                  {deductions.map((d) => (
-                    <div key={d.label} className="mt-1 flex justify-between text-slate-600">
-                      <span className="truncate pr-2">{d.label}</span>
-                      <span className="shrink-0 font-bold text-rose-600">−{formatINR(d.cut)}</span>
-                    </div>
-                  ))}
-                  <div className="mt-2.5 flex justify-between border-t border-slate-200 pt-2.5 text-[15px] font-black text-slate-900">
-                    <span>You get</span>
-                    <span className="text-emerald-700">{formatINR(finalPrice)}</span>
-                  </div>
-                </div>
-
-                <CustomerPickupForm
-                  value={customer}
-                  onChange={setCustomer}
-                  onError={setFormError}
-                  invalidFields={missingKeys}
-                  onClearField={(k) => clearMissing(k)}
-                />
-
-                <div
-                  data-q-key="imei"
-                  className={`rounded-2xl border p-3.5 transition ${
-                    hasMissing('imei')
-                      ? 'border-2 border-rose-400 bg-rose-50/60 ring-2 ring-rose-200/80'
-                      : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="pc-imei-input" className="text-[13px] font-extrabold text-slate-900">
-                      IMEI number (dial *#06#)
-                    </label>
-                    <span className={`text-[12px] font-extrabold ${imeiValid ? 'text-emerald-600' : hasMissing('imei') ? 'text-rose-600' : 'text-slate-500'}`}>
-                      {imeiValid ? '✓ 15/15' : `${imei.length}/15`}
-                    </span>
-                  </div>
-                  <input
-                    id="pc-imei-input"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={15}
-                    value={imei}
-                    onChange={(e) => {
-                      setImei(e.target.value.replace(/\D/g, '').slice(0, 15))
-                      clearMissing('imei')
+              <>
+                <div className="hidden lg:block">
+                  <DesktopPickupFormCard
+                    item={item}
+                    variantLabel={state.variantLabel}
+                    basePrice={basePrice}
+                    finalPrice={finalPrice}
+                    totalCut={totalCut}
+                    deductions={deductions}
+                    customer={customer}
+                    onChangeCustomer={setCustomer}
+                    imei={imei}
+                    onChangeImei={setImei}
+                    photos={photos}
+                    onPhotoChange={handlePhotoChange}
+                    onRemovePhoto={(slot) => setPhotos((p) => ({ ...p, [slot]: null }))}
+                    checks={checks}
+                    onToggleCheck={(k) => {
+                      setChecks((p) => {
+                        const next = { ...p, [k]: !p[k] }
+                        if (next.owner && next.noLock && next.noEmi) clearMissing('checks')
+                        return next
+                      })
                       if (formError) setFormError('')
                     }}
-                    placeholder="15-digit IMEI"
-                    className={`mt-2 w-full rounded-lg border px-3 py-2.5 text-[14px] font-bold tracking-widest focus:bg-white focus:outline-none ${
-                      hasMissing('imei')
-                        ? 'border-rose-500 bg-rose-50/75'
-                        : 'border-slate-200 bg-slate-50 focus:border-[#6D28D9]'
-                    }`}
+                    missingKeys={missingKeys}
+                    onClearField={(k) => clearMissing(k)}
+                    formError={formError}
+                    onSetFormError={setFormError}
+                    onBackToQuote={() => goStep(3, true)}
+                    onSubmit={handleLockAndSubmit}
                   />
-                  <p className="mt-1 text-[12px] text-slate-500">
-                    {hasMissing('imei')
-                      ? 'IMEI must be exactly 15 digits (or leave empty).'
-                      : 'For a dual-SIM mobile, either IMEI works.'}
-                  </p>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
-                  <p className="text-[13px] font-extrabold text-slate-900">
-                    📷 Photos of your mobile (recommended)
-                  </p>
-                  <p className="mt-0.5 text-[12px] text-slate-500">
-                    Clear photos help us confirm your price faster. Only the shop staff can see them.
-                  </p>
-                  <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-                    {[
-                      ['front', 'Front (screen on)'],
-                      ['back', 'Back'],
-                      ['damage', 'Scratch or damage'],
-                      ['box', 'Box or bill'],
-                    ].map(([slot, label]) => {
-                      const entry = photos[slot]
-                      return entry ? (
-                        <div key={slot} className="relative overflow-hidden rounded-xl border border-emerald-400">
-                          <img src={entry.url} alt={label} className="h-24 w-full object-cover" />
-                          <button
-                            type="button"
-                            onClick={() => setPhotos((p) => ({ ...p, [slot]: null }))}
-                            className="absolute top-1 right-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-black/70 text-xs text-white"
-                          >
-                            ✕
-                          </button>
-                          <p className="truncate bg-white/95 px-2 py-1 text-[12px] font-bold text-slate-800">
-                            ✓ {label}
-                          </p>
-                        </div>
-                      ) : (
-                        <label
-                          key={slot}
-                          className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-2 text-center hover:border-[#6D28D9]"
-                        >
-                          <span className="text-lg">📷</span>
-                          <span className="text-[12px] leading-tight font-bold text-slate-700">{label}</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            className="hidden"
-                            onChange={(e) => handlePhotoChange(slot, e.target.files?.[0])}
-                          />
-                        </label>
-                      )
-                    })}
-                  </div>
-                </div>
+                {/* Mobile Step 5 stays 100% untouched (< lg) */}
+                <div className="space-y-3.5 lg:hidden">
+                {/* LEFT COLUMN: Compact Form (Customer + Location + Payment + IMEI + Declarations) */}
+                <div className="space-y-3.5 lg:rounded-2xl lg:border lg:border-slate-200/90 lg:bg-white lg:p-4 lg:shadow-xs">
+                  <CustomerPickupForm
+                    value={customer}
+                    onChange={setCustomer}
+                    onError={setFormError}
+                    invalidFields={missingKeys}
+                    onClearField={(k) => clearMissing(k)}
+                    compactDesktop
+                  />
 
-                <div data-q-key="checks" className={qWrapCls('checks', 'space-y-2')}>
-                  {hasMissing('checks') && (
-                    <p className="text-[11.5px] font-extrabold text-rose-600">
-                      Please tick all 3 declarations below *
-                    </p>
-                  )}
-                  {[
-                    ['owner', 'I am the genuine owner of this mobile.'],
-                    ['noLock', 'The mobile has no iCloud / Google / Mi account lock.'],
-                    ['noEmi', 'The mobile is not on EMI / finance (or is fully paid).'],
-                  ].map(([k, txt]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => {
-                        setChecks((p) => {
-                          const next = { ...p, [k]: !p[k] }
-                          if (next.owner && next.noLock && next.noEmi) clearMissing('checks')
-                          return next
-                        })
-                        if (formError) setFormError('')
-                      }}
-                      className={`flex min-h-[48px] w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[13px] font-semibold transition ${
-                        checks[k]
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
-                          : hasMissing('checks')
-                            ? 'border-rose-400 bg-white text-slate-800'
-                            : 'border-slate-200 bg-white text-slate-700'
+                  <div className="space-y-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-3 lg:space-y-0 lg:border-t lg:border-slate-200/80 lg:pt-3">
+                    {/* IMEI */}
+                    <div
+                      data-q-key="imei"
+                      className={`rounded-2xl border p-3.5 transition lg:col-span-5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:ring-0 ${
+                        hasMissing('imei')
+                          ? 'border-2 border-rose-400 bg-rose-50/60 ring-2 ring-rose-200/80'
+                          : 'border-slate-200 bg-white'
                       }`}
                     >
-                      <span
-                        className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border text-[10px] font-black ${
-                          checks[k] ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 text-transparent'
+                      <div className="flex items-center justify-between">
+                        <label htmlFor="pc-imei-input" className="text-[12.5px] font-extrabold text-slate-900">
+                          IMEI number (optional)
+                        </label>
+                        <span className={`text-[11px] font-extrabold ${imeiValid ? 'text-emerald-600' : hasMissing('imei') ? 'text-rose-600' : 'text-slate-500'}`}>
+                          {imeiValid ? '✓ 15/15' : `${imei.length}/15`}
+                        </span>
+                      </div>
+                      <input
+                        id="pc-imei-input"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={15}
+                        value={imei}
+                        onChange={(e) => {
+                          setImei(e.target.value.replace(/\D/g, '').slice(0, 15))
+                          clearMissing('imei')
+                          if (formError) setFormError('')
+                        }}
+                        placeholder="15-digit IMEI (*#06#)"
+                        className={`mt-1.5 w-full rounded-lg border px-2.5 py-2 text-[12.5px] font-bold tracking-wider focus:bg-white focus:outline-none ${
+                          hasMissing('imei')
+                            ? 'border-rose-500 bg-rose-50/75'
+                            : 'border-slate-200 bg-slate-50 focus:border-[#6D28D9]'
                         }`}
-                      >
-                        ✓
-                      </span>
-                      <span>{txt}</span>
-                    </button>
-                  ))}
+                      />
+                    </div>
+
+                    {/* 3 Declarations */}
+                    <div data-q-key="checks" className={`${qWrapCls('checks', 'space-y-1.5')} lg:col-span-7 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:ring-0`}>
+                      {hasMissing('checks') && (
+                        <p className="text-[11px] font-extrabold text-rose-600">
+                          Please tick all 3 declarations *
+                        </p>
+                      )}
+                      {[
+                        ['owner', 'I am the genuine owner of this mobile.'],
+                        ['noLock', 'No iCloud / Google / Mi account lock.'],
+                        ['noEmi', 'Not on EMI / finance (or fully paid).'],
+                      ].map(([k, txt]) => (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => {
+                            setChecks((p) => {
+                              const next = { ...p, [k]: !p[k] }
+                              if (next.owner && next.noLock && next.noEmi) clearMissing('checks')
+                              return next
+                            })
+                            if (formError) setFormError('')
+                          }}
+                          className={`flex min-h-[38px] w-full cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[12px] font-semibold transition ${
+                            checks[k]
+                              ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                              : hasMissing('checks')
+                                ? 'border-rose-400 bg-white text-slate-800'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9.5px] font-black ${
+                              checks[k] ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 text-transparent'
+                            }`}
+                          >
+                            ✓
+                          </span>
+                          <span>{txt}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {formError && (
+                    <p className="rounded-xl bg-rose-50 px-3 py-2 text-center text-[12px] font-bold text-rose-700">
+                      {formError}
+                    </p>
+                  )}
                 </div>
 
-                {formError && (
-                  <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-center text-[12.5px] font-bold text-rose-700">
-                    {formError}
-                  </p>
-                )}
-              </div>
+                {/* RIGHT COLUMN: Compact Payout Summary + Photos + Collapsible Price Cuts Dropdown */}
+                <div className="space-y-3 lg:sticky lg:top-4">
+                  {/* Compact Final Payout Card */}
+                  <div className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-violet-50/70 via-white to-emerald-50/90 p-3.5 shadow-xs">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-2xs ring-1 ring-slate-100">
+                        <img src={item.image} alt={item.name} className="h-full w-full object-contain mix-blend-multiply" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[14px] font-black text-slate-900">{item.name}</p>
+                        <p className="text-[11.5px] font-semibold text-slate-500">
+                          {state.variantLabel || 'Standard'} • Base {formatINR(basePrice)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5">
+                      <div>
+                        <span className="block text-[10.5px] font-bold tracking-wide text-slate-400 uppercase">You Get</span>
+                        <span className="text-[22px] leading-none font-black tracking-tight text-emerald-700 tabular-nums">
+                          {formatINR(finalPrice)}
+                        </span>
+                      </div>
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10.5px] font-extrabold text-emerald-800">
+                        Free Pickup
+                      </span>
+                    </div>
+
+                    {/* Collapsible Price Cuts Dropdown — Closed by default so screen stays super clean! */}
+                    <button
+                      type="button"
+                      onClick={() => setShowCutsDropdown((prev) => !prev)}
+                      aria-expanded={showCutsDropdown}
+                      className="mt-2.5 flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200/90 bg-white/90 px-3 py-2 text-[12px] font-bold text-slate-700 transition hover:bg-slate-50"
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <span>Price Breakdown</span>
+                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10.5px] font-extrabold text-rose-600">
+                          {deductions.length} {deductions.length === 1 ? 'cut' : 'cuts'} • −{formatINR(totalCut)}
+                        </span>
+                      </span>
+                      <span className={`text-slate-400 transition-transform duration-200 ${showCutsDropdown ? 'rotate-180' : ''}`}>
+                        ▾
+                      </span>
+                    </button>
+
+                    {showCutsDropdown && (
+                      <div className="mt-2 space-y-1.5 rounded-xl border border-slate-200/80 bg-white p-3 text-[12px]">
+                        <div className="flex justify-between font-bold text-slate-800">
+                          <span>Best price ({state.variantLabel})</span>
+                          <span className="tabular-nums">{formatINR(basePrice)}</span>
+                        </div>
+                        {deductions.map((d) => (
+                          <div key={d.label} className="flex justify-between text-slate-600">
+                            <span className="truncate pr-2">{d.label}</span>
+                            <span className="shrink-0 font-bold text-rose-600 tabular-nums">−{formatINR(d.cut)}</span>
+                          </div>
+                        ))}
+                        {deductions.length === 0 && (
+                          <p className="font-semibold text-emerald-700">✓ Zero deductions — full value!</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Compact Photos Upload Card */}
+                  <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[12.5px] font-extrabold text-slate-900">
+                        📷 Photos (recommended)
+                      </p>
+                      <span className="text-[11px] font-bold text-emerald-700">
+                        {uploadedPhotoCount}/4
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {[
+                        ['front', 'Front'],
+                        ['back', 'Back'],
+                        ['damage', 'Damage'],
+                        ['box', 'Box / Bill'],
+                      ].map(([slot, label]) => {
+                        const entry = photos[slot]
+                        return entry ? (
+                          <div key={slot} className="relative overflow-hidden rounded-xl border border-emerald-400">
+                            <img src={entry.url} alt={label} className="h-16 w-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => setPhotos((p) => ({ ...p, [slot]: null }))}
+                              className="absolute top-1 right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/70 text-[10px] text-white"
+                            >
+                              ✕
+                            </button>
+                            <p className="truncate bg-white/95 px-1.5 py-0.5 text-[10px] font-bold text-slate-800">
+                              ✓ {label}
+                            </p>
+                          </div>
+                        ) : (
+                          <label
+                            key={slot}
+                            className="flex h-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-1 text-center transition hover:border-[#6D28D9] hover:bg-purple-50/40"
+                          >
+                            <span className="text-sm">📷</span>
+                            <span className="text-[10.5px] font-bold text-slate-700">{label}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              capture="environment"
+                              className="hidden"
+                              onChange={(e) => handlePhotoChange(slot, e.target.files?.[0])}
+                            />
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+                </div>
+              </>
             )}
 
             {stepHint && !isVerify && (
@@ -1391,9 +1680,16 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
           </div>
         </div>
 
-        {/* Bottom Payout + Uniform CTA Bar */}
-        <div className="shrink-0 border-t border-slate-100 bg-white px-4 py-3">
-          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3">
+        {/* Bottom Payout + Uniform CTA Bar (Hidden on desktop Step 5 since DesktopPickupFormCard has its own sleek inline buttons) */}
+        <div className={`shrink-0 border-t border-slate-100 bg-white px-4 py-3 lg:px-8 lg:py-3.5 ${isVerify ? 'lg:hidden' : ''}`}>
+          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 lg:max-w-none">
+              <button
+              type="button"
+              onClick={() => (step > 0 ? goStep(step - 1, true) : onClose())}
+              className="hidden shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 active:scale-95 lg:inline-flex"
+            >
+              <span aria-hidden="true">←</span> Back
+            </button>
             {step >= 3 && (
               <div className="shrink-0">
                 <p className="text-[11px] font-semibold text-slate-500">Exact Payout:</p>
@@ -1405,7 +1701,7 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
             <button
               type="button"
               onClick={() => (step < 4 ? goStep(step + 1) : handleLockAndSubmit())}
-              className={`flex-1 cursor-pointer rounded-xl bg-gradient-to-r py-3 text-[14px] font-extrabold text-white shadow-lg transition active:scale-[0.98] ${
+              className={`flex-1 cursor-pointer rounded-xl bg-gradient-to-r py-2.5 text-[14px] font-extrabold text-white shadow-lg transition active:scale-[0.98] ${
                 isVerify
                   ? allChecked && customer.state && customer.district && customer.payoutMethod
                     ? 'from-[#0F766E] to-[#10B981]'
@@ -1423,10 +1719,16 @@ export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking })
                     ? 'Next: Accessories & EMI →'
                     : step === 3
                       ? 'Confirm & Sell Now →'
-                      : '🔒 Lock price & send my request'}
+                      : '🔒 Lock Price & Pickup'}
             </button>
+            {step < 4 && (
+              <p className="hidden text-right text-xs font-semibold text-slate-500 lg:block">
+                {isStepComplete(step) ? 'All set — continuing automatically' : 'Complete the choices to continue'}
+              </p>
+            )}
           </div>
         </div>
+      </div>
       </div>
     </div>
   )

@@ -110,6 +110,8 @@ export function DesktopHeader({
   coinCount = 2,
   cartCount = 0,
   unreadCount = 0,
+  cartBump = false,
+  ordersBump = false,
 }) {
   const [scrolled, setScrolled] = useState(false)
 
@@ -170,11 +172,10 @@ export function DesktopHeader({
               <button
                 type="button"
                 onClick={() => onSelectHome?.()}
-                className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-extrabold transition-all duration-200 active:scale-[0.97] lg:px-4 ${
-                  homeActive
-                    ? 'border-slate-400 bg-slate-100 text-slate-950 ring-2 ring-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.08)]'
-                    : 'border-slate-200/80 bg-slate-50/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
+                className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-extrabold transition-all duration-200 active:scale-[0.97] lg:px-4 ${homeActive
+                  ? 'border-slate-400 bg-slate-100 text-slate-950 ring-2 ring-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.08)]'
+                  : 'border-slate-200/80 bg-slate-50/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
               >
                 <svg viewBox="0 0 24 24" className="h-4.5 w-4.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.1">
                   <path
@@ -199,9 +200,8 @@ export function DesktopHeader({
                         y: rect.top + rect.height / 2,
                       })
                     }}
-                    className={`relative flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-extrabold transition-all duration-200 active:scale-[0.97] lg:px-4.5 lg:py-2 ${
-                      isSelected ? svc.activeCls : svc.idleCls
-                    }`}
+                    className={`relative flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-extrabold transition-all duration-200 active:scale-[0.97] lg:px-4.5 lg:py-2 ${isSelected ? svc.activeCls : svc.idleCls
+                      }`}
                   >
                     {isSelected && (
                       <span
@@ -254,18 +254,16 @@ export function DesktopHeader({
                 <button
                   type="button"
                   onClick={() => onChangeLang('hi')}
-                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                    lang === 'hi' ? 'bg-white text-slate-800 shadow-2xs' : 'text-slate-500'
-                  }`}
+                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition ${lang === 'hi' ? 'bg-white text-slate-800 shadow-2xs' : 'text-slate-500'
+                    }`}
                 >
                   हि
                 </button>
                 <button
                   type="button"
                   onClick={() => onChangeLang('en')}
-                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                    lang === 'en' ? 'bg-white text-slate-800 shadow-2xs' : 'text-slate-500'
-                  }`}
+                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition ${lang === 'en' ? 'bg-white text-slate-800 shadow-2xs' : 'text-slate-500'
+                    }`}
                 >
                   EN
                 </button>
@@ -364,18 +362,16 @@ export function DesktopHeader({
               <button
                 type="button"
                 onClick={() => onSelectTab('categories')}
-                className={`group flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-bold transition-all active:scale-95 ${
-                  activeTab === 'categories'
-                    ? 'bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200/90 shadow-2xs'
-                    : 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900'
-                }`}
+                className={`group flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-bold transition-all active:scale-95 ${activeTab === 'categories'
+                  ? 'bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200/90 shadow-2xs'
+                  : 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900'
+                  }`}
               >
                 <span
-                  className={`flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                    activeTab === 'categories'
-                      ? 'bg-indigo-600 text-white shadow-2xs'
-                      : 'bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 group-hover:bg-indigo-100/90'
-                  }`}
+                  className={`flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg transition-colors ${activeTab === 'categories'
+                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    : 'bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 group-hover:bg-indigo-100/90'
+                    }`}
                 >
                   <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none">
                     <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1.75" />
@@ -389,19 +385,21 @@ export function DesktopHeader({
 
               <button
                 type="button"
+                data-nav-target="orders"
                 onClick={() => onSelectTab('account')}
-                className={`group flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-bold transition-all active:scale-95 ${
-                  activeTab === 'account'
-                    ? 'bg-sky-50 text-sky-900 ring-1 ring-sky-200/90 shadow-2xs'
-                    : 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900'
+                className={`group flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-bold transition-all duration-300 active:scale-95 ${
+                  ordersBump
+                    ? 'scale-110 bg-sky-100 text-sky-900 ring-2 ring-sky-400 shadow-[0_0_20px_rgba(14,165,233,0.4)]'
+                    : activeTab === 'account'
+                      ? 'bg-sky-50 text-sky-900 ring-1 ring-sky-200/90 shadow-2xs'
+                      : 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900'
                 }`}
               >
                 <span
-                  className={`flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                    activeTab === 'account'
-                      ? 'bg-sky-600 text-white shadow-2xs'
-                      : 'bg-sky-50 text-sky-600 ring-1 ring-sky-100 group-hover:bg-sky-100/90'
-                  }`}
+                  className={`flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg transition-colors ${activeTab === 'account'
+                    ? 'bg-sky-600 text-white shadow-2xs'
+                    : 'bg-sky-50 text-sky-600 ring-1 ring-sky-100 group-hover:bg-sky-100/90'
+                    }`}
                 >
                   <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none">
                     <path d="M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2L12 2.8Z" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
@@ -414,18 +412,16 @@ export function DesktopHeader({
               <button
                 type="button"
                 onClick={() => onSelectTab('support')}
-                className={`group flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-bold transition-all active:scale-95 ${
-                  activeTab === 'support'
-                    ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200/90 shadow-2xs'
-                    : 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900'
-                }`}
+                className={`group flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-bold transition-all active:scale-95 ${activeTab === 'support'
+                  ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200/90 shadow-2xs'
+                  : 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900'
+                  }`}
               >
                 <span
-                  className={`flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                    activeTab === 'support'
-                      ? 'bg-emerald-600 text-white shadow-2xs'
-                      : 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 group-hover:bg-emerald-100/90'
-                  }`}
+                  className={`flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg transition-colors ${activeTab === 'support'
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 group-hover:bg-emerald-100/90'
+                    }`}
                 >
                   <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none">
                     <path d="M4.5 13v-1a7.5 7.5 0 0 1 15 0v1" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" />
@@ -455,19 +451,21 @@ export function DesktopHeader({
 
               <button
                 type="button"
+                data-nav-target="cart"
                 onClick={() => onSelectTab('cart')}
-                className={`group relative flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-bold transition-all active:scale-95 ${
-                  activeTab === 'cart'
-                    ? 'bg-rose-50 text-rose-900 ring-1 ring-rose-200/90 shadow-2xs'
-                    : 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900'
+                className={`group relative flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-bold transition-all duration-300 active:scale-95 ${
+                  cartBump
+                    ? 'scale-110 bg-rose-100 text-rose-900 ring-2 ring-rose-400 shadow-[0_0_20px_rgba(244,63,94,0.42)]'
+                    : activeTab === 'cart'
+                      ? 'bg-rose-50 text-rose-900 ring-1 ring-rose-200/90 shadow-2xs'
+                      : 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-900'
                 }`}
               >
                 <span
-                  className={`relative flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                    activeTab === 'cart'
-                      ? 'bg-rose-600 text-white shadow-2xs'
-                      : 'bg-rose-50 text-rose-600 ring-1 ring-rose-100 group-hover:bg-rose-100/90'
-                  }`}
+                  className={`relative flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg transition-colors ${activeTab === 'cart'
+                    ? 'bg-rose-600 text-white shadow-2xs'
+                    : 'bg-rose-50 text-rose-600 ring-1 ring-rose-100 group-hover:bg-rose-100/90'
+                    }`}
                 >
                   <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none">
                     <path d="M5.6 8.2h12.8l1.2 10.6a2 2 0 0 1-2 2.2H6.4a2 2 0 0 1-2-2.2L5.6 8.2Z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
@@ -640,10 +638,16 @@ export function DesktopHeader({
 
             <button
               type="button"
+              data-nav-target="orders"
               title={t.nav.account}
               onClick={() => onSelectTab('account')}
-              className={`flex cursor-pointer items-center gap-1 px-1.5 py-1 text-[12px] font-semibold transition-colors ${activeTab === 'account' ? 'text-sky-700' : 'text-slate-600 hover:text-slate-950'
-                }`}
+              className={`flex cursor-pointer items-center gap-1 rounded-lg px-1.5 py-1 text-[12px] font-semibold transition-all duration-300 ${
+                ordersBump
+                  ? 'scale-110 bg-sky-100 text-sky-800 ring-2 ring-sky-400'
+                  : activeTab === 'account'
+                    ? 'text-sky-700'
+                    : 'text-slate-600 hover:text-slate-950'
+              }`}
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 text-sky-500" fill="none">
                 <path d="M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2L12 2.8Z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
@@ -684,10 +688,16 @@ export function DesktopHeader({
 
             <button
               type="button"
+              data-nav-target="cart"
               title={t.nav.cart}
               onClick={() => onSelectTab('cart')}
-              className={`relative flex cursor-pointer items-center gap-1 px-1.5 py-1 text-[12px] font-semibold transition-colors ${activeTab === 'cart' ? 'text-rose-700' : 'text-slate-700 hover:text-slate-950'
-                }`}
+              className={`relative flex cursor-pointer items-center gap-1 rounded-lg px-1.5 py-1 text-[12px] font-semibold transition-all duration-300 ${
+                cartBump
+                  ? 'scale-110 bg-rose-100 text-rose-800 ring-2 ring-rose-400'
+                  : activeTab === 'cart'
+                    ? 'text-rose-700'
+                    : 'text-slate-700 hover:text-slate-950'
+              }`}
             >
               <span className="relative">
                 <svg viewBox="0 0 24 24" className="h-4 w-4 text-rose-500" fill="none">

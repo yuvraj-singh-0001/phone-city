@@ -704,8 +704,8 @@ export function RepairBookingPage({
   return createPortal(
     <div className="fixed inset-0 z-[75] flex h-[100dvh] w-full flex-col bg-slate-100">
       {/* Top Cyan Repair Header */}
-      <header className="shrink-0 bg-gradient-to-r from-[#0C2D57] via-[#0E5A78] to-[#0D9488] px-3 py-3 text-white shadow-md sm:px-5">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2">
+      <header className="shrink-0 bg-gradient-to-r from-[#0C2D57] via-[#0E5A78] to-[#0D9488] px-3 py-3 text-white shadow-md sm:px-5 lg:py-2.5">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 lg:max-w-[1380px] lg:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -766,7 +766,7 @@ export function RepairBookingPage({
         </div>
 
         {/* 2-Step Animated Progress Bar */}
-        <div className="mx-auto mt-2.5 grid w-full max-w-3xl grid-cols-2 gap-2">
+        <div className="mx-auto mt-2.5 grid w-full max-w-3xl grid-cols-2 gap-2 lg:mt-2 lg:max-w-[1380px] lg:px-6">
           <div className="space-y-1">
             <div className="h-1.5 overflow-hidden rounded-full bg-white/25">
               <div className="h-full w-full rounded-full bg-amber-300 transition-all duration-300" />
@@ -789,16 +789,18 @@ export function RepairBookingPage({
       </header>
 
       {/* Scrollable Body with Smooth Slide Transition */}
-      <div ref={bodyRef} className="flex-1 overflow-y-auto px-3 py-4 pb-28 sm:px-5">
+      <div ref={bodyRef} className="flex-1 overflow-y-auto px-3 py-4 pb-28 sm:px-5 lg:px-8 lg:py-4 lg:pb-8">
         <div
-          className={`mx-auto w-full max-w-3xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`mx-auto w-full max-w-3xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:max-w-[1380px] ${
             stepAnim ? 'translate-x-0 opacity-100' : step === 2 ? 'translate-x-6 opacity-0' : '-translate-x-6 opacity-0'
           }`}
         >
           {step === 1 ? (
-            <div className="space-y-4">
+            <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5 lg:space-y-0">
+              {/* Left Column on Desktop: Brand/Model + Compact Multi-Select Problems + Compact Photos */}
+              <div className="space-y-4 lg:space-y-3">
               {/* Brand & Model Searchable Dropdowns Card */}
-              <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:p-3.5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[14.5px] font-extrabold text-slate-900">
                     📱 Select Your Phone Brand & Model
@@ -845,7 +847,7 @@ export function RepairBookingPage({
               {/* Multi-Select Repair Issues Grid */}
               <section
                 data-r-key="repairs"
-                className={`space-y-3 rounded-2xl border bg-white p-4 shadow-xs transition ${
+                className={`space-y-3 rounded-2xl border bg-white p-4 shadow-xs transition lg:space-y-2.5 lg:p-3.5 ${
                   hasErr('repairs') ? 'border-rose-500 ring-2 ring-rose-200' : 'border-slate-200'
                 }`}
               >
@@ -871,7 +873,7 @@ export function RepairBookingPage({
                   </p>
                 )}
 
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-2 xl:grid-cols-5">
                   {repairOptions.map((rep) => {
                     const checked = selectedPartIds.includes(rep.id)
                     return (
@@ -879,14 +881,14 @@ export function RepairBookingPage({
                         key={rep.id}
                         type="button"
                         onClick={() => togglePart(rep.id)}
-                        className={`relative flex min-h-[108px] cursor-pointer flex-col items-center justify-between rounded-2xl border p-2.5 text-center transition active:scale-[0.97] ${
+                        className={`relative flex min-h-[108px] cursor-pointer flex-col items-center justify-between rounded-2xl border p-2.5 text-center transition active:scale-[0.97] lg:min-h-[84px] lg:rounded-xl lg:p-2 ${
                           checked
                             ? 'border-[#0891B2] bg-cyan-50/80 ring-2 ring-cyan-200'
                             : 'border-slate-200 bg-slate-50/40 hover:border-cyan-300 hover:bg-white'
                         }`}
                       >
                         <span
-                          className={`absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black transition ${
+                          className={`absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black transition lg:top-1.5 lg:right-1.5 lg:h-4 lg:w-4 lg:text-[9px] ${
                             checked
                               ? 'bg-[#0891B2] text-white scale-100'
                               : 'border border-slate-300 bg-white text-transparent scale-90'
@@ -898,12 +900,12 @@ export function RepairBookingPage({
                         <img
                           src={rep.icon}
                           alt={rep.labelEn}
-                          className="h-11 w-11 object-contain mix-blend-multiply"
+                          className="h-11 w-11 object-contain mix-blend-multiply lg:h-8 lg:w-8"
                         />
-                        <p className="mt-1 line-clamp-1 text-[12px] font-extrabold text-slate-900">
+                        <p className="mt-1 line-clamp-1 text-[12px] font-extrabold text-slate-900 lg:mt-0.5 lg:text-[11.5px]">
                           {lang === 'hi' ? rep.labelHi : rep.labelEn}
                         </p>
-                        <p className="text-[12.5px] font-black text-[#0E7490] tabular-nums">
+                        <p className="text-[12.5px] font-black text-[#0E7490] tabular-nums lg:text-[12px]">
                           {formatINR(rep.partPrice)}
                         </p>
                       </button>
@@ -911,9 +913,9 @@ export function RepairBookingPage({
                   })}
                 </div>
 
-                {/* Transparent Price Strip */}
+                {/* Transparent Price Strip (Mobile/Tablet Only — Desktop shows full summary on right!) */}
                 {selectedRepairs.length > 0 && (
-                  <div className="rounded-xl border border-cyan-100 bg-cyan-50/60 p-3 text-[12.5px]">
+                  <div className="rounded-xl border border-cyan-100 bg-cyan-50/60 p-3 text-[12.5px] lg:hidden">
                     <div className="flex justify-between text-slate-700">
                       <span>Parts Total ({selectedRepairs.length} item{selectedRepairs.length === 1 ? '' : 's'})</span>
                       <span className="font-extrabold">{formatINR(partsTotal)}</span>
@@ -931,7 +933,7 @@ export function RepairBookingPage({
               </section>
 
               {/* Customer 4-Side Phone Photo Upload Card (Last in Step 1) */}
-              <section ref={galleryRef} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <section ref={galleryRef} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:space-y-2 lg:p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-[14.5px] font-extrabold text-slate-900">
@@ -962,7 +964,7 @@ export function RepairBookingPage({
                     return (
                       <div key={slot.id} className="relative">
                         {preview ? (
-                          <div className="group relative flex h-32 flex-col overflow-hidden rounded-2xl border-2 border-[#0891B2] bg-slate-900/5 shadow-2xs">
+                          <div className="group relative flex h-32 flex-col overflow-hidden rounded-2xl border-2 border-[#0891B2] bg-slate-900/5 shadow-2xs lg:h-20 lg:rounded-xl">
                             <img
                               src={preview}
                               alt={slot.labelEn}
@@ -983,7 +985,7 @@ export function RepairBookingPage({
                             </div>
                           </div>
                         ) : (
-                          <label className="flex h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-cyan-200 bg-cyan-50/35 px-2 text-center transition hover:border-[#0891B2] hover:bg-cyan-50 active:scale-[0.98]">
+                          <label className="flex h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-cyan-200 bg-cyan-50/35 px-2 text-center transition hover:border-[#0891B2] hover:bg-cyan-50 active:scale-[0.98] lg:h-20 lg:gap-0.5 lg:rounded-xl">
                             <input
                               type="file"
                               accept="image/*"
@@ -1012,11 +1014,81 @@ export function RepairBookingPage({
                   })}
                 </div>
               </section>
+              </div>
+
+              {/* Right Sticky Repair Summary Card (Desktop Only — All Actions Right Here!) */}
+              <aside className="hidden lg:sticky lg:top-0 lg:block">
+                <div className="space-y-3.5 rounded-2xl border border-cyan-200/80 bg-white p-4 shadow-[0_6px_24px_rgba(14,116,144,0.08)]">
+                  <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+                    <img
+                      src={selectedModel?.image}
+                      alt={selectedModel?.name}
+                      className="h-14 w-14 shrink-0 rounded-xl bg-cyan-50/70 object-contain p-1 mix-blend-multiply ring-1 ring-cyan-100"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-extrabold tracking-wide text-[#0E7490] uppercase">
+                        {selectedBrandObj?.label || 'Selected Phone'}
+                      </p>
+                      <p className="truncate text-[15px] font-black text-slate-900">
+                        {selectedModel?.name}
+                      </p>
+                    </div>
+                  </div>
+
+                  {selectedRepairs.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-[12px] font-semibold text-slate-500">
+                      Select one or more problems on the left to see instant quote.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5 text-[12.5px]">
+                      {selectedRepairs.map((r) => (
+                        <div key={r.id} className="flex items-center justify-between gap-2 text-slate-700">
+                          <span className="truncate font-semibold">{lang === 'hi' ? r.labelHi : r.labelEn}</span>
+                          <span className="shrink-0 font-bold text-slate-900 tabular-nums">{formatINR(r.partPrice)}</span>
+                        </div>
+                      ))}
+                      <div className="flex items-center justify-between text-slate-600">
+                        <span>Visit & Fitting Fee (Once)</span>
+                        <span className="font-bold text-slate-900 tabular-nums">+ {formatINR(SERVICE_CHARGE)}</span>
+                      </div>
+                      <div className="flex items-center justify-between border-t border-cyan-100 pt-2.5 text-[16px] font-black text-slate-900">
+                        <span>Total</span>
+                        <span className="text-[#0E7490] tabular-nums">{formatINR(grandTotal)}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleGoStep2}
+                      className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#0C2D57] via-[#0E7490] to-[#0D9488] py-3 text-[13.5px] font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98]"
+                    >
+                      Next: Details & Pay →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAddRepairToCart}
+                      className={`w-full cursor-pointer rounded-xl border py-2.5 text-[13px] font-extrabold transition active:scale-[0.98] ${
+                        justAdded
+                          ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                          : 'border-[#0891B2] bg-cyan-50 text-[#0E7490] hover:bg-cyan-100'
+                      }`}
+                    >
+                      {justAdded ? '✓ Added to Cart!' : '🛒 Add to Cart'}
+                    </button>
+                  </div>
+
+                  <p className="text-center text-[11px] font-semibold text-slate-500">
+                    ✓ Genuine parts • ✓ Pay after repair option
+                  </p>
+                </div>
+              </aside>
             </div>
           ) : (
-            <div className="space-y-3.5">
+            <div className="space-y-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-4 lg:space-y-0">
               {/* Compact Repair Summary Card */}
-              <section className="rounded-2xl border border-cyan-200 bg-white p-3.5 shadow-xs">
+              <section className="rounded-2xl border border-cyan-200 bg-white p-3.5 shadow-xs lg:col-start-1 lg:p-3">
                 <div className="flex items-center gap-3">
                   <img
                     src={uploadedPhotoList[0] || selectedModel?.image}
@@ -1050,15 +1122,15 @@ export function RepairBookingPage({
               </section>
 
               {formError && (
-                <div className="rounded-2xl bg-rose-50 px-4 py-2.5 text-[12px] font-bold text-rose-700 ring-1 ring-rose-200">
+                <div className="rounded-2xl bg-rose-50 px-4 py-2.5 text-[12px] font-bold text-rose-700 ring-1 ring-rose-200 lg:col-start-1">
                   {formError}
                 </div>
               )}
 
-              {/* Customer Details */}
-              <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              {/* Customer Details — All 3 Fields in ONE Clean Desktop Row! */}
+              <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-start-1 lg:space-y-2 lg:p-3.5">
                 <h3 className="text-[14px] font-extrabold text-slate-900">👤 Customer Details</h3>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-2.5">
                   <div data-r-key="name">
                     <div className="flex justify-between">
                       <label className="text-[11.5px] font-bold text-slate-700">Full Name *</label>
@@ -1093,24 +1165,24 @@ export function RepairBookingPage({
                       className={inputCls('mobile')}
                     />
                   </div>
-                </div>
-                <div data-r-key="email">
-                  <label className="text-[11.5px] font-bold text-slate-700">Email / Gmail (Optional)</label>
-                  <input
-                    type="email"
-                    value={form.email}
-                    onChange={(e) => {
-                      setForm((p) => ({ ...p, email: e.target.value }))
-                      clearKey('email')
-                    }}
-                    placeholder="For GST bill & warranty certificate"
-                    className={inputCls('email')}
-                  />
+                  <div data-r-key="email" className="sm:col-span-2 lg:col-span-1">
+                    <label className="text-[11.5px] font-bold text-slate-700">Email / Gmail (Optional)</label>
+                    <input
+                      type="email"
+                      value={form.email}
+                      onChange={(e) => {
+                        setForm((p) => ({ ...p, email: e.target.value }))
+                        clearKey('email')
+                      }}
+                      placeholder="For GST bill & warranty"
+                      className={inputCls('email')}
+                    />
+                  </div>
                 </div>
               </section>
 
-              {/* Doorstep Address & Slot */}
-              <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              {/* Doorstep Address & Slot — Compact 4-Field Row on Desktop! */}
+              <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-start-1 lg:space-y-2 lg:p-3.5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[14px] font-extrabold text-slate-900">📍 Doorstep Repair Address</h3>
                   <button
@@ -1123,7 +1195,7 @@ export function RepairBookingPage({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_0.75fr] lg:gap-2.5">
                   <div data-r-key="state">
                     <label className="text-[11.5px] font-bold text-slate-700">State *</label>
                     <select
@@ -1158,10 +1230,7 @@ export function RepairBookingPage({
                       ))}
                     </select>
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  <div data-r-key="area" className="sm:col-span-2">
+                  <div data-r-key="area">
                     <label className="text-[11.5px] font-bold text-slate-700">Area / Block / Village *</label>
                     <input
                       type="text"
@@ -1191,9 +1260,9 @@ export function RepairBookingPage({
                   </div>
                 </div>
 
-                <div className="pt-1">
+                <div className="pt-0.5">
                   <label className="text-[11.5px] font-bold text-slate-700">Preferred Time Slot</label>
-                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                  <div className="mt-1.5 grid grid-cols-2 gap-2 lg:grid-cols-4">
                     {REPAIR_SLOTS.map((slot) => {
                       const active = form.slot === slot.label
                       return (
@@ -1216,11 +1285,12 @@ export function RepairBookingPage({
                 </div>
               </section>
 
-              {/* Mandatory Safety Checkboxes (SIM / Memory Card Removal!) */}
-              <section className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/45 p-4 shadow-xs">
+              {/* Mandatory Safety Checkboxes (SIM / Memory Card Removal!) — Single Row on Desktop! */}
+              <section className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/45 p-4 shadow-xs lg:col-start-1 lg:p-3.5">
                 <h3 className="text-[13.5px] font-extrabold text-slate-900">
                   ✅ Safety & Pre-Repair Checklist
                 </h3>
+                <div className="space-y-2 lg:grid lg:grid-cols-3 lg:gap-2 lg:space-y-0">
                 {[
                   {
                     key: 'simRemoved',
@@ -1258,16 +1328,17 @@ export function RepairBookingPage({
                         }}
                         className="mt-0.5 h-4 w-4 shrink-0 accent-[#0891B2]"
                       />
-                      <span className="text-[12px] font-semibold leading-snug text-slate-800">
+                      <span className="text-[12px] font-semibold leading-snug text-slate-800 lg:text-[11px]">
                         {c.text}
                       </span>
                     </label>
                   )
                 })}
+                </div>
               </section>
 
-              {/* Payment Mode */}
-              <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              {/* Payment Mode — Sticky Right Column on Desktop (Zero Scrolling!) */}
+              <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:sticky lg:top-0 lg:col-start-2 lg:row-start-1 lg:row-span-5 lg:border-cyan-200/80 lg:p-4 lg:shadow-[0_6px_24px_rgba(14,116,144,0.08)]">
                 <h3 className="text-[14px] font-extrabold text-slate-900">💳 Payment Mode</h3>
                 <div className="grid grid-cols-3 gap-2">
                   {[
@@ -1385,9 +1456,9 @@ export function RepairBookingPage({
         </div>
       </div>
 
-      {/* Step 1 Sticky Bottom Action Bar */}
+      {/* Step 1 Sticky Bottom Action Bar (Mobile/Tablet Only — Desktop uses right sticky Repair Summary!) */}
       {step === 1 && !confirmedOrder && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">
           <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
             <div className="min-w-[82px]">
               <p className="text-[10px] font-bold text-slate-400 uppercase">Total</p>

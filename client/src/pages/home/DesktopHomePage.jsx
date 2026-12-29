@@ -220,36 +220,36 @@ export function DesktopHomePage({
       </section>
 
       {/* Popular Brands Strip */}
-      <section className="w-full px-4 pt-4 pb-6 lg:px-8 xl:px-12">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-black tracking-tight text-slate-900">
+      <section className="w-full px-4 pt-4 pb-8 lg:px-8 lg:pt-7 lg:pb-10 xl:px-12">
+        <div className="mb-3 flex items-center justify-between lg:mb-5">
+          <h2 className="text-xl font-black tracking-tight text-slate-900 lg:text-2xl xl:text-3xl">
             {hi ? 'लोकप्रिय ब्रांड्स' : 'Top Smartphone Brands'}
           </h2>
           <button
             type="button"
             onClick={onViewAllCategories}
-            className="cursor-pointer text-[13px] font-bold text-[#6D28D9] hover:text-[#5B21B6]"
+            className="cursor-pointer text-[13px] font-bold text-[#6D28D9] hover:text-[#5B21B6] lg:text-sm"
           >
             {hi ? 'सभी देखें' : 'View All'} ›
           </button>
         </div>
 
-        <div className="grid grid-cols-5 gap-3 lg:grid-cols-10">
+        <div className="grid grid-cols-5 gap-3 lg:grid-cols-5 lg:gap-5 xl:gap-6">
           {BRANDS.map((brand) => (
             <button
               key={brand.id}
               type="button"
               onClick={() => onSelectBrand?.(brand)}
-              className="group flex cursor-pointer flex-col items-center rounded-2xl border border-slate-200/70 bg-white p-2.5 transition hover:-translate-y-0.5 hover:border-purple-200 hover:shadow-sm active:scale-95"
+              className="group flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-slate-200/70 bg-white p-2.5 transition active:scale-95 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-2 lg:hover:-translate-y-1 lg:hover:shadow-none xl:p-3"
             >
-              <div className="flex h-14 w-14 items-center justify-center">
+              <div className="flex h-14 w-14 items-center justify-center lg:h-48 lg:w-full xl:h-56">
                 <img
                   src={brand.image}
                   alt={brand.name}
-                  className="h-full w-full object-contain mix-blend-multiply transition group-hover:scale-105"
+                  className="h-full w-full object-contain mix-blend-multiply transition duration-300 group-hover:scale-[1.04]"
                 />
               </div>
-              <span className="mt-1 truncate text-[12px] font-semibold text-slate-800">
+              <span className="mt-1 truncate text-[12px] font-semibold text-slate-800 lg:mt-2 lg:text-lg lg:font-bold xl:text-xl">
                 {brand.name}
               </span>
             </button>

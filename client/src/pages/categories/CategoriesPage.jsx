@@ -13,6 +13,7 @@ import {
   getModelPartPrice,
 } from '../../data/repairCatalogData'
 import { PHONE_BRAND_META, PHONE_MODELS } from '../../data/phoneModels'
+import { getBuyProductDetails } from '../../data/buyProductSpecs'
 import brandApple from '../../assets/brand-apple.jpg'
 import brandSamsung from '../../assets/brand-samsung.jpg'
 import brandOnePlus from '../../assets/brand-oneplus.jpg'
@@ -23,6 +24,7 @@ import audioAirpods from '../../assets/audio-airpods.webp'
 import iconSellPhone from '../../assets/icon-sell-phone.png'
 import iconBuyPhone from '../../assets/icon-buy-phone.png'
 import iconRepair from '../../assets/icon-repair.png'
+import logoMascotImg from '../../assets/logo-mascot.png'
 
 import brandCyanApple from '../../assets/repair/brand-cyan-apple.jpg'
 import brandCyanSamsung from '../../assets/repair/brand-cyan-samsung.jpg'
@@ -100,6 +102,16 @@ const MODE_CONFIG = {
     stripGrad: 'from-[#5E22B8] to-[#7C3AED]',
     pricePrefixEn: 'Up to ',
     priceSuffixHi: ' तक',
+    desktopPriceLabelEn: 'Payout',
+    desktopPriceLabelHi: 'कीमत',
+    desktopCtaEn: 'Quote',
+    desktopCtaHi: 'कोट',
+    desktopPriceCls: 'text-[#5B21B6]',
+    desktopCtaCls: 'bg-purple-50 text-[#5B21B6] ring-purple-200/80 group-hover:bg-[#6D28D9] group-hover:text-white group-hover:ring-[#6D28D9]',
+    desktopCardHover: 'lg:hover:border-purple-300 lg:hover:shadow-[0_16px_34px_-10px_rgba(109,40,217,0.22)]',
+    desktopListHover: 'lg:hover:border-purple-300 lg:hover:shadow-[0_10px_24px_-8px_rgba(109,40,217,0.18)]',
+    desktopToggleActive: 'text-[#5B21B6]',
+    desktopImgStage: 'lg:bg-[#F8F7FC]',
     searchEn: 'Search iPhone 15, S23 Ultra, OnePlus 12...',
     searchHi: 'iPhone 15, S23 Ultra, OnePlus 12 खोजें...',
     noteEn: '* Estimated Up To prices (~20% below market resale). Final price depends on device condition.',
@@ -117,6 +129,16 @@ const MODE_CONFIG = {
     stripGrad: 'from-[#BE185D] to-[#EC4899]',
     pricePrefixEn: 'Starts ',
     priceSuffixHi: ' से',
+    desktopPriceLabelEn: 'Price',
+    desktopPriceLabelHi: 'कीमत',
+    desktopCtaEn: 'Buy',
+    desktopCtaHi: 'खरीदें',
+    desktopPriceCls: 'text-[#9D174D]',
+    desktopCtaCls: 'bg-pink-50 text-[#9D174D] ring-pink-200/80 group-hover:bg-[#BE185D] group-hover:text-white group-hover:ring-[#BE185D]',
+    desktopCardHover: 'lg:hover:border-pink-300 lg:hover:shadow-[0_16px_34px_-10px_rgba(190,24,93,0.22)]',
+    desktopListHover: 'lg:hover:border-pink-300 lg:hover:shadow-[0_10px_24px_-8px_rgba(190,24,93,0.18)]',
+    desktopToggleActive: 'text-[#9D174D]',
+    desktopImgStage: 'lg:bg-[#FDF6FA]',
     searchEn: 'Search certified iPhone, Galaxy, MacBook...',
     searchHi: 'सर्टिफाइड iPhone, Galaxy, MacBook खोजें...',
     noteEn: '* Certified refurbished starting prices. Includes warranty & doorstep delivery.',
@@ -134,6 +156,16 @@ const MODE_CONFIG = {
     stripGrad: 'from-[#0E7490] to-[#06B6D4]',
     pricePrefixEn: 'From ',
     priceSuffixHi: ' से',
+    desktopPriceLabelEn: 'Starts From',
+    desktopPriceLabelHi: 'शुरुआती',
+    desktopCtaEn: 'Book',
+    desktopCtaHi: 'बुक',
+    desktopPriceCls: 'text-[#0369A1]',
+    desktopCtaCls: 'bg-cyan-50 text-[#0369A1] ring-cyan-200/80 group-hover:bg-[#0284C7] group-hover:text-white group-hover:ring-[#0284C7]',
+    desktopCardHover: 'lg:hover:border-cyan-300 lg:hover:shadow-[0_16px_34px_-10px_rgba(2,132,199,0.22)]',
+    desktopListHover: 'lg:hover:border-cyan-300 lg:hover:shadow-[0_10px_24px_-8px_rgba(2,132,199,0.18)]',
+    desktopToggleActive: 'text-[#0369A1]',
+    desktopImgStage: 'lg:bg-[#F2FAFD]',
     searchEn: 'Search iPhone screen, battery, camera fix...',
     searchHi: 'स्क्रीन, बैटरी, कैमरा रिपेयर खोजें...',
     noteEn: `* Market part cost + fixed ₹${SERVICE_CHARGE} Phone City doorstep fitting charge. Small parts start at ₹50.`,
@@ -174,12 +206,15 @@ export function CategoriesPage({
   buyCondition = 'all',
   onChangeBuyCondition,
   onSelectService,
+  onBackHome,
   onSelectItem,
   onOpenCart,
   cartCount = 0,
 }) {
   const mode = activeService === 'buy' ? 'buy' : activeService === 'repair' ? 'repair' : 'sell'
   const cfg = MODE_CONFIG[mode]
+  // Apply the clean full-width modern split-pane card layout across ALL desktop services (Sell, Buy & Repair)
+  const isDesktopBrandSellView = true
 
   const [selectedRail, setSelectedRail] = useState(
     mode === 'repair' ? 'all-repairs' : initialSection || 'for-you',
@@ -189,6 +224,7 @@ export function CategoriesPage({
   const [repairFilter, setRepairFilter] = useState(initialRepairFilter || 'all')
   const [paneReady, setPaneReady] = useState(true)
   const [revealTick, setRevealTick] = useState(0)
+  const [desktopView, setDesktopView] = useState('grid')
 
   const cardRefs = useRef({})
   const prevRectsRef = useRef({})
@@ -680,11 +716,102 @@ export function CategoriesPage({
   const modeIndex = mode === 'sell' ? 0 : mode === 'buy' ? 1 : 2
 
   return (
-    <div className="flex h-[calc(100dvh-60px)] w-full flex-col bg-white md:h-[calc(100vh-80px)]">
-      {/* Dynamic Header Bar + Inline Sell / Buy / Repair Switcher */}
+    <div className="flex h-[calc(100dvh-60px)] w-full flex-col bg-white md:h-screen">
+      {/* Standalone Categories Header Bar (On desktop, main DesktopHeader is hidden so only this clean navbar stays!) */}
       <div className="shrink-0 border-b border-slate-200/80 bg-white">
-        <div className="mx-auto w-full max-w-6xl px-4 pt-3 pb-2.5 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-2">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-3 pb-2.5 sm:px-6 lg:max-w-none lg:px-8 lg:py-2.5">
+          {/* Desktop Standalone Single-Row Categories Navbar (Logo + 4 Services + Search + Cart) */}
+          <div className="hidden items-center justify-between gap-4 lg:flex">
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="flex shrink-0 cursor-pointer items-center gap-2.5 transition active:scale-95"
+              title={lang === 'hi' ? 'होम पर जाएं' : 'Go to Home'}
+            >
+              <img src={logoMascotImg} alt="Phone City" className="h-9 w-9 object-contain" />
+              <div className="text-left leading-none">
+                <span className="block text-[17px] font-black tracking-tight text-slate-900">
+                  Phone City
+                </span>
+                <span className="text-[8.5px] font-extrabold tracking-[0.14em] text-slate-500 uppercase">
+                  SELL • BUY • REPAIR
+                </span>
+              </div>
+            </button>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              {[
+                { id: 'sell', labelEn: 'Sell', labelHi: 'बेचें', activeCls: 'border-[#7C3AED] bg-[#7C3AED] text-white shadow-xs', idleCls: 'border-purple-200/80 bg-purple-50/60 text-[#5B21B6] hover:bg-purple-50' },
+                { id: 'buy', labelEn: 'Buy', labelHi: 'खरीदें', activeCls: 'border-[#DB2777] bg-[#DB2777] text-white shadow-xs', idleCls: 'border-pink-200/80 bg-pink-50/60 text-[#9D174D] hover:bg-pink-50' },
+                { id: 'repair', labelEn: 'Repair', labelHi: 'रिपेयर', activeCls: 'border-[#0284C7] bg-[#0284C7] text-white shadow-xs', idleCls: 'border-cyan-200/80 bg-cyan-50/60 text-[#0369A1] hover:bg-cyan-50' },
+                { id: 'warranty', labelEn: 'Warranty', labelHi: 'वारंटी', activeCls: 'border-[#059669] bg-[#059669] text-white shadow-xs', idleCls: 'border-emerald-200/80 bg-emerald-50/60 text-[#047857] hover:bg-emerald-50' },
+              ].map((tab) => {
+                const isActive = mode === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      if (mode !== tab.id) {
+                        snapshotCards()
+                        onSelectService?.(tab.id)
+                      }
+                    }}
+                    className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[12.5px] font-extrabold transition active:scale-95 ${
+                      isActive ? tab.activeCls : tab.idleCls
+                    }`}
+                  >
+                    {lang === 'hi' ? tab.labelHi : tab.labelEn}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2.5">
+              <div className="flex h-9 w-[min(24vw,300px)] items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 transition focus-within:border-purple-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-purple-100">
+                <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 ${cfg.accentText}`} fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+                </svg>
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => {
+                    snapshotCards()
+                    setQuery(e.target.value)
+                  }}
+                  placeholder={lang === 'en' ? cfg.searchEn : cfg.searchHi}
+                  className="w-full bg-transparent text-[12.5px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                />
+                {query && (
+                  <button type="button" onClick={() => setQuery('')} className="cursor-pointer text-xs font-bold text-slate-400 hover:text-slate-700" aria-label="Clear search">×</button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                data-nav-target="cart"
+                onClick={onOpenCart}
+                aria-label="Open cart"
+                className="relative flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-[12.5px] font-extrabold text-slate-800 shadow-2xs transition hover:bg-slate-50 active:scale-95"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.1">
+                  <path d="M3 4h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.5a1.5 1.5 0 0 0 1.4-1.1L20.5 7H6" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="10" cy="19" r="1.4" fill="currentColor" />
+                  <circle cx="17" cy="19" r="1.4" fill="currentColor" />
+                </svg>
+                <span>{lang === 'hi' ? 'कार्ट' : 'Cart'}</span>
+                {Number(cartCount) > 0 && (
+                  <span className="flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-black text-white">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div>
+          <div className="flex items-center justify-between gap-2 lg:hidden">
             <div className="min-w-0">
               <h2
                 data-brand-heading
@@ -698,6 +825,27 @@ export function CategoriesPage({
             </div>
 
             <div className="flex items-center gap-2">
+              {isDesktopBrandSellView && (
+                <div className="hidden h-10 w-[min(28vw,420px)] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 lg:flex">
+                  <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 ${cfg.accentText}`} fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+                  </svg>
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => {
+                      snapshotCards()
+                      setQuery(e.target.value)
+                    }}
+                    placeholder={lang === 'en' ? cfg.searchEn : cfg.searchHi}
+                    className="w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                  />
+                  {query && (
+                    <button type="button" onClick={() => setQuery('')} className="cursor-pointer text-xs font-bold text-slate-400 hover:text-slate-600" aria-label="Clear search">×</button>
+                  )}
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -705,7 +853,7 @@ export function CategoriesPage({
                   if (searchOpen) setQuery('')
                 }}
                 aria-label="Search categories"
-                className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-800 transition ${cfg.hoverBg} active:scale-95`}
+                className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-800 transition ${cfg.hoverBg} active:scale-95 ${isDesktopBrandSellView ? 'lg:hidden' : ''}`}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -750,7 +898,7 @@ export function CategoriesPage({
           </div>
 
           {/* Dynamic Mode Switcher with Sliding Active Pill: Sell | Buy | Repair */}
-          <div className="relative mt-2.5 grid grid-cols-3 rounded-xl bg-slate-100 p-1 sm:max-w-sm">
+          <div className={`relative mt-2.5 grid grid-cols-3 rounded-xl bg-slate-100 p-1 sm:max-w-sm ${isDesktopBrandSellView ? 'lg:hidden' : ''}`}>
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-white shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
@@ -782,7 +930,7 @@ export function CategoriesPage({
           {/* Buy Condition Filter Pills (synced directly with Buy Phone home!) */}
           {mode === 'buy' && (
             <div
-              className={`mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 transition-all duration-300 ease-out [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+              className={`mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 transition-all duration-300 ease-out [scrollbar-width:none] lg:mt-2.5 lg:border-t lg:border-slate-100 lg:pt-2 lg:pb-0.5 [&::-webkit-scrollbar]:hidden ${
                 paneReady ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-1 scale-95 opacity-0'
               }`}
             >
@@ -814,7 +962,7 @@ export function CategoriesPage({
           {/* Repair Part Filter Pills — synced with left rail & shows Part + ₹150 breakdown */}
           {mode === 'repair' && (
             <div
-              className={`mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 transition-all duration-300 ease-out [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+              className={`mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 transition-all duration-300 ease-out [scrollbar-width:none] lg:mt-2.5 lg:border-t lg:border-slate-100 lg:pt-2 lg:pb-0.5 [&::-webkit-scrollbar]:hidden ${
                 paneReady ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-1 scale-95 opacity-0'
               }`}
             >
@@ -852,7 +1000,7 @@ export function CategoriesPage({
 
           {/* Expandable Inline Search with Smooth Keystroke FLIP Sorting */}
           {searchOpen && (
-            <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <div className={`mt-2.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 ${isDesktopBrandSellView ? 'lg:hidden' : ''}`}>
               <svg
                 viewBox="0 0 24 24"
                 className={`h-4 w-4 shrink-0 ${cfg.accentText}`}
@@ -890,9 +1038,10 @@ export function CategoriesPage({
           )}
         </div>
       </div>
+      </div>
 
       {/* Main Split-Pane Content */}
-      <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 overflow-hidden">
+      <div className={`mx-auto flex min-h-0 w-full max-w-6xl flex-1 overflow-hidden ${isDesktopBrandSellView ? 'lg:max-w-none' : ''}`}>
         {/* Left Vertical Rail */}
         <aside
           aria-label="Category rail"
@@ -952,7 +1101,7 @@ export function CategoriesPage({
         {/* Right Dynamic Grid with Smooth FLIP & Section Slide Motion */}
         <div
           ref={rightScrollRef}
-          className="flex-1 overflow-y-auto bg-white px-3 pt-3.5 pb-24 sm:px-5 md:px-6 md:pt-5 md:pb-8"
+          className={`flex-1 overflow-y-auto bg-white px-3 pt-3.5 pb-24 sm:px-5 md:px-6 md:pt-5 md:pb-8 ${isDesktopBrandSellView ? 'lg:px-10 lg:pt-7 xl:px-14' : ''}`}
         >
           {sections.length === 0 ? (
             <div className="my-10 rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-10 text-center">
@@ -974,20 +1123,78 @@ export function CategoriesPage({
             >
               {sections.map((section, sectionIdx) => (
                 <section key={section.id}>
-                  <h3
-                    style={{
-                      transitionDelay: `${Math.min(sectionIdx * 40, 120)}ms`,
-                    }}
-                    className={`mb-3 text-[14.5px] font-extrabold tracking-tight text-slate-900 transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-base md:text-lg ${
-                      paneReady
-                        ? 'translate-x-0 scale-100 opacity-100'
-                        : '-translate-x-2 scale-95 opacity-0'
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h3
+                      style={{
+                        transitionDelay: `${Math.min(sectionIdx * 40, 120)}ms`,
+                      }}
+                      className={`text-[14.5px] font-extrabold tracking-tight text-slate-900 transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-base md:text-lg ${
+                        isDesktopBrandSellView ? 'lg:text-2xl lg:font-black' : ''
+                      } ${
+                        paneReady
+                          ? 'translate-x-0 scale-100 opacity-100'
+                          : '-translate-x-2 scale-95 opacity-0'
+                      }`}
+                    >
+                      {lang === 'en' ? section.titleEn : section.titleHi}
+                    </h3>
+
+                    {isDesktopBrandSellView && sectionIdx === 0 && (
+                      <div
+                        role="group"
+                        aria-label="Layout view"
+                        className="hidden items-center gap-1 rounded-xl border border-slate-200/90 bg-slate-50 p-1 lg:inline-flex"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            snapshotCards()
+                            setDesktopView('grid')
+                          }}
+                          className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                            desktopView === 'grid'
+                              ? `bg-white ${cfg.desktopToggleActive} shadow-xs ring-1 ring-slate-200/80`
+                              : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.1">
+                            <rect x="4" y="4" width="6.5" height="6.5" rx="1.4" />
+                            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4" />
+                            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4" />
+                            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4" />
+                          </svg>
+                          <span>{lang === 'en' ? 'Grid' : 'ग्रिड'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            snapshotCards()
+                            setDesktopView('list')
+                          }}
+                          className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                            desktopView === 'list'
+                              ? `bg-white ${cfg.desktopToggleActive} shadow-xs ring-1 ring-slate-200/80`
+                              : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.1">
+                            <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" strokeLinecap="round" />
+                          </svg>
+                          <span>{lang === 'en' ? 'List' : 'लिस्ट'}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div
+                    className={`grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5 ${
+                      isDesktopBrandSellView
+                        ? desktopView === 'list'
+                          ? 'lg:grid-cols-1 lg:gap-3 xl:grid-cols-2 xl:gap-3.5'
+                          : 'lg:grid-cols-3 lg:gap-5 xl:grid-cols-4 xl:gap-6'
+                        : ''
                     }`}
                   >
-                    {lang === 'en' ? section.titleEn : section.titleHi}
-                  </h3>
-
-                  <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5">
                     {section.items.map((item, itemIdx) => {
                       const priceLabel =
                         mode === 'buy'
@@ -1004,6 +1211,23 @@ export function CategoriesPage({
 
                       const cardKey = `${section.id}-${item.id}`
                       const staggerMs = query ? 0 : Math.min((sectionIdx * 4 + itemIdx) * 18, 220)
+                      const isDesktopList = isDesktopBrandSellView && desktopView === 'list'
+                      const cardMeta = isDesktopBrandSellView && !item.isFilterJump && mode !== 'repair'
+                        ? getBuyProductDetails(item)
+                        : null
+                      const desktopPopular =
+                        mode === 'repair' && item.partPriceText
+                          ? `Part ${item.partPriceText} + ₹${item.serviceCharge || SERVICE_CHARGE} service`
+                          : item.category !== 'audio' && cardMeta?.specs?.baseRam && item.popular && item.popular.includes('•')
+                            ? (() => {
+                                const parts = item.popular.split('•').map((s) => s.trim())
+                                if (item.popular.toLowerCase().includes('ram') || parts.some((p) => p.includes('/'))) {
+                                  return item.popular
+                                }
+                                return `${parts[0]} • ${cardMeta.specs.baseRam} RAM • ${parts.slice(1).join(' • ')}`
+                              })()
+                            : item.popular
+
                       return (
                         <button
                           key={cardKey}
@@ -1030,6 +1254,12 @@ export function CategoriesPage({
                             transitionDelay: query ? '0ms' : `${staggerMs}ms`,
                           }}
                           className={`group relative flex cursor-pointer flex-col items-center text-center will-change-transform active:scale-95 ${
+                            isDesktopBrandSellView
+                              ? isDesktopList
+                                ? `lg:flex-row lg:items-center lg:gap-4 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-slate-200/90 lg:bg-white lg:p-3 lg:text-left lg:shadow-2xs lg:hover:-translate-y-0.5 ${cfg.desktopListHover}`
+                                : `lg:items-stretch lg:overflow-hidden lg:rounded-2xl lg:border lg:border-slate-200/90 lg:bg-white lg:p-0 lg:text-left lg:shadow-2xs lg:hover:-translate-y-1 ${cfg.desktopCardHover}`
+                              : ''
+                          } ${
                             paneReady
                               ? 'translate-y-0 scale-100 opacity-100 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]'
                               : 'translate-y-4 scale-[0.82] opacity-0'
@@ -1037,6 +1267,12 @@ export function CategoriesPage({
                         >
                           <div
                             className={`relative w-full overflow-hidden rounded-2xl border bg-[#F7F6FB] pt-2 pb-6 shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition group-hover:shadow-md ${
+                              isDesktopBrandSellView
+                                ? isDesktopList
+                                  ? `lg:h-20 lg:w-20 lg:shrink-0 lg:rounded-xl lg:border-0 ${cfg.desktopImgStage} lg:p-1.5 lg:shadow-none`
+                                  : `lg:rounded-none lg:border-0 ${cfg.desktopImgStage} lg:pt-5 lg:pb-4 lg:shadow-none`
+                                : ''
+                            } ${
                               mode === 'buy' && buyCondition !== 'all' && item.conditionTag === buyCondition
                                 ? 'border-pink-400 ring-2 ring-pink-200'
                                 : 'border-slate-100 group-hover:border-slate-300'
@@ -1054,7 +1290,15 @@ export function CategoriesPage({
                                 {item.time}
                               </span>
                             )}
-                            <div className="mx-auto flex aspect-square w-[82%] max-w-[92px] items-center justify-center">
+                            <div
+                              className={`mx-auto flex aspect-square w-[82%] max-w-[92px] items-center justify-center ${
+                                isDesktopBrandSellView
+                                  ? isDesktopList
+                                    ? 'lg:h-full lg:w-full lg:max-w-none'
+                                    : 'lg:aspect-[4/3] lg:w-full lg:max-w-[200px]'
+                                  : ''
+                              }`}
+                            >
                               <img
                                 src={item.image}
                                 alt={item.name}
@@ -1062,23 +1306,95 @@ export function CategoriesPage({
                               />
                             </div>
                             <span
-                              className={`absolute inset-x-0 bottom-0 bg-gradient-to-r px-1 py-1 text-[9.5px] leading-none font-bold text-white sm:text-[10.5px] ${cfg.stripGrad}`}
+                              className={`absolute inset-x-0 bottom-0 bg-gradient-to-r px-1 py-1 text-[9.5px] leading-none font-bold text-white sm:text-[10.5px] ${cfg.stripGrad} ${
+                                isDesktopBrandSellView ? 'lg:hidden' : ''
+                              }`}
                             >
                               {priceLabel}
                             </span>
                           </div>
 
-                          <span className="mt-1.5 text-[11px] leading-tight font-bold text-slate-800 sm:text-xs md:text-[13px]">
+                          {/* Mobile / non-brand-sell text layout (100% untouched!) */}
+                          <span
+                            className={`mt-1.5 text-[11px] leading-tight font-bold text-slate-800 sm:text-xs md:text-[13px] ${
+                              isDesktopBrandSellView ? 'lg:hidden' : ''
+                            }`}
+                          >
                             {item.name}
                           </span>
                           {mode === 'repair' && item.partPriceText ? (
-                            <span className="mt-0.5 rounded-full bg-cyan-50 px-1.5 py-0.5 text-[8.5px] leading-none font-bold text-[#0E7490] sm:text-[9.5px]">
+                            <span className="mt-0.5 rounded-full bg-cyan-50 px-1.5 py-0.5 text-[8.5px] leading-none font-bold text-[#0E7490] sm:text-[9.5px] lg:hidden">
                               Part {item.partPriceText} + ₹{item.serviceCharge || SERVICE_CHARGE}
                             </span>
                           ) : (
-                            <span className="mt-0.5 line-clamp-1 text-[9.5px] font-medium text-slate-500 sm:text-[10.5px]">
+                            <span
+                              className={`mt-0.5 line-clamp-1 text-[9.5px] font-medium text-slate-500 sm:text-[10.5px] ${
+                                isDesktopBrandSellView ? 'lg:hidden' : ''
+                              }`}
+                            >
                               {item.popular}
                             </span>
+                          )}
+
+                          {/* Clean Modern Desktop Brand Sell Card Content (No bulky purple button!) */}
+                          {isDesktopBrandSellView && (
+                            <div
+                              className={`hidden w-full ${
+                                isDesktopList
+                                  ? 'lg:flex lg:flex-1 lg:items-center lg:justify-between lg:gap-4 lg:pr-2'
+                                  : 'lg:flex lg:flex-col lg:p-4'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="truncate text-[15px] font-extrabold tracking-tight text-slate-900">
+                                    {item.name}
+                                  </p>
+                                  {cardMeta && !isDesktopList && (
+                                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] leading-none font-extrabold text-white">
+                                      {cardMeta.rating} ★
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 truncate text-[12px] font-medium text-slate-500">
+                                  {desktopPopular}
+                                </p>
+                                {cardMeta && (
+                                  <div className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                                    {isDesktopList && (
+                                      <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] leading-none font-extrabold text-white">
+                                        {cardMeta.rating} ★
+                                      </span>
+                                    )}
+                                    <span className="tabular-nums">
+                                      ({cardMeta.reviewCount.toLocaleString('en-IN')} reviews)
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+
+                              <div
+                                className={`flex items-center justify-between gap-2 ${
+                                  isDesktopList
+                                    ? 'lg:shrink-0 lg:gap-4'
+                                    : 'mt-3.5 border-t border-slate-100 pt-3'
+                                }`}
+                              >
+                                <div className={isDesktopList ? 'text-right' : ''}>
+                                  <span className="block text-[10px] font-bold tracking-wide text-slate-400 uppercase">
+                                    {lang === 'en' ? cfg.desktopPriceLabelEn : cfg.desktopPriceLabelHi}
+                                  </span>
+                                  <span className={`text-[15.5px] font-black tracking-tight tabular-nums ${cfg.desktopPriceCls}`}>
+                                    {priceLabel}
+                                  </span>
+                                </div>
+
+                                <span className={`inline-flex h-8.5 items-center gap-1 rounded-full px-3.5 text-[12px] font-extrabold ring-1 transition-all duration-200 ${cfg.desktopCtaCls}`}>
+                                  <span>{lang === 'en' ? cfg.desktopCtaEn : cfg.desktopCtaHi}</span>
+                                  <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
+                                </span>
+                              </div>
+                            </div>
                           )}
                         </button>
                       )

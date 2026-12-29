@@ -71,7 +71,7 @@ function App() {
   })
   const [recentItems, setRecentItems] = useState(() => {
     try {
-      return (JSON.parse(localStorage.getItem('phonecity_recent_views') || '[]') || []).slice(0, 3)
+      return (JSON.parse(localStorage.getItem('phonecity_recent_views') || '[]') || []).slice(0, 20)
     } catch {
       return []
     }
@@ -117,6 +117,10 @@ function App() {
   const [liveAlert, setLiveAlert] = useState(null)
   const liveAlertTimerRef = useRef(null)
   const [toast, setToast] = useState('')
+  const [navFly, setNavFly] = useState(null)
+  const [cartBump, setCartBump] = useState(false)
+  const [ordersBump, setOrdersBump] = useState(false)
+  const navFlyTimersRef = useRef([])
   const [viewEntered, setViewEntered] = useState(true)
   const [serviceTransition, setServiceTransition] = useState(null)
   const [headingGlow, setHeadingGlow] = useState(false)
@@ -128,8 +132,62 @@ function App() {
   useEffect(() => {
     return () => {
       fxTimersRef.current.forEach(clearTimeout)
+      navFlyTimersRef.current.forEach(clearTimeout)
     }
   }, [])
+
+  // Silky flying card into visible DesktopHeader Cart or Orders icon on ANY booking / add action
+  const launchNavFly = ({ src, target = 'cart', skipFly = false }) => {
+    if (window.innerWidth < 768) return
+    const triggerBump = () => {
+      if (target === 'orders') {
+        setOrdersBump(true)
+        navFlyTimersRef.current.push(setTimeout(() => setOrdersBump(false), 650))
+      } else {
+        setCartBump(true)
+        navFlyTimersRef.current.push(setTimeout(() => setCartBump(false), 650))
+      }
+    }
+
+    if (skipFly || !src) {
+      triggerBump()
+      return
+    }
+
+    // Small delay so if page just switched back from an overlay, DesktopHeader is mounted & visible
+    const run = () => {
+      const candidates = Array.from(document.querySelectorAll(`[data-nav-target="${target}"]`))
+      const btn = candidates.find((el) => {
+        const r = el.getBoundingClientRect()
+        return r.width > 0 && r.height > 0 && r.top >= -10 && r.bottom <= window.innerHeight
+      })
+      if (!btn) {
+        triggerBump()
+        return
+      }
+      const endRect = btn.getBoundingClientRect()
+      const size = 96
+      const startX = window.innerWidth / 2 - size / 2
+      const startY = Math.min(window.innerHeight * 0.48, 360) - size / 2
+      const endX = endRect.left + endRect.width / 2 - size / 2
+      const endY = endRect.top + endRect.height / 2 - size / 2
+      const id = `nf-${Date.now()}-${Math.random()}`
+
+      setNavFly({ id, src, target, size, startX, startY, endX, endY, go: false })
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setNavFly((cur) => (cur && cur.id === id ? { ...cur, go: true } : cur))
+        })
+      })
+      navFlyTimersRef.current.push(
+        setTimeout(() => {
+          setNavFly((cur) => (cur && cur.id === id ? null : cur))
+          triggerBump()
+        }, 720),
+      )
+    }
+    requestAnimationFrame(() => requestAnimationFrame(run))
+  }
 
   // Auto-detect real user location on first website visit (silently via GPS / IP fallback)
   useEffect(() => {
@@ -294,6 +352,7 @@ function App() {
       targetTab: 'account',
       targetService: order.orderType || 'sell',
     })
+    launchNavFly({ src: order.image, target: 'orders' })
   }
 
   const updateOrder = (refId, patch) => {
@@ -332,7 +391,7 @@ function App() {
     return () => cancelAnimationFrame(id)
   }, [activeTab, activeService])
 
-  const addToCart = (entry) => {
+  const addToCart = (entry, opts = {}) => {
     setCartItems((prev) => {
       const idx = prev.findIndex((c) => c.id === entry.id)
       const updated =
@@ -353,6 +412,7 @@ function App() {
       body: `${entry.name} — ₹${Math.round(entry.price || 0).toLocaleString('en-IN')}`,
       targetTab: 'cart',
     })
+    launchNavFly({ src: entry.image, target: 'cart', skipFly: Boolean(opts.skipFly) })
   }
 
   const updateCartQty = (id, delta) => {
@@ -463,13 +523,26 @@ function App() {
     pushNavState({ tab: 'categories', service: svc, section: nextSection, quoteId: null, fullQuoteId: null })
   }
 
+  const clearActiveOverlays = () => {
+    setQuoteItem(null)
+    setBuyItem(null)
+    setRepairBookingItem(null)
+    setSelectedBrand(null)
+    setShowLocationSheet(false)
+    setShowMenu(false)
+    setShowAboutModal(false)
+  }
+
   const handleSelectService = (serviceId, openCatalogForOther = false, sourceRect = null) => {
+    const hadOverlay = Boolean(quoteItem || buyItem || repairBookingItem || selectedBrand)
     const wasAllHome = isDesktopAllHome
+    clearActiveOverlays()
     setIsDesktopAllHome(false)
     const resolvedTarget = serviceId === 'quote' ? 'warranty' : serviceId
     const isMajorSwitch =
       openCatalogForOther &&
       sourceRect &&
+      !hadOverlay &&
       (serviceId === 'sell' || serviceId === 'buy' || serviceId === 'repair' || serviceId === 'warranty') &&
       (serviceId !== activeService || activeTab !== 'home' || wasAllHome)
 
@@ -520,10 +593,15 @@ function App() {
     }
 
     setActiveService(serviceId)
+    fxTimersRef.current.forEach(clearTimeout)
+    fxTimersRef.current = []
+    setServiceTransition(null)
+    setViewEntered(true)
+    setHeadingGlow(false)
     if (openCatalogForOther && (serviceId === 'buy' || serviceId === 'repair' || serviceId === 'sell' || serviceId === 'warranty')) {
       setActiveTab('home')
       window.scrollTo({ top: 0, behavior: 'instant' })
-      pushNavState({ tab: 'home', service: serviceId, quoteId: null })
+      pushNavState({ tab: 'home', service: serviceId, quoteId: null, fullQuoteId: null, buyId: null, repairId: null, location: false, menu: false })
       return
     }
     if (openCatalogForOther && serviceId === 'quote') {
@@ -531,7 +609,7 @@ function App() {
       setActiveTab('categories')
       setActiveService('sell')
       window.scrollTo({ top: 0, behavior: 'instant' })
-      pushNavState({ tab: 'categories', service: 'sell', section: 'for-you', quoteId: null })
+      pushNavState({ tab: 'categories', service: 'sell', section: 'for-you', quoteId: null, fullQuoteId: null, buyId: null, repairId: null, location: false, menu: false })
       triggerToast('Select a device for 60s Quote')
       return
     }
@@ -555,7 +633,7 @@ function App() {
       viewedAt: Date.now(),
     }
     setRecentItems((prev) => {
-      const next = [entry, ...prev.filter((r) => !(r.id === entry.id && r.mode === entry.mode))].slice(0, 3)
+      const next = [entry, ...prev.filter((r) => !(r.id === entry.id && r.mode === entry.mode))].slice(0, 20)
       try {
         localStorage.setItem('phonecity_recent_views', JSON.stringify(next))
       } catch {
@@ -689,8 +767,15 @@ function App() {
   }
 
   const selectTab = (tabId, nextSection) => {
+    const hadOverlay = Boolean(quoteItem || buyItem || repairBookingItem || selectedBrand || showLocationSheet || showMenu || showAboutModal)
     const sectionToUse = nextSection ?? (tabId === 'categories' ? 'for-you' : categorySection)
-    if (tabId === activeTab && sectionToUse === categorySection && !categoryQuery) return
+    if (!hadOverlay && tabId === activeTab && sectionToUse === categorySection && !categoryQuery) return
+    clearActiveOverlays()
+    fxTimersRef.current.forEach(clearTimeout)
+    fxTimersRef.current = []
+    setServiceTransition(null)
+    setViewEntered(true)
+    setHeadingGlow(false)
     setCategoryQuery('')
     setCategoryRepairFilter('all')
     setCategorySection(sectionToUse)
@@ -702,6 +787,8 @@ function App() {
       section: sectionToUse,
       quoteId: null,
       fullQuoteId: null,
+      buyId: null,
+      repairId: null,
       location: false,
       menu: false,
     })
@@ -785,7 +872,8 @@ function App() {
         />
       </div>
 
-      {/* Desktop Flipkart-Style 2-Row Header (md+ only) */}
+      {/* Desktop Flipkart-Style 2-Row Header (md+ only — hidden only inside Categories browsing grid, shown on Quote/Buy/Repair & all other pages!) */}
+      {(activeTab !== 'categories' || Boolean(quoteItem || buyItem || repairBookingItem)) && (
       <DesktopHeader
         lang={lang}
         onChangeLang={setLang}
@@ -793,12 +881,19 @@ function App() {
         activeTab={activeTab}
         onSelectTab={selectTab}
         activeService={activeService}
+        isQuoteOpen={Boolean(quoteItem)}
         isAllHome={isDesktopAllHome}
         onSelectHome={() => {
+          clearActiveOverlays()
+          fxTimersRef.current.forEach(clearTimeout)
+          fxTimersRef.current = []
+          setServiceTransition(null)
+          setViewEntered(true)
+          setHeadingGlow(false)
           setIsDesktopAllHome(true)
           setActiveTab('home')
           window.scrollTo({ top: 0, behavior: 'instant' })
-          pushNavState({ tab: 'home', service: activeService, quoteId: null, fullQuoteId: null })
+          pushNavState({ tab: 'home', service: activeService, quoteId: null, fullQuoteId: null, buyId: null, repairId: null, location: false, menu: false })
         }}
         onSelectService={handleSelectService}
         location={location}
@@ -822,10 +917,13 @@ function App() {
         coinCount={coinCount}
         cartCount={totalCartCount}
         unreadCount={unreadNotifications}
+        cartBump={cartBump}
+        ordersBump={ordersBump}
       />
+      )}
 
       <div
-        className={`flex flex-1 flex-col transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${serviceTransition
+        className={`${quoteItem ? 'hidden' : buyItem ? 'flex flex-1 flex-col lg:hidden' : 'flex flex-1 flex-col'} transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${serviceTransition
           ? 'blur-[2.5px] opacity-80'
           : activeTab === 'categories' && !viewEntered
             ? 'translate-y-4 opacity-0'
@@ -927,6 +1025,11 @@ function App() {
             location={location}
             detectedLocation={detectedLocation}
             cartCount={totalCartCount}
+            onBackHome={() => {
+              setIsDesktopAllHome(true)
+              selectTab('home')
+            }}
+            onSelectService={(svc) => handleSelectService(svc, false)}
             onOpenCart={() => {
               selectTab('cart')
               triggerToast(totalCartCount > 0 ? `${totalCartCount} item(s) in your Cart` : 'Your Cart is empty')
@@ -952,6 +1055,10 @@ function App() {
             buyCondition={buyCondition}
             onChangeBuyCondition={setBuyCondition}
             onSelectService={(svc) => handleSelectService(svc, false)}
+            onBackHome={() => {
+              setIsDesktopAllHome(true)
+              selectTab('home')
+            }}
             onSelectItem={openQuote}
             cartCount={totalCartCount}
             onOpenCart={() => {
@@ -1004,7 +1111,7 @@ function App() {
               onClear={clearRecentlyViewed}
               className="pb-2"
             />
-            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} />
+            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} onOpenRewards={() => selectTab('rewards')} />
             <Footer t={t} location={location} />
           </>
         ) : activeService === 'buy' ? (
@@ -1036,7 +1143,7 @@ function App() {
               onClear={clearRecentlyViewed}
               className="pb-2"
             />
-            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} />
+            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} onOpenRewards={() => selectTab('rewards')} />
             <Footer t={t} location={location} />
           </>
         ) : activeService === 'warranty' ? (
@@ -1066,7 +1173,7 @@ function App() {
               onClear={clearRecentlyViewed}
               className="pb-2"
             />
-            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} />
+            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} onOpenRewards={() => selectTab('rewards')} />
             <Footer t={t} location={location} />
           </>
         ) : activeService === 'repair' ? (
@@ -1119,7 +1226,7 @@ function App() {
               onClear={clearRecentlyViewed}
               className="pb-2"
             />
-            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} />
+            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} onOpenRewards={() => selectTab('rewards')} />
             <Footer t={t} location={location} />
           </>
         ) : (
@@ -1150,20 +1257,20 @@ function App() {
               onClear={clearRecentlyViewed}
               className="pb-2"
             />
-            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} />
+            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} onOpenRewards={() => selectTab('rewards')} />
             <Footer t={t} location={location} />
           </>
         )}
       </div>
 
-      <BottomNav
+      {!quoteItem && <BottomNav
         activeTab={activeTab}
         activeService={activeService}
         onSelectTab={selectTab}
         onTriggerToast={triggerToast}
         cartCount={totalCartCount}
         t={t}
-      />
+      />}
 
       {toast && (
         <div className="fixed bottom-20 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded-full bg-slate-900/90 px-4 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur md:bottom-6 md:text-sm">
@@ -1254,7 +1361,7 @@ function App() {
             }
             setLiveAlert(null)
           }}
-          className="fixed inset-x-3 top-3 z-[120] mx-auto flex max-w-md cursor-pointer items-center gap-3 rounded-2xl border border-purple-200 bg-white/95 p-3 shadow-2xl backdrop-blur transition active:scale-[0.98]"
+          className="fixed inset-x-3 top-3 z-[120] mx-auto flex max-w-md cursor-pointer items-center gap-3 rounded-2xl border border-purple-200 bg-white/95 p-3 shadow-2xl backdrop-blur transition hover:shadow-[0_18px_40px_rgba(15,23,42,0.16)] active:scale-[0.98] md:inset-x-auto md:top-auto md:right-6 md:bottom-6 md:mx-0 md:w-[360px]"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-lg">
             🔔
@@ -1331,7 +1438,7 @@ function App() {
           location={location}
           cartCount={totalCartCount}
           onClose={() => closeTopOverlay(() => setBuyItem(null))}
-          onAddToCart={(entry) => addToCart(entry)}
+          onAddToCart={(entry) => addToCart(entry, { skipFly: true })}
           onBuyNow={(entry) => {
             addToCart(entry)
             setBuyItem(null)
@@ -1381,6 +1488,31 @@ function App() {
           }}
           onTriggerToast={triggerToast}
         />
+      )}
+
+      {/* Global Desktop Flying Item -> Navbar Cart / Orders Animation */}
+      {navFly && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none fixed top-0 left-0 z-[130] flex items-center justify-center rounded-2xl border-2 bg-white p-2 will-change-transform ${
+            navFly.target === 'orders'
+              ? 'border-sky-400 shadow-[0_20px_48px_rgba(14,165,233,0.45)]'
+              : 'border-rose-400 shadow-[0_20px_48px_rgba(244,63,94,0.45)]'
+          }`}
+          style={{
+            width: `${navFly.size}px`,
+            height: `${navFly.size}px`,
+            transform: navFly.go
+              ? `translate3d(${navFly.endX}px, ${navFly.endY}px, 0) scale(0.18) rotate(-10deg)`
+              : `translate3d(${navFly.startX}px, ${navFly.startY}px, 0) scale(1) rotate(0deg)`,
+            opacity: navFly.go ? 0.3 : 1,
+            transition: navFly.go
+              ? 'transform 700ms cubic-bezier(0.32, 0.04, 0.25, 1), opacity 700ms ease-in'
+              : 'none',
+          }}
+        >
+          <img src={navFly.src} alt="" className="h-full w-full object-contain mix-blend-multiply" />
+        </div>
       )}
 
       {/* Full-Screen Interactive Sell Quote Calculator (Phones + Laptops + Earbuds!) */}

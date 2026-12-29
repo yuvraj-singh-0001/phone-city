@@ -108,9 +108,9 @@ export function RewardsPage({
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] w-full flex-1 flex-col bg-slate-100/85 pb-24 md:pb-12">
-      {/* Clean Dedicated Sticky Header */}
-      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-3 py-3 sm:px-5">
+      {/* Clean Dedicated Sticky Header (Inline on desktop so no stacked navbar!) */}
+      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur lg:static lg:border-b-0 lg:bg-transparent lg:pt-5 lg:backdrop-blur-none">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-3 py-3 sm:px-5 lg:max-w-4xl lg:px-8 lg:pb-1">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -134,7 +134,7 @@ export function RewardsPage({
         </div>
       </div>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-3 pt-3.5 sm:px-5">
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-3 pt-3.5 sm:px-5 lg:max-w-4xl lg:px-8">
         {/* Premium Coin Balance Hero */}
         <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#3B0764] via-[#5B21B6] to-[#B45309] p-5 text-white shadow-lg">
           <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-amber-300/25 blur-2xl" />

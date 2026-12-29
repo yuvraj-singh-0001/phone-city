@@ -101,7 +101,7 @@ const FILTER_TABS = [
   { id: 'warranty', label: 'Warranty' },
 ]
 
-export function CustomerReviewsStrip({ lang = 'en', onTriggerToast }) {
+export function CustomerReviewsStrip({ lang = 'en', onTriggerToast, onOpenRewards }) {
   const [filter, setFilter] = useState('all')
   const [showWrite, setShowWrite] = useState(false)
   const [userReviews, setUserReviews] = useState(() => {
@@ -162,20 +162,20 @@ export function CustomerReviewsStrip({ lang = 'en', onTriggerToast }) {
   return (
     <section
       aria-label="Customer reviews"
-      className="mx-auto w-full max-w-6xl px-3 pt-4 pb-4 sm:px-6 md:max-w-none md:px-4 md:pt-6 lg:px-8 xl:px-12"
+      className="mx-auto w-full max-w-6xl px-3 pt-4 pb-4 sm:px-6 md:max-w-none md:px-4 md:pt-6 lg:px-8 lg:pt-9 lg:pb-10 xl:px-12"
     >
       {/* Header Row */}
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 lg:mb-5">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-[15.5px] font-extrabold tracking-tight text-slate-900 sm:text-lg">
+            <h3 className="text-[15.5px] font-extrabold tracking-tight text-slate-900 sm:text-lg lg:text-3xl">
               {lang === 'hi' ? 'कस्टमर रिव्यूज़' : 'What Customers Say'}
             </h3>
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-black text-amber-800">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-black text-amber-800 lg:px-3 lg:py-1.5 lg:text-base">
               {avgRating} ★
             </span>
           </div>
-          <p className="text-[11px] font-medium text-slate-500">
+          <p className="mt-1 text-[11px] font-medium text-slate-500 lg:text-sm">
             {lang === 'hi'
               ? 'असली और ईमानदार अनुभव (Buy • Sell • Repair • Warranty)'
               : 'Real honest reviews — good & critical — across all services'}
@@ -185,14 +185,14 @@ export function CustomerReviewsStrip({ lang = 'en', onTriggerToast }) {
         <button
           type="button"
           onClick={() => setShowWrite(true)}
-          className="cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-extrabold text-slate-800 shadow-2xs transition hover:bg-slate-50 active:scale-95"
+          className="cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-extrabold text-slate-800 shadow-2xs transition hover:bg-slate-50 active:scale-95 lg:px-5 lg:py-3 lg:text-sm"
         >
           + Write Review
         </button>
       </div>
 
       {/* Filter Pills */}
-      <div className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mb-5 lg:gap-2.5">
         {FILTER_TABS.map((t) => {
           const active = filter === t.id
           return (
@@ -200,7 +200,7 @@ export function CustomerReviewsStrip({ lang = 'en', onTriggerToast }) {
               key={t.id}
               type="button"
               onClick={() => setFilter(t.id)}
-              className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-extrabold transition active:scale-95 ${
+              className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-extrabold transition active:scale-95 lg:px-5 lg:py-2 lg:text-sm ${
                 active
                   ? 'border-slate-900 bg-slate-900 text-white'
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -213,54 +213,54 @@ export function CustomerReviewsStrip({ lang = 'en', onTriggerToast }) {
       </div>
 
       {/* Smooth Horizontal Scroll Review Cards */}
-      <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:gap-5 lg:pb-4">
         {visible.map((rev) => {
           const meta = SERVICE_META[rev.service] || SERVICE_META.buy
           const isLow = rev.rating <= 3
           return (
             <article
               key={rev.id}
-              className={`flex w-[262px] shrink-0 flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-xs sm:w-[290px] ${
+              className={`flex w-[262px] shrink-0 flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-xs sm:w-[290px] lg:w-[390px] lg:rounded-3xl lg:p-6 ${
                 isLow ? 'border-amber-200/90' : 'border-slate-200/90'
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-black text-amber-300">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-black text-amber-300 lg:h-11 lg:w-11 lg:text-base">
                       {rev.name[0].toUpperCase()}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-[12.5px] font-extrabold text-slate-900">
+                      <p className="truncate text-[12.5px] font-extrabold text-slate-900 lg:text-base">
                         {rev.name}
                       </p>
-                      <p className="truncate text-[10px] font-medium text-slate-500">
+                      <p className="truncate text-[10px] font-medium text-slate-500 lg:text-xs">
                         {rev.city} • {rev.date}
                       </p>
                     </div>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold ${meta.cls}`}>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold lg:px-3 lg:py-1 lg:text-xs ${meta.cls}`}>
                     {meta.label}
                   </span>
                 </div>
 
                 {/* Star Rating */}
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  <span className={`text-[13px] tracking-tight ${isLow ? 'text-amber-500' : 'text-emerald-600'}`}>
+                <div className="mt-2 flex items-center justify-between gap-2 lg:mt-4">
+                  <span className={`text-[13px] tracking-tight lg:text-lg ${isLow ? 'text-amber-500' : 'text-emerald-600'}`}>
                     {'★'.repeat(rev.rating)}
                     <span className="text-slate-200">{'★'.repeat(5 - rev.rating)}</span>
                   </span>
-                  <span className="truncate text-[10px] font-bold text-slate-500">
+                  <span className="truncate text-[10px] font-bold text-slate-500 lg:text-xs">
                     {rev.item}
                   </span>
                 </div>
 
-                <p className="mt-2 text-[12px] leading-relaxed font-medium text-slate-700">
+                <p className="mt-2 text-[12px] leading-relaxed font-medium text-slate-700 lg:mt-4 lg:text-[15px] lg:leading-7">
                   “{rev.text}”
                 </p>
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[10px] font-bold">
+              <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[10px] font-bold lg:mt-5 lg:pt-4 lg:text-xs">
                 <span className="text-emerald-700">✓ Verified Customer</span>
                 <span className={isLow ? 'text-amber-600' : 'text-slate-400'}>
                   {rev.rating >= 4 ? 'Positive' : 'Honest Feedback'}
@@ -270,6 +270,39 @@ export function CustomerReviewsStrip({ lang = 'en', onTriggerToast }) {
           )
         })}
       </div>
+
+      <section className="mt-5 hidden overflow-hidden rounded-3xl bg-gradient-to-r from-[#21145A] via-[#4C1D95] to-[#7C3AED] text-white shadow-xl lg:block">
+        <div className="relative flex items-center justify-between gap-10 px-10 py-8 xl:px-14 xl:py-10">
+          <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full bg-fuchsia-300/15 blur-3xl" />
+          <div className="relative z-10 max-w-3xl">
+            <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold tracking-wide text-violet-100">
+              PHONE CITY REWARDS
+            </span>
+            <h3 className="mt-3 text-3xl font-black tracking-tight xl:text-4xl">
+              More Offers. More Rewards. The Phone City App Is Coming Soon.
+            </h3>
+            <p className="mt-3 max-w-2xl text-base leading-7 text-violet-100 xl:text-lg">
+              Discover Phone City offers and refer friends to earn rewards together. Scan the QR code to open our website on your phone. The app download will be available here soon.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenRewards}
+              className="mt-5 cursor-pointer rounded-xl bg-amber-300 px-5 py-3 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-amber-200 active:scale-95"
+            >
+              Explore Offers & Refer Friends <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <div className="relative z-10 flex shrink-0 flex-col items-center rounded-2xl bg-white p-4 text-center text-slate-900 shadow-xl">
+            <img
+              src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data=${encodeURIComponent(typeof window === 'undefined' ? '' : window.location.origin)}`}
+              alt="QR code to open Phone City on your phone"
+              className="h-40 w-40 rounded-lg object-contain xl:h-44 xl:w-44"
+            />
+            <span className="mt-2 text-xs font-extrabold tracking-wide">SCAN TO OPEN OUR WEBSITE</span>
+            <span className="mt-1 text-[11px] font-medium text-slate-500">App download coming soon</span>
+          </div>
+        </div>
+      </section>
 
       {/* Write Review Popup */}
       {showWrite && createPortal(

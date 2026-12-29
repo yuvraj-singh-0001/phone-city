@@ -6,7 +6,15 @@ import {
   detectCurrentLocation,
 } from '../../data/indiaLocations'
 
-export function CustomerPickupForm({ value, onChange, onError, invalidFields = [], onClearField }) {
+export function CustomerPickupForm({
+  value,
+  onChange,
+  onError,
+  invalidFields = [],
+  onClearField,
+  className = '',
+  compactDesktop = false,
+}) {
   const [detecting, setDetecting] = useState(false)
   const [detectMsg, setDetectMsg] = useState('')
 
@@ -20,6 +28,10 @@ export function CustomerPickupForm({ value, onChange, onError, invalidFields = [
 
   const inputCls = (key, extra = '') =>
     `mt-1 w-full min-h-[44px] rounded-lg border px-3 py-2.5 text-[13px] font-semibold text-slate-900 transition focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+      compactDesktop
+        ? 'lg:min-h-[38px] lg:rounded-lg lg:px-2.5 lg:py-1.5 lg:text-[12.5px]'
+        : 'lg:min-h-12 lg:rounded-xl lg:px-3.5'
+    } ${
       hasErr(key)
         ? 'border-rose-500 bg-rose-50/75 ring-2 ring-rose-200 focus:border-rose-500'
         : 'border-slate-200 bg-slate-50 focus:border-[#6D28D9]'
@@ -70,10 +82,13 @@ export function CustomerPickupForm({ value, onChange, onError, invalidFields = [
     value.state && value.district ? assignPickupDate(value.state, value.district) : null
 
   return (
-    <div className="space-y-3">
+    <div className={`space-y-3 ${compactDesktop ? 'lg:space-y-3' : 'lg:space-y-4'} ${className}`}>
       {/* Customer Contact Details */}
-      <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5">
-        <h4 className="text-[14px] font-extrabold text-slate-900">Customer Details</h4>
+      <div className={`space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 lg:grid lg:grid-cols-4 lg:gap-x-3 lg:gap-y-2 lg:space-y-0 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:border-b lg:border-slate-200/80 lg:bg-transparent lg:p-0 ${compactDesktop ? 'lg:pb-3' : 'lg:pb-5'} lg:shadow-none`}>
+        <div className="flex items-center justify-between lg:col-span-4">
+          <h4 className={`text-[14px] font-extrabold text-slate-900 ${compactDesktop ? 'lg:text-[13px]' : 'lg:text-base'}`}>Customer Details</h4>
+          <span className="text-[11px] font-semibold text-slate-500">* Required</span>
+        </div>
 
         <div data-q-key="name">
           <div className="flex items-center justify-between">
@@ -105,7 +120,7 @@ export function CustomerPickupForm({ value, onChange, onError, invalidFields = [
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:col-span-2">
           <div data-q-key="mobile">
             <div className="flex items-center justify-between">
               <label className="text-[12px] font-bold text-slate-700">Mobile Number *</label>
@@ -139,9 +154,9 @@ export function CustomerPickupForm({ value, onChange, onError, invalidFields = [
       </div>
 
       {/* Cascading Location: State -> District -> Area/Block/Village -> Pincode */}
-      <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <h4 className="text-[14px] font-extrabold text-slate-900">Pickup Location</h4>
+      <div className={`space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 lg:grid lg:grid-cols-4 lg:gap-x-3 lg:gap-y-2 lg:space-y-0 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:border-b lg:border-slate-200/80 lg:bg-transparent lg:p-0 ${compactDesktop ? 'lg:pb-3' : 'lg:py-5'} lg:shadow-none`}>
+        <div className="flex items-center justify-between gap-2 lg:col-span-4">
+          <h4 className={`text-[14px] font-extrabold text-slate-900 ${compactDesktop ? 'lg:text-[13px]' : 'lg:text-base'}`}>Pickup Location</h4>
           <button
             type="button"
             onClick={handleAutoDetect}
@@ -154,7 +169,7 @@ export function CustomerPickupForm({ value, onChange, onError, invalidFields = [
         </div>
 
         {detectMsg && (
-          <p className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11.5px] font-bold text-emerald-700">
+          <p className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11.5px] font-bold text-emerald-700 lg:col-span-4">
             {detectMsg}
           </p>
         )}
@@ -247,7 +262,7 @@ export function CustomerPickupForm({ value, onChange, onError, invalidFields = [
 
         {/* Live Assigned Pickup Date Banner */}
         {scheduled && (
-          <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px]">
+          <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] lg:col-span-4">
             <div>
               <p className="font-extrabold text-emerald-800">{scheduled.badge}</p>
               <p className="font-semibold text-emerald-700">{scheduled.dateText}</p>
@@ -260,14 +275,14 @@ export function CustomerPickupForm({ value, onChange, onError, invalidFields = [
       {/* Payout Method: UPI / QR Code / Bank / Cash + Save Checkbox */}
       <div
         data-q-key="payoutMethod"
-        className={`space-y-2.5 rounded-2xl border p-3.5 transition ${
+        className={`space-y-2 rounded-2xl border p-3.5 transition lg:col-span-4 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 ${compactDesktop ? 'lg:pb-2' : 'lg:py-5'} lg:shadow-none ${
           hasErr('payoutMethod')
             ? 'border-2 border-rose-400 bg-rose-50/60 ring-2 ring-rose-200'
             : 'border-slate-200 bg-white'
         }`}
       >
         <div className="flex items-center justify-between">
-          <h4 className="text-[14px] font-extrabold text-slate-900">Payment Mode *</h4>
+          <h4 className={`text-[14px] font-extrabold text-slate-900 ${compactDesktop ? 'lg:text-[13px]' : 'lg:text-base'}`}>Payment Mode *<span className="hidden font-bold text-slate-500 lg:inline"> (to receive money)</span></h4>
           {hasErr('payoutMethod') && (
             <span className="text-[11px] font-extrabold text-rose-600">Choose one</span>
           )}
@@ -284,6 +299,8 @@ export function CustomerPickupForm({ value, onChange, onError, invalidFields = [
               type="button"
               onClick={() => setField({ payoutMethod: id })}
               className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border px-2 py-2 text-[12.5px] font-bold transition active:scale-95 ${
+                compactDesktop ? 'lg:min-h-[38px] lg:rounded-lg lg:py-1.5 lg:text-[12px]' : ''
+              } ${
                 value.payoutMethod === id
                   ? 'border-emerald-600 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
