@@ -107,11 +107,21 @@ const SERVICE_FILTER_TABS = [
     idleCls: 'border-cyan-200/90 bg-cyan-50/60 text-[#0E7490] hover:bg-cyan-50',
     badgeIdle: 'bg-white text-[#0E7490] ring-1 ring-cyan-200',
   },
+  {
+    id: 'warranty',
+    icon: '🛡️',
+    labelEn: 'Warranty',
+    labelHi: 'वारंटी',
+    activeCls: 'border-[#047857] bg-gradient-to-br from-[#064E3B] to-[#0D9488] text-white shadow-md shadow-emerald-200/70',
+    idleCls: 'border-emerald-200/90 bg-emerald-50/60 text-[#065F46] hover:bg-emerald-50',
+    badgeIdle: 'bg-white text-[#065F46] ring-1 ring-emerald-200',
+  },
 ]
 
 function getOrderType(order) {
   if (order?.orderType === 'buy') return 'buy'
   if (order?.orderType === 'repair') return 'repair'
+  if (order?.orderType === 'warranty') return 'warranty'
   return 'sell'
 }
 
@@ -140,6 +150,7 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onOpenHelp, onT
   const meta = STATUS_META[statusKey]
   const isBuy = order.orderType === 'buy'
   const isRepair = order.orderType === 'repair'
+  const isWarranty = order.orderType === 'warranty'
   const isCancelled = statusKey === 'cancelled'
   const isCompleted = statusKey === 'completed'
   const statusLabel =
@@ -148,7 +159,9 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onOpenHelp, onT
         ? lang === 'hi' ? 'डिलीवरी शेड्यूल्ड' : 'Delivery Scheduled'
         : isRepair
           ? lang === 'hi' ? 'टेक्नीशियन असाइन' : 'Technician Assigned'
-          : lang === 'hi' ? 'पिकअप असाइन हुआ' : 'Pickup Assigned'
+          : isWarranty
+            ? lang === 'hi' ? 'एक्टिव वारंटी' : 'Active Plan'
+            : lang === 'hi' ? 'पिकअप असाइन हुआ' : 'Pickup Assigned'
       : lang === 'hi'
         ? meta.labelHi
         : meta.labelEn
@@ -341,14 +354,18 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onOpenHelp, onT
                         ? 'bg-pink-100 text-[#9D174D]'
                         : order.orderType === 'repair'
                           ? 'bg-cyan-100 text-[#0E7490]'
-                          : 'bg-slate-100 text-slate-600'
+                          : order.orderType === 'warranty'
+                            ? 'bg-emerald-100 text-[#065F46]'
+                            : 'bg-slate-100 text-slate-600'
                     }`}
                   >
                     {order.orderType === 'buy'
                       ? 'Buy Order'
                       : order.orderType === 'repair'
                         ? 'Repair Booking'
-                        : 'Sell Order'}
+                        : order.orderType === 'warranty'
+                          ? 'Warranty Plan'
+                          : 'Sell Order'}
                   </span>
                 </div>
                 <h4 className="mt-1.5 text-[15px] font-extrabold leading-snug text-slate-900">
@@ -712,7 +729,7 @@ export function OrdersPage({
   )
 
   const typeCounts = useMemo(() => {
-    const map = { all: orders.length, buy: 0, sell: 0, repair: 0 }
+    const map = { all: orders.length, buy: 0, sell: 0, repair: 0, warranty: 0 }
     orders.forEach((o) => {
       map[getOrderType(o)] += 1
     })
@@ -845,9 +862,9 @@ export function OrdersPage({
           </div>
         )}
 
-        {/* Service Type Folder Strip (Balanced 4-Column Grid: All | Buy | Sell | Repair) */}
+        {/* Service Type Folder Strip (Balanced 5-Column Grid: All | Buy | Sell | Repair | Warranty) */}
         {orders.length > 0 && (
-          <div className="mx-auto grid w-full max-w-4xl grid-cols-4 gap-2 px-3 pb-2.5 sm:px-6">
+          <div className="mx-auto grid w-full max-w-4xl grid-cols-5 gap-1.5 px-3 pb-2.5 sm:gap-2 sm:px-6">
             {SERVICE_FILTER_TABS.map((tab) => {
               const active = typeFilter === tab.id
               const count = typeCounts[tab.id]
@@ -982,115 +999,81 @@ export function OrdersPage({
                   const statusKey = getOrderStatus(order)
                   const meta = STATUS_META[statusKey]
                   const isCancelled = statusKey === 'cancelled'
-                  const shortCity = [order.customer?.area, order.customer?.district]
-                    .filter(Boolean)
-                    .join(', ')
+                  const oType = getOrderType(order)
+                  const typePillCls =
+                    oType === 'buy'
+                      ? 'bg-pink-50 text-[#9D174D]'
+                      : oType === 'repair'
+                        ? 'bg-cyan-50 text-[#0E7490]'
+                        : oType === 'warranty'
+                          ? 'bg-emerald-50 text-[#065F46]'
+                          : 'bg-purple-50 text-[#5B21B6]'
+                  const typeLabel =
+                    oType === 'buy'
+                      ? 'Buy'
+                      : oType === 'repair'
+                        ? 'Repair'
+                        : oType === 'warranty'
+                          ? 'Warranty'
+                          : 'Sell'
+                  const shortStatus =
+                    statusKey === 'cancelled'
+                      ? lang === 'hi' ? 'कैंसल' : 'Cancelled'
+                      : statusKey === 'completed'
+                        ? lang === 'hi' ? 'पूरा' : 'Done'
+                        : lang === 'hi' ? 'एक्टिव' : 'Active'
 
                   return (
                     <article
                       key={order.refId}
-                      style={{ transitionDelay: `${Math.min(idx * 55, 220)}ms` }}
+                      style={{ transitionDelay: `${Math.min(idx * 40, 180)}ms` }}
                       onClick={() => openDetails(order.refId)}
-                      className={`group cursor-pointer overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-purple-200 hover:shadow-[0_6px_20px_rgba(91,33,182,0.08)] active:scale-[0.99] ${
-                        entered ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                      className={`group flex min-h-[104px] cursor-pointer items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white px-4 py-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] transition-all duration-250 hover:border-purple-200 hover:shadow-md active:scale-[0.99] ${
+                        entered ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
                       }`}
                     >
-                      {/* Top Meta Bar */}
-                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3.5 py-2">
-                        <div className="flex min-w-0 items-center gap-2 text-[11px]">
-                          <span className="font-extrabold text-slate-700">#{order.refId}</span>
-                          <span className="text-slate-300">•</span>
-                          <span className="truncate font-medium text-slate-500">
-                            {formatDate(order.createdAt)}
-                          </span>
-                        </div>
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 ${meta.pill}`}
-                        >
-                          <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
-                          {statusKey === 'scheduled'
-                            ? order.orderType === 'buy'
-                              ? lang === 'hi' ? 'डिलीवरी शेड्यूल्ड' : 'Delivery Scheduled'
-                              : order.orderType === 'repair'
-                                ? lang === 'hi' ? 'टेक्नीशियन असाइन' : 'Technician Assigned'
-                                : lang === 'hi' ? 'पिकअप असाइन हुआ' : 'Pickup Assigned'
-                            : lang === 'hi'
-                              ? meta.labelHi
-                              : meta.labelEn}
-                        </span>
+                      <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-slate-50 p-2 ring-1 ring-slate-100">
+                        <img
+                          src={order.image}
+                          alt={order.itemName}
+                          className={`h-full w-full object-contain mix-blend-multiply transition group-hover:scale-105 ${
+                            isCancelled ? 'opacity-55 grayscale' : ''
+                          }`}
+                        />
                       </div>
 
-                      {/* Main Product Row */}
-                      <div className="flex items-center gap-3 px-3.5 py-3">
-                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-purple-50/80 p-1.5">
-                          <img
-                            src={order.image}
-                            alt={order.itemName}
-                            className={`h-full w-full object-contain mix-blend-multiply transition group-hover:scale-105 ${
-                              isCancelled ? 'opacity-60 grayscale' : ''
-                            }`}
-                          />
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <h3 className="truncate text-[15px] font-extrabold text-slate-900 sm:text-[16px]">
+                          {order.itemName}
+                        </h3>
+                        <div className="flex items-center gap-1.5">
+                          <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ${typePillCls}`}>
+                            {typeLabel}
+                          </span>
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ring-1 ${meta.pill}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                            {shortStatus}
+                          </span>
                         </div>
+                      </div>
 
-                        <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-[14.5px] font-extrabold text-slate-900">
-                            {order.itemName}
-                          </h3>
-                          <p className="mt-0.5 truncate text-[11.5px] font-medium text-slate-500">
-                            {order.variantLabel || 'Standard'} • {order.orderType === 'buy' ? 'Buy Order' : 'Sell Order'}
-                            {shortCity ? ` • ${shortCity}` : ''}
-                          </p>
-                          <div className="mt-1.5 flex items-center gap-2">
-                            <span
-                              className={`text-[15px] font-black ${
-                                isCancelled ? 'text-slate-400 line-through' : 'text-emerald-700'
-                              }`}
-                            >
-                              {formatINR(order.finalPrice)}
-                            </span>
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-slate-500 uppercase">
-                              {order.payoutMethod || 'UPI'}
-                            </span>
-                          </div>
-                        </div>
-
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span
+                          className={`text-[16px] font-black tabular-nums ${
+                            isCancelled ? 'text-slate-400 line-through' : 'text-slate-900'
+                          }`}
+                        >
+                          {formatINR(order.finalPrice)}
+                        </span>
                         <svg
                           viewBox="0 0 24 24"
-                          className="h-5 w-5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#6D28D9]"
+                          className="h-5 w-5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#6D28D9]"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth="2.2"
+                          strokeWidth="2.3"
                         >
                           <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
-                      </div>
-
-                      {/* Pickup Schedule Strip */}
-                      <div
-                        className={`mx-3.5 mb-2.5 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11.5px] font-bold ${meta.strip}`}
-                      >
-                        <span className="truncate">
-                          {isCancelled
-                            ? '✕ Order cancelled'
-                            : order.orderType === 'buy'
-                              ? `📦 Delivery: ${order.pickupDateText || 'Est. 2–3 Days'}`
-                              : `🚚 Pickup: ${order.pickupDateText || 'Date will be assigned'}`}
-                        </span>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              openHelp(order)
-                            }}
-                            className="cursor-pointer rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-50 active:scale-95"
-                          >
-                            Help
-                          </button>
-                          <span className="shrink-0 text-[10.5px] font-extrabold underline-offset-2 group-hover:underline">
-                            {isCancelled ? 'Details' : 'Track ›'}
-                          </span>
-                        </div>
                       </div>
                     </article>
                   )

@@ -326,12 +326,51 @@ export function CartCheckoutPage({
   }
 
   const finalizeOrder = () => {
-    const refId = `${checkoutItems.every((i) => i.type === 'repair') ? 'PC-R' : 'PC-B'}${Math.floor(1000 + Math.random() * 9000)}`
+    const isAllRepair = checkoutItems.every((i) => i.type === 'repair')
+    const isAllWarranty = checkoutItems.every((i) => i.type === 'warranty')
+    const orderType = isAllWarranty ? 'warranty' : isAllRepair ? 'repair' : 'buy'
+    const refId = isAllWarranty
+      ? `PC-WAR-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`
+      : `${isAllRepair ? 'PC-R' : 'PC-B'}${Math.floor(1000 + Math.random() * 9000)}`
     const eta = assignPickupDate(form.state, form.district)
     const primary = checkoutItems[0] || cartItems[0]
+
+    // Auto-activate purchased Warranty Plan(s) into phonecity_warranty_plans for live Code/IMEI check!
+    if (checkoutItems.some((i) => i.type === 'warranty')) {
+      try {
+        const existingPlans = JSON.parse(localStorage.getItem('phonecity_warranty_plans') || '[]') || []
+        const now = new Date()
+        const newEntries = checkoutItems
+          .filter((i) => i.type === 'warranty')
+          .map((w) => {
+            const days = w.days || 365
+            const code =
+              isAllWarranty && checkoutItems.length === 1
+                ? refId
+                : `PC-WAR-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`
+            return {
+              code,
+              planId: w.itemId || w.id,
+              planName: w.planName || w.name,
+              price: w.price,
+              days,
+              deviceName: w.deviceName || w.color || 'Device',
+              imei: w.imei || 'Pending IMEI',
+              customerName: form.name.trim(),
+              mobile: form.mobile,
+              startDate: now.toISOString(),
+              expiryDate: new Date(now.getTime() + days * 86400000).toISOString(),
+            }
+          })
+        localStorage.setItem('phonecity_warranty_plans', JSON.stringify([...newEntries, ...existingPlans]))
+      } catch {
+        // ignore quota
+      }
+    }
+
     const orderRecord = {
       refId,
-      orderType: checkoutItems.every((i) => i.type === 'repair') ? 'repair' : 'buy',
+      orderType,
       itemName:
         checkoutItems.length === 1
           ? primary.name
@@ -606,20 +645,31 @@ export function CartCheckoutPage({
                         🔧 Repair Booking
                       </span>
                     )}
+                    {entry.type === 'warranty' && (
+                      <span className="mb-0.5 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-extrabold text-[#065F46]">
+                        🛡️ Warranty Plan
+                      </span>
+                    )}
                     <h3
-                      onClick={() => entry.type !== 'repair' && onViewItem?.(entry)}
+                      onClick={() => entry.type !== 'repair' && entry.type !== 'warranty' && onViewItem?.(entry)}
                       className={`truncate text-[14.5px] font-extrabold text-slate-900 ${
-                        entry.type !== 'repair' ? 'cursor-pointer hover:text-[#9D174D]' : ''
+                        entry.type !== 'repair' && entry.type !== 'warranty' ? 'cursor-pointer hover:text-[#9D174D]' : ''
                       }`}
                     >
                       {entry.name}
                     </h3>
                     <p className="text-[11.5px] font-medium text-slate-500">
-                      {entry.type === 'repair' ? entry.variant : `${entry.color} • ${entry.variant}`}
+                      {entry.type === 'repair' || entry.type === 'warranty'
+                        ? `${entry.color} • ${entry.variant}`
+                        : `${entry.color} • ${entry.variant}`}
                     </p>
                     <p className="mt-0.5 text-[11px] font-bold text-emerald-700">
                       ✓ {entry.warranty || '6-Mo Warranty'} •{' '}
-                      {entry.type === 'repair' ? 'Includes ₹150 Visit Fee' : 'Free Delivery'}
+                      {entry.type === 'repair'
+                        ? 'Includes ₹150 Visit Fee'
+                        : entry.type === 'warranty'
+                          ? 'Instant PC-WAR Code after pay'
+                          : 'Free Delivery'}
                     </p>
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <p className="text-[15px] font-black text-slate-900">

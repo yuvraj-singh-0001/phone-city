@@ -178,6 +178,8 @@ export function BuyPhonePage({
   onSearchSubmit,
   onViewAllCategories,
   onSlideAction,
+  onOpenVoice,
+  onOpenCamera,
   onTriggerToast,
 }) {
   const cardSettle = entered
@@ -332,7 +334,7 @@ export function BuyPhonePage({
 
             <button
               type="button"
-              onClick={() => onTriggerToast('Voice search ready')}
+              onClick={() => (onOpenVoice ? onOpenVoice() : onTriggerToast?.('Voice search ready'))}
               aria-label="Voice search"
               className="cursor-pointer p-0.5 text-[#9D174D] transition hover:scale-110"
             >
@@ -343,7 +345,7 @@ export function BuyPhonePage({
 
             <button
               type="button"
-              onClick={() => onTriggerToast('Phone compare camera ready')}
+              onClick={() => (onOpenCamera ? onOpenCamera() : onTriggerToast?.('Phone compare camera ready'))}
               aria-label="Camera search"
               className="cursor-pointer p-0.5 text-[#9D174D] transition hover:scale-110"
             >

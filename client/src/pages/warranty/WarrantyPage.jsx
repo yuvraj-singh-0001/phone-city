@@ -201,6 +201,7 @@ export function WarrantyPage({
   headingGlow = false,
   onTriggerToast,
   onAddPlanToCart,
+  onSaveOrder,
 }) {
   const [search, setSearch] = useState('')
   const [activeTab, setActiveTab] = useState('all') // 'all' | 'plans' | 'check' | 'claim' | 'track'
@@ -445,6 +446,27 @@ export function WarrantyPage({
     }
 
     persistPlans([record, ...purchasedPlans])
+    onSaveOrder?.({
+      refId: record.code,
+      orderType: 'warranty',
+      itemName: `${record.deviceName} — ${record.planName}`,
+      variantLabel: `IMEI: ${record.imei} • Code: ${record.code}`,
+      warrantyCode: record.code,
+      image: quoteShieldImg,
+      finalPrice: record.price,
+      payoutMethod: 'upi',
+      pickupBadge: 'Active Plan',
+      pickupDateText: `Valid till ${formatDate(record.expiryDate)}`,
+      customer: {
+        name: record.customerName,
+        mobile: record.mobile,
+        state: claimForm.state || detectedLocation?.state || '',
+        district: claimForm.district || detectedLocation?.district || '',
+        area: claimForm.area || detectedLocation?.area || '',
+        pincode: claimForm.pincode || detectedLocation?.pincode || '',
+      },
+      createdAt: record.startDate,
+    })
     setBuyMissing([])
     setBuyForm((p) => ({ ...p, deviceName: '', imei: '' }))
     setActivatedCert(record)
@@ -882,10 +904,14 @@ export function WarrantyPage({
                     onAddPlanToCart?.({
                       id: `warranty-plan-${selectedBuyPlan.id}-${Date.now()}`,
                       itemId: selectedBuyPlan.id,
-                      type: 'repair',
+                      type: 'warranty',
                       name: `Warranty: ${selectedBuyPlan.name}`,
                       color: buyForm.deviceName || 'Protection Plan',
                       variant: buyForm.imei ? `IMEI: ${buyForm.imei}` : 'Digital Certificate',
+                      deviceName: buyForm.deviceName || 'Smartphone',
+                      imei: buyForm.imei || '',
+                      days: selectedBuyPlan.days,
+                      planName: selectedBuyPlan.name,
                       price: selectedBuyPlan.price,
                       image: quoteShieldImg,
                       warranty: selectedBuyPlan.name,

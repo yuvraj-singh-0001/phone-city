@@ -43,24 +43,54 @@ export function SupportPage({
         ? 'from-[#0E7490] to-[#06B6D4]'
         : 'from-[#5E22B8] to-[#7C3AED]'
 
+  const getTimeGreeting = (l) => {
+    const h = new Date().getHours()
+    if (l === 'hi') {
+      if (h >= 5 && h < 12) return 'नमस्ते, सुप्रभात! ☀️'
+      if (h >= 12 && h < 17) return 'नमस्ते, शुभ दोपहर! 🌤️'
+      if (h >= 17 && h < 21) return 'नमस्ते, शुभ संध्या! 🌇'
+      return 'नमस्ते, शुभ रात्रि! 🌙'
+    }
+    if (h >= 5 && h < 12) return 'Hi, Good Morning! ☀️'
+    if (h >= 12 && h < 17) return 'Hi, Good Afternoon! 🌤️'
+    if (h >= 17 && h < 21) return 'Hi, Good Evening! 🌇'
+    return 'Hi, Good Night! 🌙'
+  }
+
   useEffect(() => {
-    setMessages([
-      {
-        id: 'welcome',
-        role: 'bot',
-        text: `Hi! 👋 Welcome to **Phone City Support**.\nPick a service below — **Sell, Buy, Repair, Warranty Claim** or **Get Warranty** — or type your question in **English / Hinglish** (${allFaqs.length} instant answers ready)!`,
-      },
-    ])
-    setViewMode('menu')
+    setMessages([])
+    setViewMode('hidden')
     setActiveCatId(null)
-    setTypingLabel('')
+    setTypingLabel(lang === 'hi' ? 'टाइप कर रहे हैं...' : 'Typing...')
     setAwaitingFeedback(false)
     setShowEscalation(false)
     setRelatedFaqs([])
+
+    const greet = getTimeGreeting(lang)
+    const tMsg = setTimeout(() => {
+      setTypingLabel('')
+      setMessages([
+        {
+          id: 'welcome',
+          role: 'bot',
+          text:
+            lang === 'hi'
+              ? `**${greet}**\n**Phone City Support** में आपका स्वागत है! 👋\nनीचे कोई टॉपिक चुनें या **English / Hinglish** में अपना सवाल लिखें (${allFaqs.length} जवाब तैयार हैं)!`
+              : `**${greet}**\nWelcome to **Phone City Support**! 👋\nPick a service below — **Sell, Buy, Repair, Warranty Claim** or **Get Warranty** — or type your question in **English / Hinglish** (${allFaqs.length} instant answers ready)!`,
+        },
+      ])
+    }, 720)
+
+    const tMenu = setTimeout(() => {
+      setViewMode('menu')
+    }, 1060)
+
     return () => {
+      clearTimeout(tMsg)
+      clearTimeout(tMenu)
       if (timerRef.current) clearTimeout(timerRef.current)
     }
-  }, [allFaqs.length])
+  }, [allFaqs.length, lang])
 
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })

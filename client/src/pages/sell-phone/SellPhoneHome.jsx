@@ -15,6 +15,8 @@ export function SellPhoneHome({
   onSearchSubmit,
   onViewAllCategories,
   onSlideAction,
+  onOpenVoice,
+  onOpenCamera,
   onTriggerToast,
 }) {
   const filteredBrands = BRANDS.filter((brand) =>
@@ -69,7 +71,7 @@ export function SellPhoneHome({
 
             <button
               type="button"
-              onClick={() => onTriggerToast('Voice search ready')}
+              onClick={() => (onOpenVoice ? onOpenVoice() : onTriggerToast?.('Voice search ready'))}
               aria-label="Voice search"
               className="cursor-pointer p-0.5 text-[#6D28D9] transition hover:scale-110"
             >
@@ -80,7 +82,7 @@ export function SellPhoneHome({
 
             <button
               type="button"
-              onClick={() => onTriggerToast('Phone scan camera ready')}
+              onClick={() => (onOpenCamera ? onOpenCamera() : onTriggerToast?.('Phone scan camera ready'))}
               aria-label="Scan phone"
               className="cursor-pointer p-0.5 text-[#6D28D9] transition hover:scale-110"
             >

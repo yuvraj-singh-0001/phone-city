@@ -51,6 +51,9 @@ export function Header({
   location,
   onOpenLocation,
   onOpenMenu,
+  onOpenRewards,
+  coinCount = 2,
+  unreadCount = 0,
   onTriggerToast,
   navItems,
 }) {
@@ -81,7 +84,7 @@ export function Header({
   return (
     <header
       className={`relative w-full bg-gradient-to-b text-white transition-colors duration-500 ${headerGradient} ${
-        activeTab === 'categories' || activeTab === 'account' || activeTab === 'cart' || activeTab === 'support' ? 'hidden md:block' : ''
+        activeTab === 'categories' || activeTab === 'account' || activeTab === 'cart' || activeTab === 'support' || activeTab === 'rewards' ? 'hidden md:block' : ''
       }`}
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(circle_at_top_right,rgba(196,181,253,0.28),transparent_65%)]" />
@@ -175,22 +178,38 @@ export function Header({
               </button>
             </div>
 
-            {/* Hamburger Menu (Mobile only) */}
+            {/* Notification Bell Icon (replaces hamburger menu!) */}
             <button
               type="button"
               onClick={onOpenMenu}
-              aria-label="Open menu"
-              className="flex h-8 w-8 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-lg transition hover:bg-white/15 active:scale-95 md:hidden"
+              aria-label="Open notifications"
+              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95"
             >
-              <span className="h-[2px] w-5 rounded-full bg-white" />
-              <span className="h-[2px] w-5 rounded-full bg-white" />
-              <span className="h-[2px] w-5 rounded-full bg-white" />
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+              >
+                <path
+                  d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path d="M9.5 17a2.5 2.5 0 0 0 5 0" strokeLinecap="round" />
+              </svg>
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9.5px] font-black text-white ring-2 ring-white/80">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
 
-        {/* 4 Service Switcher Cards — hidden on Categories, Orders, Cart & Support views */}
-        {activeTab !== 'categories' && activeTab !== 'account' && activeTab !== 'cart' && activeTab !== 'support' && (
+        {/* 4 Service Switcher Cards — hidden on Categories, Orders, Cart, Support & Rewards views */}
+        {activeTab !== 'categories' && activeTab !== 'account' && activeTab !== 'cart' && activeTab !== 'support' && activeTab !== 'rewards' && (
           <div className="mt-3 grid grid-cols-4 gap-2 sm:gap-2.5 md:mt-4 md:gap-3.5">
             {QUICK_ACTION_STYLES.map((item, idx) => {
               const Icon = item.icon
@@ -243,7 +262,7 @@ export function Header({
         )}
 
         {/* Location & Rewards Row */}
-        {activeTab !== 'categories' && activeTab !== 'account' && activeTab !== 'cart' && activeTab !== 'support' && (
+        {activeTab !== 'categories' && activeTab !== 'account' && activeTab !== 'cart' && activeTab !== 'support' && activeTab !== 'rewards' && (
           <div className="mt-3 flex items-center justify-between gap-2 pt-0.5 md:mt-4">
             <button
               type="button"
@@ -259,11 +278,12 @@ export function Header({
 
             <button
               type="button"
-              onClick={() => onTriggerToast('You have 2 Phone City Reward Coins!')}
-              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold text-white shadow-inner backdrop-blur-sm transition hover:bg-white/30 md:px-3.5 md:py-1 md:text-sm"
+              onClick={() => (onOpenRewards ? onOpenRewards() : onTriggerToast(`You have ${coinCount} Phone City Reward Coins!`))}
+              aria-label="Open Rewards & Coupons"
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold text-white shadow-inner backdrop-blur-sm transition hover:bg-white/30 active:scale-95 md:px-3.5 md:py-1 md:text-sm"
             >
               <CoinIcon className="h-4 w-4 md:h-4.5 md:w-4.5" />
-              <span>2</span>
+              <span>{coinCount}</span>
             </button>
           </div>
         )}

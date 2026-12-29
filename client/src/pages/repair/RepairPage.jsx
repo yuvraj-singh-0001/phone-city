@@ -266,6 +266,8 @@ export function RepairPage({
   onSelectRepairService,
   onSlideAction,
   onViewAllCategories,
+  onOpenVoice,
+  onOpenCamera,
   onTriggerToast,
 }) {
   const [filterId, setFilterId] = useState('all-repairs')
@@ -424,7 +426,7 @@ export function RepairPage({
 
             <button
               type="button"
-              onClick={() => onTriggerToast('Voice search ready')}
+              onClick={() => (onOpenVoice ? onOpenVoice() : onTriggerToast?.('Voice search ready'))}
               aria-label="Voice search"
               className="cursor-pointer p-0.5 text-[#0E7490] transition hover:scale-110"
             >
@@ -435,7 +437,7 @@ export function RepairPage({
 
             <button
               type="button"
-              onClick={() => onTriggerToast('Damage scan camera ready')}
+              onClick={() => (onOpenCamera ? onOpenCamera() : onTriggerToast?.('Damage scan camera ready'))}
               aria-label="Scan damage"
               className="cursor-pointer p-0.5 text-[#0E7490] transition hover:scale-110"
             >

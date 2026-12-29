@@ -10,21 +10,30 @@ import { BottomNav } from './components/layout/BottomNav'
 import { Footer } from './components/layout/Footer'
 import { QuoteModal } from './components/modals/QuoteModal'
 import { LocationSheet } from './components/modals/LocationSheet'
-import { MenuDrawer } from './components/modals/MenuDrawer'
+import {
+  DEFAULT_NOTIFICATIONS,
+  NotificationDrawer,
+} from './components/modals/NotificationDrawer'
+import { VoiceSearchModal } from './components/modals/VoiceSearchModal'
+import { CameraScanModal } from './components/modals/CameraScanModal'
 import { SellPhoneHome } from './pages/sell-phone/SellPhoneHome'
 import { BuyPhonePage } from './pages/buy-phone/BuyPhonePage'
 import { ProductDetailPage } from './pages/buy-phone/ProductDetailPage'
 import { RepairPage } from './pages/repair/RepairPage'
 import { RepairBookingPage } from './pages/repair/RepairBookingPage'
 import { WarrantyPage } from './pages/warranty/WarrantyPage'
+import { WarrantyCategoriesView } from './pages/warranty/WarrantyCategoriesView'
 import { QuotePage } from './pages/quote/QuotePage'
 import { DeviceQuoteFlow } from './pages/quote/DeviceQuoteFlow'
 import { CategoriesPage } from './pages/categories/CategoriesPage'
 import { OrdersPage } from './pages/orders/OrdersPage'
 import { CartCheckoutPage } from './pages/cart/CartCheckoutPage'
 import { SupportPage } from './pages/support/SupportPage'
+import { RewardsPage } from './pages/rewards/RewardsPage'
 import { detectCurrentLocation } from './data/indiaLocations'
 import { ServiceTransitionOverlay } from './components/common/ServiceTransitionOverlay'
+import { RecentlyViewedStrip } from './components/common/RecentlyViewedStrip'
+import { CustomerReviewsStrip } from './components/common/CustomerReviewsStrip'
 
 function App() {
   const [lang, setLang] = useState('en')
@@ -56,8 +65,52 @@ function App() {
       return []
     }
   })
+  const [recentItems, setRecentItems] = useState(() => {
+    try {
+      return (JSON.parse(localStorage.getItem('phonecity_recent_views') || '[]') || []).slice(0, 3)
+    } catch {
+      return []
+    }
+  })
   const [showLocationSheet, setShowLocationSheet] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
+  const [notifications, setNotifications] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('phonecity_notifications') || 'null')
+      return Array.isArray(saved) ? saved : DEFAULT_NOTIFICATIONS
+    } catch {
+      return DEFAULT_NOTIFICATIONS
+    }
+  })
+  const [showVoiceModal, setShowVoiceModal] = useState(false)
+  const [showCameraModal, setShowCameraModal] = useState(false)
+  const [coinCount, setCoinCount] = useState(() => {
+    try {
+      const val = Number(localStorage.getItem('phonecity_coins'))
+      return Number.isFinite(val) && val > 0 ? val : 2
+    } catch {
+      return 2
+    }
+  })
+  const [coinHistory, setCoinHistory] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('phonecity_coin_history') || 'null')
+      return Array.isArray(saved)
+        ? saved
+        : [{ id: 'ch-init', title: 'Welcome Bonus', amount: 2, time: 'Today' }]
+    } catch {
+      return [{ id: 'ch-init', title: 'Welcome Bonus', amount: 2, time: 'Today' }]
+    }
+  })
+  const [checkedInDate, setCheckedInDate] = useState(() => {
+    try {
+      return localStorage.getItem('phonecity_checkin_date') || ''
+    } catch {
+      return ''
+    }
+  })
+  const [liveAlert, setLiveAlert] = useState(null)
+  const liveAlertTimerRef = useRef(null)
   const [toast, setToast] = useState('')
   const [viewEntered, setViewEntered] = useState(true)
   const [serviceTransition, setServiceTransition] = useState(null)
@@ -88,6 +141,128 @@ function App() {
     }
   }, [])
 
+  const pushNotification = (note) => {
+    const entry = {
+      id: `n-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+      time: 'Just now',
+      read: false,
+      targetTab: 'account',
+      ...note,
+    }
+    setNotifications((prev) => {
+      const updated = [entry, ...prev].slice(0, 25)
+      try {
+        localStorage.setItem('phonecity_notifications', JSON.stringify(updated))
+      } catch {
+        // ignore
+      }
+      return updated
+    })
+    // Show sleek live clickable slide-down alert banner at top of screen!
+    setLiveAlert(entry)
+    if (liveAlertTimerRef.current) clearTimeout(liveAlertTimerRef.current)
+    liveAlertTimerRef.current = setTimeout(() => setLiveAlert(null), 3800)
+  }
+
+  const deleteNotification = (id) => {
+    setNotifications((prev) => {
+      const updated = prev.filter((n) => n.id !== id)
+      try {
+        localStorage.setItem('phonecity_notifications', JSON.stringify(updated))
+      } catch {
+        // ignore
+      }
+      return updated
+    })
+  }
+
+  const markNotificationRead = (id) => {
+    setNotifications((prev) => {
+      const updated = prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+      try {
+        localStorage.setItem('phonecity_notifications', JSON.stringify(updated))
+      } catch {
+        // ignore
+      }
+      return updated
+    })
+  }
+
+  const markAllNotificationsRead = () => {
+    setNotifications((prev) => {
+      const updated = prev.map((n) => ({ ...n, read: true }))
+      try {
+        localStorage.setItem('phonecity_notifications', JSON.stringify(updated))
+      } catch {
+        // ignore
+      }
+      return updated
+    })
+  }
+
+  const clearAllNotifications = () => {
+    setNotifications([])
+    try {
+      localStorage.setItem('phonecity_notifications', '[]')
+    } catch {
+      // ignore
+    }
+    triggerToast(lang === 'hi' ? 'सभी नोटिफिकेशन हटा दिए गए' : 'All notifications cleared')
+  }
+
+  const unreadNotifications = notifications.filter((n) => !n.read).length
+
+  const addCoins = (amount, title) => {
+    setCoinCount((prev) => {
+      const next = prev + amount
+      try {
+        localStorage.setItem('phonecity_coins', String(next))
+      } catch {
+        // ignore
+      }
+      return next
+    })
+    setCoinHistory((prev) => {
+      const next = [{ id: `ch-${Date.now()}`, title, amount, time: 'Just now' }, ...prev].slice(0, 30)
+      try {
+        localStorage.setItem('phonecity_coin_history', JSON.stringify(next))
+      } catch {
+        // ignore
+      }
+      return next
+    })
+  }
+
+  const todayStr = new Date().toISOString().slice(0, 10)
+  const checkedInToday = checkedInDate === todayStr
+
+  const handleDailyCheckIn = () => {
+    if (checkedInToday) return
+    setCheckedInDate(todayStr)
+    try {
+      localStorage.setItem('phonecity_checkin_date', todayStr)
+    } catch {
+      // ignore
+    }
+    addCoins(5, 'Daily Check-In Bonus')
+    pushNotification({
+      type: 'offer',
+      title: '+5 Coins Added!',
+      body: 'Daily check-in reward credited to your Phone City wallet.',
+      targetTab: 'rewards',
+    })
+  }
+
+  const handleClaimReferral = () => {
+    addCoins(100, 'Friend Referral Bonus')
+    pushNotification({
+      type: 'offer',
+      title: '+100 Referral Coins!',
+      body: 'Awesome! Referral reward added to your wallet.',
+      targetTab: 'rewards',
+    })
+  }
+
   const saveNewOrder = (order) => {
     setOrders((prev) => {
       const updated = [order, ...prev]
@@ -97,6 +272,22 @@ function App() {
         // ignore storage quota errors
       }
       return updated
+    })
+    addCoins(10, `Order Bonus (${order.refId})`)
+    const typeLabel =
+      order.orderType === 'buy'
+        ? 'Buy Order Confirmed'
+        : order.orderType === 'repair'
+          ? 'Repair Booking Confirmed'
+          : order.orderType === 'warranty'
+            ? 'Warranty Activated'
+            : 'Sell Pickup Booked'
+    pushNotification({
+      type: order.orderType || 'order',
+      title: `${typeLabel}!`,
+      body: `${order.itemName} • ₹${Math.round(order.finalPrice || 0).toLocaleString('en-IN')}`,
+      targetTab: 'account',
+      targetService: order.orderType || 'sell',
     })
   }
 
@@ -110,6 +301,21 @@ function App() {
       }
       return updated
     })
+    if (patch.status === 'cancelled') {
+      pushNotification({
+        type: 'order',
+        title: 'Order Cancelled',
+        body: `Order ${refId} was cancelled cleanly with ₹0 penalty.`,
+        targetTab: 'account',
+      })
+    } else if (patch.pickupDateText) {
+      pushNotification({
+        type: 'order',
+        title: 'Slot Rescheduled',
+        body: `Order ${refId} moved to ${patch.pickupDateText}.`,
+        targetTab: 'account',
+      })
+    }
   }
 
   useEffect(() => {
@@ -136,6 +342,12 @@ function App() {
       return updated
     })
     triggerToast(`${entry.name} (${entry.color}) added to Cart!`)
+    pushNotification({
+      type: 'cart',
+      title: 'Added to Cart',
+      body: `${entry.name} — ₹${Math.round(entry.price || 0).toLocaleString('en-IN')}`,
+      targetTab: 'cart',
+    })
   }
 
   const updateCartQty = (id, delta) => {
@@ -179,7 +391,7 @@ function App() {
       ? '#0C2D57'
       : quoteItem
         ? '#3B1178'
-        : buyItem || activeTab === 'categories' || activeTab === 'account' || activeTab === 'cart' || activeTab === 'support'
+        : buyItem || activeTab === 'categories' || activeTab === 'account' || activeTab === 'cart' || activeTab === 'support' || activeTab === 'rewards'
           ? '#FFFFFF'
           : activeService === 'buy'
             ? '#5B0F47'
@@ -319,8 +531,71 @@ function App() {
     pushNavState({ service: serviceId, quoteId: null })
   }
 
+  const trackRecentlyViewed = (item, mode) => {
+    if (!item || !item.id) return
+    const entry = {
+      id: item.id,
+      mode: mode || 'sell',
+      name: item.name || item.titleEn || 'Device',
+      image: item.image || '',
+      priceValue:
+        mode === 'buy'
+          ? item.buyPriceValue || item.priceValue || 0
+          : mode === 'repair'
+            ? item.priceValue || item.repairPriceValue || 0
+            : item.priceValue || 0,
+      priceText: item.topPrice || item.repairPrice || item.buyPrice || '',
+      viewedAt: Date.now(),
+    }
+    setRecentItems((prev) => {
+      const next = [entry, ...prev.filter((r) => !(r.id === entry.id && r.mode === entry.mode))].slice(0, 3)
+      try {
+        localStorage.setItem('phonecity_recent_views', JSON.stringify(next))
+      } catch {
+        // ignore quota
+      }
+      return next
+    })
+  }
+
+  const clearRecentlyViewed = () => {
+    setRecentItems([])
+    try {
+      localStorage.removeItem('phonecity_recent_views')
+    } catch {
+      // ignore
+    }
+    triggerToast(lang === 'hi' ? 'हिस्ट्री साफ़ हो गई' : 'Recently viewed cleared')
+  }
+
+  const openRecentItem = (entry) => {
+    if (entry.mode === 'warranty') {
+      setActiveService('warranty')
+      setActiveTab('categories')
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      pushNavState({ tab: 'categories', service: 'warranty', quoteId: null })
+      return
+    }
+    const pool = [...ALL_CATALOG_ITEMS, ...BUY_CATALOG_ITEMS, ...REPAIR_PARTS_CATALOG]
+    const found = pool.find((i) => i.id === entry.id)
+    if (found) {
+      openQuote({ ...found, mode: entry.mode })
+      return
+    }
+    openQuote({
+      id: entry.id,
+      name: entry.name,
+      image: entry.image,
+      priceValue: entry.priceValue,
+      topPrice: entry.priceText,
+      mode: entry.mode,
+      category: entry.mode === 'repair' ? 'screen' : 'phones',
+    })
+  }
+
   const openQuote = (item) => {
     const mode = item.mode || (activeService === 'buy' ? 'buy' : activeService === 'repair' ? 'repair' : 'sell')
+    trackRecentlyViewed(item, mode)
     if (
       mode === 'sell' &&
       (item.category === 'phones' || item.category === 'laptops' || item.category === 'audio')
@@ -493,6 +768,9 @@ function App() {
         location={location}
         onOpenLocation={openLocationSheet}
         onOpenMenu={openMenuDrawer}
+        onOpenRewards={() => selectTab('rewards')}
+        coinCount={coinCount}
+        unreadCount={unreadNotifications}
         onTriggerToast={triggerToast}
         navItems={navItems}
       />
@@ -505,7 +783,18 @@ function App() {
             : 'blur-0 translate-y-0 opacity-100'
           }`}
       >
-        {activeTab === 'support' ? (
+        {activeTab === 'rewards' ? (
+          <RewardsPage
+            lang={lang}
+            coinCount={coinCount}
+            history={coinHistory}
+            checkedInToday={checkedInToday}
+            onDailyCheckIn={handleDailyCheckIn}
+            onClaimReferral={handleClaimReferral}
+            onBackHome={() => selectTab('home')}
+            onTriggerToast={triggerToast}
+          />
+        ) : activeTab === 'support' ? (
           <SupportPage
             lang={lang}
             orders={orders}
@@ -582,6 +871,28 @@ function App() {
             }}
             onTriggerToast={triggerToast}
           />
+        ) : activeTab === 'categories' && activeService === 'warranty' ? (
+          <WarrantyCategoriesView
+            lang={lang}
+            orders={orders}
+            location={location}
+            detectedLocation={detectedLocation}
+            cartCount={totalCartCount}
+            onOpenCart={() => {
+              selectTab('cart')
+              triggerToast(totalCartCount > 0 ? `${totalCartCount} item(s) in your Cart` : 'Your Cart is empty')
+            }}
+            onSaveOrder={(order) => saveNewOrder(order)}
+            onAddPlanToCart={(entry) => {
+              trackRecentlyViewed({ id: entry.itemId || entry.id, name: entry.name, image: entry.image, priceValue: entry.price }, 'warranty')
+              addToCart(entry)
+              setCartStartCheckout(false)
+              setActiveTab('cart')
+              window.scrollTo({ top: 0, behavior: 'instant' })
+              pushNavState({ tab: 'cart', quoteId: null, fullQuoteId: null })
+            }}
+            onTriggerToast={triggerToast}
+          />
         ) : activeTab === 'categories' ? (
           <CategoriesPage
             lang={lang}
@@ -617,8 +928,18 @@ function App() {
                 setActiveService('buy')
                 selectTab('categories', 'for-you')
               }}
+              onOpenVoice={() => setShowVoiceModal(true)}
+              onOpenCamera={() => setShowCameraModal(true)}
               onTriggerToast={triggerToast}
             />
+            <RecentlyViewedStrip
+              items={recentItems}
+              lang={lang}
+              onOpenItem={openRecentItem}
+              onClear={clearRecentlyViewed}
+              className="pb-2"
+            />
+            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} />
             <Footer t={t} location={location} />
           </>
         ) : activeService === 'warranty' ? (
@@ -631,7 +952,9 @@ function App() {
               entered={viewEntered}
               headingGlow={headingGlow}
               onTriggerToast={triggerToast}
+              onSaveOrder={(order) => saveNewOrder(order)}
               onAddPlanToCart={(entry) => {
+                trackRecentlyViewed({ id: entry.itemId || entry.id, name: entry.name, image: entry.image, priceValue: entry.price }, 'warranty')
                 addToCart(entry)
                 setCartStartCheckout(false)
                 setActiveTab('cart')
@@ -639,6 +962,14 @@ function App() {
                 pushNavState({ tab: 'cart', quoteId: null, fullQuoteId: null })
               }}
             />
+            <RecentlyViewedStrip
+              items={recentItems}
+              lang={lang}
+              onOpenItem={openRecentItem}
+              onClear={clearRecentlyViewed}
+              className="pb-2"
+            />
+            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} />
             <Footer t={t} location={location} />
           </>
         ) : activeService === 'repair' ? (
@@ -680,8 +1011,18 @@ function App() {
                 setActiveService('repair')
                 selectTab('categories', 'for-you')
               }}
+              onOpenVoice={() => setShowVoiceModal(true)}
+              onOpenCamera={() => setShowCameraModal(true)}
               onTriggerToast={triggerToast}
             />
+            <RecentlyViewedStrip
+              items={recentItems}
+              lang={lang}
+              onOpenItem={openRecentItem}
+              onClear={clearRecentlyViewed}
+              className="pb-2"
+            />
+            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} />
             <Footer t={t} location={location} />
           </>
         ) : (
@@ -701,8 +1042,18 @@ function App() {
                 setActiveService('sell')
                 selectTab('categories', 'for-you')
               }}
+              onOpenVoice={() => setShowVoiceModal(true)}
+              onOpenCamera={() => setShowCameraModal(true)}
               onTriggerToast={triggerToast}
             />
+            <RecentlyViewedStrip
+              items={recentItems}
+              lang={lang}
+              onOpenItem={openRecentItem}
+              onClear={clearRecentlyViewed}
+              className="pb-2"
+            />
+            <CustomerReviewsStrip lang={lang} onTriggerToast={triggerToast} />
             <Footer t={t} location={location} />
           </>
         )}
@@ -773,13 +1124,89 @@ function App() {
         onClose={() => closeTopOverlay(() => setShowLocationSheet(false))}
       />
 
-      <MenuDrawer
+      <NotificationDrawer
         open={showMenu}
-        t={t}
+        lang={lang}
+        notifications={notifications}
         onClose={() => closeTopOverlay(() => setShowMenu(false))}
-        onSelectItem={(item) => {
-          closeTopOverlay(() => setShowMenu(false))
-          triggerToast(item)
+        onDeleteOne={deleteNotification}
+        onMarkAllRead={markAllNotificationsRead}
+        onClearAll={clearAllNotifications}
+        onSelectNotification={(n) => {
+          markNotificationRead(n.id)
+          if (n.targetService) setActiveService(n.targetService)
+          if (n.targetTab) {
+            setActiveTab(n.targetTab)
+            window.scrollTo({ top: 0, behavior: 'instant' })
+            pushNavState({ tab: n.targetTab, service: n.targetService || activeService, menu: false })
+          }
+          setShowMenu(false)
+        }}
+      />
+
+      {/* Live Real-Time Clickable Notification Banner at top of screen */}
+      {liveAlert && (
+        <div
+          onClick={() => {
+            markNotificationRead(liveAlert.id)
+            if (liveAlert.targetService) setActiveService(liveAlert.targetService)
+            if (liveAlert.targetTab) {
+              setActiveTab(liveAlert.targetTab)
+              window.scrollTo({ top: 0, behavior: 'instant' })
+              pushNavState({ tab: liveAlert.targetTab, service: liveAlert.targetService || activeService })
+            }
+            setLiveAlert(null)
+          }}
+          className="fixed inset-x-3 top-3 z-[120] mx-auto flex max-w-md cursor-pointer items-center gap-3 rounded-2xl border border-purple-200 bg-white/95 p-3 shadow-2xl backdrop-blur transition active:scale-[0.98]"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-lg">
+            🔔
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-black text-slate-900">{liveAlert.title}</p>
+            <p className="truncate text-[11px] font-medium text-slate-600">{liveAlert.body}</p>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={(e) => {
+              e.stopPropagation()
+              setLiveAlert(null)
+            }}
+            className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Live Voice Search Popup (SpeechRecognition + Animated Waves) */}
+      <VoiceSearchModal
+        open={showVoiceModal}
+        lang={lang}
+        activeService={activeService}
+        onClose={() => setShowVoiceModal(false)}
+        onResult={(spoken) => {
+          setSearch(spoken)
+          if (activeService !== 'warranty') {
+            openSearchCatalog(spoken, activeService)
+          }
+          triggerToast(`Searching: “${spoken}”`)
+        }}
+      />
+
+      {/* Live Camera Scan Popup (getUserMedia + Gallery Fallback) */}
+      <CameraScanModal
+        open={showCameraModal}
+        lang={lang}
+        activeService={activeService}
+        onClose={() => setShowCameraModal(false)}
+        onResult={(detectedModel) => {
+          setSearch(detectedModel)
+          if (activeService !== 'warranty') {
+            openSearchCatalog(detectedModel, activeService)
+          }
+          triggerToast(`Scanned: “${detectedModel}”`)
         }}
       />
 
