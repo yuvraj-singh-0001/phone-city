@@ -326,12 +326,12 @@ export function CartCheckoutPage({
   }
 
   const finalizeOrder = () => {
-    const refId = `PC-B${Math.floor(1000 + Math.random() * 9000)}`
+    const refId = `${checkoutItems.every((i) => i.type === 'repair') ? 'PC-R' : 'PC-B'}${Math.floor(1000 + Math.random() * 9000)}`
     const eta = assignPickupDate(form.state, form.district)
     const primary = checkoutItems[0] || cartItems[0]
     const orderRecord = {
       refId,
-      orderType: 'buy',
+      orderType: checkoutItems.every((i) => i.type === 'repair') ? 'repair' : 'buy',
       itemName:
         checkoutItems.length === 1
           ? primary.name
@@ -601,17 +601,25 @@ export function CartCheckoutPage({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
+                    {entry.type === 'repair' && (
+                      <span className="mb-0.5 inline-block rounded-full bg-cyan-100 px-2 py-0.5 text-[9.5px] font-extrabold text-[#0E7490]">
+                        🔧 Repair Booking
+                      </span>
+                    )}
                     <h3
-                      onClick={() => onViewItem?.(entry)}
-                      className="cursor-pointer truncate text-[14.5px] font-extrabold text-slate-900 hover:text-[#9D174D]"
+                      onClick={() => entry.type !== 'repair' && onViewItem?.(entry)}
+                      className={`truncate text-[14.5px] font-extrabold text-slate-900 ${
+                        entry.type !== 'repair' ? 'cursor-pointer hover:text-[#9D174D]' : ''
+                      }`}
                     >
                       {entry.name}
                     </h3>
                     <p className="text-[11.5px] font-medium text-slate-500">
-                      {entry.color} • {entry.variant}
+                      {entry.type === 'repair' ? entry.variant : `${entry.color} • ${entry.variant}`}
                     </p>
                     <p className="mt-0.5 text-[11px] font-bold text-emerald-700">
-                      ✓ {entry.warranty || '6-Mo Warranty'} • Free Delivery
+                      ✓ {entry.warranty || '6-Mo Warranty'} •{' '}
+                      {entry.type === 'repair' ? 'Includes ₹150 Visit Fee' : 'Free Delivery'}
                     </p>
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <p className="text-[15px] font-black text-slate-900">

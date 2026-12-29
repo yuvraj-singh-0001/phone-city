@@ -15,6 +15,7 @@ import { SellPhoneHome } from './pages/sell-phone/SellPhoneHome'
 import { BuyPhonePage } from './pages/buy-phone/BuyPhonePage'
 import { ProductDetailPage } from './pages/buy-phone/ProductDetailPage'
 import { RepairPage } from './pages/repair/RepairPage'
+import { RepairBookingPage } from './pages/repair/RepairBookingPage'
 import { QuotePage } from './pages/quote/QuotePage'
 import { DeviceQuoteFlow } from './pages/quote/DeviceQuoteFlow'
 import { CategoriesPage } from './pages/categories/CategoriesPage'
@@ -38,6 +39,7 @@ function App() {
   const [selectedBrand, setSelectedBrand] = useState(null)
   const [quoteItem, setQuoteItem] = useState(null)
   const [buyItem, setBuyItem] = useState(null)
+  const [repairBookingItem, setRepairBookingItem] = useState(null)
   const [cartStartCheckout, setCartStartCheckout] = useState(false)
   const [cartItems, setCartItems] = useState(() => {
     try {
@@ -172,15 +174,17 @@ function App() {
 
   // Keep mobile browser status bar / address bar color synced with the active service theme
   useEffect(() => {
-    const themeColor = quoteItem
-      ? '#3B1178'
-      : buyItem || activeTab === 'categories' || activeTab === 'account' || activeTab === 'cart' || activeTab === 'support'
-        ? '#FFFFFF'
-        : activeService === 'buy'
-          ? '#5B0F47'
-          : activeService === 'repair'
-            ? '#0C2D57'
-            : '#5E22B8'
+    const themeColor = repairBookingItem
+      ? '#0C2D57'
+      : quoteItem
+        ? '#3B1178'
+        : buyItem || activeTab === 'categories' || activeTab === 'account' || activeTab === 'cart' || activeTab === 'support'
+          ? '#FFFFFF'
+          : activeService === 'buy'
+            ? '#5B0F47'
+            : activeService === 'repair'
+              ? '#0C2D57'
+              : '#5E22B8'
 
     let meta = document.querySelector('meta[name="theme-color"]')
     if (!meta) {
@@ -189,7 +193,7 @@ function App() {
       document.head.appendChild(meta)
     }
     meta.setAttribute('content', themeColor)
-  }, [activeTab, activeService, quoteItem, buyItem])
+  }, [activeTab, activeService, quoteItem, buyItem, repairBookingItem])
 
   const triggerToast = (msg) => setToast(msg)
 
@@ -327,13 +331,23 @@ function App() {
     if (mode === 'buy') {
       setSelectedBrand(null)
       setQuoteItem(null)
+      setRepairBookingItem(null)
       setBuyItem({ ...item, mode: 'buy' })
-      pushNavState({ quoteId: null, fullQuoteId: null, buyId: item.id, location: false, menu: false })
+      pushNavState({ quoteId: null, fullQuoteId: null, buyId: item.id, repairId: null, location: false, menu: false })
+      return
+    }
+    if (mode === 'repair') {
+      setSelectedBrand(null)
+      setQuoteItem(null)
+      setBuyItem(null)
+      setRepairBookingItem({ ...item, mode: 'repair' })
+      pushNavState({ quoteId: null, fullQuoteId: null, buyId: null, repairId: item.id || 'custom', location: false, menu: false })
       return
     }
     setBuyItem(null)
+    setRepairBookingItem(null)
     setSelectedBrand({ ...item, mode })
-    pushNavState({ quoteId: item.id, quoteMode: mode, fullQuoteId: null, buyId: null, location: false, menu: false })
+    pushNavState({ quoteId: item.id, quoteMode: mode, fullQuoteId: null, buyId: null, repairId: null, location: false, menu: false })
   }
 
   const handleSellSlideAction = (slide) => {
@@ -426,6 +440,7 @@ function App() {
         setSelectedBrand(null)
         setQuoteItem(null)
         setBuyItem(null)
+        setRepairBookingItem(null)
         setShowLocationSheet(false)
         setShowMenu(false)
         return
@@ -437,6 +452,7 @@ function App() {
       setShowMenu(Boolean(s.menu))
       setQuoteItem(s.fullQuoteId ? [...ALL_CATALOG_ITEMS, ...BUY_CATALOG_ITEMS].find((i) => i.id === s.fullQuoteId) || null : null)
       setBuyItem(s.buyId ? BUY_CATALOG_ITEMS.find((i) => i.id === s.buyId) || null : null)
+      if (!s.repairId) setRepairBookingItem(null)
       if (s.quoteId) {
         const allItems = [...ALL_CATALOG_ITEMS, ...BUY_CATALOG_ITEMS, ...REPAIR_PARTS_CATALOG]
         const found = allItems.find((item) => item.id === s.quoteId) || null
@@ -774,6 +790,38 @@ function App() {
             setActiveTab('cart')
             window.scrollTo({ top: 0, behavior: 'instant' })
             pushNavState({ tab: 'cart', buyId: null, quoteId: null, fullQuoteId: null })
+          }}
+          onTriggerToast={triggerToast}
+        />
+      )}
+
+      {/* 2-Step Interactive Repair Booking Flow (Searchable Brand/Model + Multi-Part + SIM Checklist + Payment!) */}
+      {repairBookingItem && (
+        <RepairBookingPage
+          initialItem={repairBookingItem}
+          lang={lang}
+          location={location}
+          detectedLocation={detectedLocation}
+          cartCount={totalCartCount}
+          onClose={() => closeTopOverlay(() => setRepairBookingItem(null))}
+          onAddToCart={(entry) => {
+            addToCart(entry)
+          }}
+          onOpenCart={() => {
+            setRepairBookingItem(null)
+            setCartStartCheckout(false)
+            setActiveTab('cart')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+            pushNavState({ tab: 'cart', repairId: null, buyId: null, quoteId: null, fullQuoteId: null })
+          }}
+          onConfirmOrder={(order) => {
+            saveNewOrder(order)
+            triggerToast(`Repair ${order.refId} booked! ${order.pickupDateText}`)
+            setRepairBookingItem(null)
+            setActiveTab('account')
+            setActiveService('repair')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+            pushNavState({ tab: 'account', service: 'repair', repairId: null, quoteId: null, fullQuoteId: null })
           }}
           onTriggerToast={triggerToast}
         />
