@@ -235,8 +235,14 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast,
                     <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
                     {lang === 'hi' ? meta.labelHi : meta.labelEn}
                   </span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                    Sell Order
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      order.orderType === 'buy'
+                        ? 'bg-pink-100 text-[#9D174D]'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {order.orderType === 'buy' ? 'Buy Order' : 'Sell Order'}
                   </span>
                 </div>
                 <h4 className="mt-1.5 text-[15px] font-extrabold leading-snug text-slate-900">
@@ -833,7 +839,7 @@ export function OrdersPage({
                             {order.itemName}
                           </h3>
                           <p className="mt-0.5 truncate text-[11.5px] font-medium text-slate-500">
-                            {order.variantLabel || 'Standard'} • Sell Order
+                            {order.variantLabel || 'Standard'} • {order.orderType === 'buy' ? 'Buy Order' : 'Sell Order'}
                             {shortCity ? ` • ${shortCity}` : ''}
                           </p>
                           <div className="mt-1.5 flex items-center gap-2">
@@ -867,8 +873,10 @@ export function OrdersPage({
                       >
                         <span className="truncate">
                           {isCancelled
-                            ? '✕ Order cancelled — price lock released'
-                            : `🚚 Pickup: ${order.pickupDateText || 'Date will be assigned'}`}
+                            ? '✕ Order cancelled'
+                            : order.orderType === 'buy'
+                              ? `📦 Delivery: ${order.pickupDateText || 'Est. 2–3 Days'}`
+                              : `🚚 Pickup: ${order.pickupDateText || 'Date will be assigned'}`}
                         </span>
                         <span className="shrink-0 text-[10.5px] font-extrabold underline-offset-2 group-hover:underline">
                           {isCancelled ? 'Details' : 'Track ›'}

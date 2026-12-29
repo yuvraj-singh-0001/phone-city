@@ -13,11 +13,13 @@ import { LocationSheet } from './components/modals/LocationSheet'
 import { MenuDrawer } from './components/modals/MenuDrawer'
 import { SellPhoneHome } from './pages/sell-phone/SellPhoneHome'
 import { BuyPhonePage } from './pages/buy-phone/BuyPhonePage'
+import { ProductDetailPage } from './pages/buy-phone/ProductDetailPage'
 import { RepairPage } from './pages/repair/RepairPage'
 import { QuotePage } from './pages/quote/QuotePage'
 import { DeviceQuoteFlow } from './pages/quote/DeviceQuoteFlow'
 import { CategoriesPage } from './pages/categories/CategoriesPage'
 import { OrdersPage } from './pages/orders/OrdersPage'
+import { CartCheckoutPage } from './pages/cart/CartCheckoutPage'
 import { detectCurrentLocation } from './data/indiaLocations'
 import { ServiceTransitionOverlay } from './components/common/ServiceTransitionOverlay'
 
@@ -34,6 +36,15 @@ function App() {
   const [buyCondition, setBuyCondition] = useState('all')
   const [selectedBrand, setSelectedBrand] = useState(null)
   const [quoteItem, setQuoteItem] = useState(null)
+  const [buyItem, setBuyItem] = useState(null)
+  const [cartStartCheckout, setCartStartCheckout] = useState(false)
+  const [cartItems, setCartItems] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('phonecity_cart') || '[]')
+    } catch {
+      return []
+    }
+  })
   const [orders, setOrders] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('phonecity_orders') || '[]')
@@ -106,11 +117,63 @@ function App() {
     return () => cancelAnimationFrame(id)
   }, [activeTab, activeService])
 
+  const addToCart = (entry) => {
+    setCartItems((prev) => {
+      const idx = prev.findIndex((c) => c.id === entry.id)
+      const updated =
+        idx >= 0
+          ? prev.map((c, i) => (i === idx ? { ...c, qty: (c.qty || 1) + 1 } : c))
+          : [{ ...entry, qty: 1 }, ...prev]
+      try {
+        localStorage.setItem('phonecity_cart', JSON.stringify(updated))
+      } catch {
+        // ignore quota error
+      }
+      return updated
+    })
+    triggerToast(`${entry.name} (${entry.color}) added to Cart!`)
+  }
+
+  const updateCartQty = (id, delta) => {
+    setCartItems((prev) => {
+      const updated = prev
+        .map((c) => (c.id === id ? { ...c, qty: (c.qty || 1) + delta } : c))
+        .filter((c) => (c.qty || 1) > 0)
+      try {
+        localStorage.setItem('phonecity_cart', JSON.stringify(updated))
+      } catch {
+        // ignore quota error
+      }
+      return updated
+    })
+  }
+
+  const removeFromCart = (id) => {
+    setCartItems((prev) => {
+      const updated = prev.filter((c) => c.id !== id)
+      try {
+        localStorage.setItem('phonecity_cart', JSON.stringify(updated))
+      } catch {
+        // ignore quota error
+      }
+      return updated
+    })
+  }
+
+  const clearCart = () => {
+    setCartItems([])
+    try {
+      localStorage.removeItem('phonecity_cart')
+    } catch {
+      // ignore quota error
+    }
+  }
+
   // Keep mobile browser status bar / address bar color synced with the active service theme
   useEffect(() => {
     const themeColor = quoteItem
       ? '#3B1178'
-      : activeTab === 'categories' || activeTab === 'account'
+      : buyItem || activeTab === 'categories' || activeTab === 'account' || activeTab === 'cart'
         ? '#FFFFFF'
         : activeService === 'buy'
           ? '#5B0F47'
@@ -125,7 +188,7 @@ function App() {
       document.head.appendChild(meta)
     }
     meta.setAttribute('content', themeColor)
-  }, [activeTab, activeService, quoteItem])
+  }, [activeTab, activeService, quoteItem, buyItem])
 
   const triggerToast = (msg) => setToast(msg)
 
@@ -255,12 +318,21 @@ function App() {
       (item.category === 'phones' || item.category === 'laptops' || item.category === 'audio')
     ) {
       setSelectedBrand(null)
+      setBuyItem(null)
       setQuoteItem({ ...item, mode: 'sell' })
-      pushNavState({ quoteId: null, fullQuoteId: item.id, location: false, menu: false })
+      pushNavState({ quoteId: null, fullQuoteId: item.id, buyId: null, location: false, menu: false })
       return
     }
+    if (mode === 'buy') {
+      setSelectedBrand(null)
+      setQuoteItem(null)
+      setBuyItem({ ...item, mode: 'buy' })
+      pushNavState({ quoteId: null, fullQuoteId: null, buyId: item.id, location: false, menu: false })
+      return
+    }
+    setBuyItem(null)
     setSelectedBrand({ ...item, mode })
-    pushNavState({ quoteId: item.id, quoteMode: mode, fullQuoteId: null, location: false, menu: false })
+    pushNavState({ quoteId: item.id, quoteMode: mode, fullQuoteId: null, buyId: null, location: false, menu: false })
   }
 
   const handleSellSlideAction = (slide) => {
@@ -352,6 +424,7 @@ function App() {
         setCategorySection('for-you')
         setSelectedBrand(null)
         setQuoteItem(null)
+        setBuyItem(null)
         setShowLocationSheet(false)
         setShowMenu(false)
         return
@@ -362,6 +435,7 @@ function App() {
       setShowLocationSheet(Boolean(s.location))
       setShowMenu(Boolean(s.menu))
       setQuoteItem(s.fullQuoteId ? [...ALL_CATALOG_ITEMS, ...BUY_CATALOG_ITEMS].find((i) => i.id === s.fullQuoteId) || null : null)
+      setBuyItem(s.buyId ? BUY_CATALOG_ITEMS.find((i) => i.id === s.buyId) || null : null)
       if (s.quoteId) {
         const allItems = [...ALL_CATALOG_ITEMS, ...BUY_CATALOG_ITEMS, ...REPAIR_PARTS_CATALOG]
         const found = allItems.find((item) => item.id === s.quoteId) || null
@@ -375,11 +449,14 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
+  const totalCartCount = cartItems.reduce((sum, c) => sum + (c.qty || 1), 0)
+  const cartBadge = totalCartCount > 0 ? String(totalCartCount) : undefined
+
   const navItems = [
     { id: 'home', label: t.nav.home },
     { id: 'categories', label: t.nav.categories },
     { id: 'account', label: t.nav.account },
-    { id: 'cart', label: t.nav.cart, badge: '2' },
+    { id: 'cart', label: t.nav.cart, badge: cartBadge },
     { id: 'support', label: t.nav.support },
   ]
 
@@ -423,6 +500,36 @@ function App() {
             onUpdateOrder={updateOrder}
             onTriggerToast={triggerToast}
           />
+        ) : activeTab === 'cart' ? (
+          <CartCheckoutPage
+            cartItems={cartItems}
+            lang={lang}
+            detectedLocation={detectedLocation}
+            startAtCheckout={cartStartCheckout}
+            onUpdateQty={updateCartQty}
+            onRemoveItem={removeFromCart}
+            onBackHome={() => {
+              setCartStartCheckout(false)
+              selectTab('home')
+            }}
+            onBrowseBuy={() => {
+              setCartStartCheckout(false)
+              setActiveService('buy')
+              selectTab('categories', 'for-you')
+            }}
+            onOrderConfirmed={(orderRecord, nextDest) => {
+              saveNewOrder(orderRecord)
+              clearCart()
+              setCartStartCheckout(false)
+              if (nextDest === 'orders') {
+                selectTab('account')
+              } else {
+                setActiveService('buy')
+                selectTab('home')
+              }
+            }}
+            onTriggerToast={triggerToast}
+          />
         ) : activeTab === 'categories' ? (
           <CategoriesPage
             lang={lang}
@@ -434,9 +541,10 @@ function App() {
             onChangeBuyCondition={setBuyCondition}
             onSelectService={(svc) => handleSelectService(svc, false)}
             onSelectItem={openQuote}
+            cartCount={totalCartCount}
             onOpenCart={() => {
               selectTab('cart')
-              triggerToast('2 items in your Cart')
+              triggerToast(totalCartCount > 0 ? `${totalCartCount} item(s) in your Cart` : 'Your Cart is empty')
             }}
           />
         ) : activeService === 'buy' ? (
@@ -533,6 +641,7 @@ function App() {
         activeService={activeService}
         onSelectTab={selectTab}
         onTriggerToast={triggerToast}
+        cartCount={totalCartCount}
         t={t}
       />
 
@@ -608,6 +717,34 @@ function App() {
         retargetTick={`${activeTab}-${activeService}`}
         lang={lang}
       />
+
+      {/* Flipkart-style Buy Product Details Page (Multi-angle gallery, colors + stock, RAM & specs) */}
+      {buyItem && (
+        <ProductDetailPage
+          item={buyItem}
+          lang={lang}
+          location={location}
+          cartCount={totalCartCount}
+          onClose={() => closeTopOverlay(() => setBuyItem(null))}
+          onAddToCart={(entry) => addToCart(entry)}
+          onBuyNow={(entry) => {
+            addToCart(entry)
+            setBuyItem(null)
+            setCartStartCheckout(true)
+            setActiveTab('cart')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+            pushNavState({ tab: 'cart', buyId: null, quoteId: null, fullQuoteId: null })
+          }}
+          onOpenCart={() => {
+            setBuyItem(null)
+            setCartStartCheckout(false)
+            setActiveTab('cart')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+            pushNavState({ tab: 'cart', buyId: null, quoteId: null, fullQuoteId: null })
+          }}
+          onTriggerToast={triggerToast}
+        />
+      )}
 
       {/* Full-Screen Interactive Sell Quote Calculator (Phones + Laptops + Earbuds!) */}
       {quoteItem && quoteItem.category === 'phones' && (

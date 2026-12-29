@@ -1,0 +1,902 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  INDIA_STATES_DISTRICTS,
+  STATE_NAMES,
+  assignPickupDate,
+  detectCurrentLocation,
+} from '../../data/indiaLocations'
+
+function formatINR(num) {
+  return `₹${Math.max(0, Math.round(num || 0)).toLocaleString('en-IN')}`
+}
+
+// Synthesizes a crisp, joyful PhonePe / Google Pay style confirmation chime via Web Audio API
+function playOrderSuccessSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+
+    const now = ctx.currentTime
+    // Ascending bright major chord bell (C5 -> E5 -> G5 -> C6)
+    const notes = [
+      { freq: 523.25, time: 0.0, dur: 0.28, gain: 0.16 },
+      { freq: 659.25, time: 0.09, dur: 0.3, gain: 0.16 },
+      { freq: 783.99, time: 0.18, dur: 0.36, gain: 0.17 },
+      { freq: 1046.5, time: 0.28, dur: 0.58, gain: 0.19 },
+    ]
+
+    notes.forEach((n) => {
+      const osc = ctx.createOscillator()
+      const overtone = ctx.createOscillator()
+      const g = ctx.createGain()
+
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(n.freq, now + n.time)
+      overtone.type = 'triangle'
+      overtone.frequency.setValueAtTime(n.freq * 2, now + n.time)
+
+      const overGain = ctx.createGain()
+      overGain.gain.setValueAtTime(0.04, now + n.time)
+      overGain.gain.exponentialRampToValueAtTime(0.0001, now + n.time + n.dur)
+
+      g.gain.setValueAtTime(0.0001, now + n.time)
+      g.gain.exponentialRampToValueAtTime(n.gain, now + n.time + 0.025)
+      g.gain.exponentialRampToValueAtTime(0.0001, now + n.time + n.dur)
+
+      osc.connect(g)
+      overtone.connect(overGain)
+      overGain.connect(g)
+      g.connect(ctx.destination)
+
+      osc.start(now + n.time)
+      overtone.start(now + n.time)
+      osc.stop(now + n.time + n.dur + 0.04)
+      overtone.stop(now + n.time + n.dur + 0.04)
+    })
+
+    setTimeout(() => {
+      ctx.close().catch(() => {})
+    }, 1500)
+  } catch {
+    // gracefully skip sound if browser blocks audio
+  }
+}
+
+const CONFETTI_DOTS = [
+  'top-3 left-6 bg-emerald-400',
+  'top-5 right-8 bg-amber-400',
+  'top-12 left-3 bg-pink-500',
+  'top-10 right-3 bg-purple-500',
+  'top-2 left-1/3 bg-cyan-400',
+  'top-3 right-1/3 bg-rose-400',
+  'top-20 left-8 bg-yellow-400',
+  'top-20 right-9 bg-emerald-500',
+]
+
+export function CartCheckoutPage({
+  cartItems = [],
+  lang = 'en',
+  detectedLocation,
+  startAtCheckout = false,
+  onUpdateQty,
+  onRemoveItem,
+  onBackHome,
+  onBrowseBuy,
+  onOrderConfirmed,
+  onTriggerToast,
+}) {
+  const [step, setStep] = useState(startAtCheckout && cartItems.length > 0 ? 'checkout' : 'cart')
+  const [detecting, setDetecting] = useState(false)
+  const [detectMsg, setDetectMsg] = useState('')
+  const [missingKeys, setMissingKeys] = useState([])
+  const [formError, setFormError] = useState('')
+  const [processing, setProcessing] = useState(false)
+  const [confirmedOrder, setConfirmedOrder] = useState(null)
+  const [popReady, setPopReady] = useState(false)
+
+  const [form, setForm] = useState(() => ({
+    name: '',
+    email: '',
+    mobile: '',
+    altMobile: '',
+    state: detectedLocation?.state || '',
+    district: detectedLocation?.district || '',
+    area: detectedLocation?.area || '',
+    pincode: detectedLocation?.pincode || '',
+    paymentMode: 'upi',
+    upiApp: 'gpay',
+    upiId: '',
+    cardNumber: '',
+    cardExpiry: '',
+    cardCvv: '',
+    emiMonths: 6,
+  }))
+
+  useEffect(() => {
+    if (startAtCheckout && cartItems.length > 0) setStep('checkout')
+  }, [startAtCheckout, cartItems.length])
+
+  const subtotal = useMemo(
+    () => cartItems.reduce((sum, item) => sum + (item.price || 0) * (item.qty || 1), 0),
+    [cartItems],
+  )
+  const totalCount = useMemo(
+    () => cartItems.reduce((sum, item) => sum + (item.qty || 1), 0),
+    [cartItems],
+  )
+  const upiDiscount = form.paymentMode === 'upi' && subtotal > 5000 ? 1500 : 0
+  const finalPayable = Math.max(0, subtotal - upiDiscount)
+  const emiPerMonth = Math.round(finalPayable / (form.emiMonths || 6))
+
+  const districtOptions = form.state ? INDIA_STATES_DISTRICTS[form.state] || [] : []
+  const hasCustomDistrict = form.district && !districtOptions.includes(form.district)
+  const deliveryEta =
+    form.state && form.district ? assignPickupDate(form.state, form.district) : null
+
+  const hasErr = (k) => missingKeys.includes(k)
+  const clearKey = (...keys) => {
+    setMissingKeys((prev) => (prev.length ? prev.filter((k) => !keys.includes(k)) : prev))
+    if (formError) setFormError('')
+  }
+  const setField = (patch) => {
+    setForm((prev) => ({ ...prev, ...patch }))
+    clearKey(...Object.keys(patch))
+  }
+
+  const inputCls = (k, extra = '') =>
+    `mt-1 w-full min-h-[44px] rounded-xl border px-3 py-2 text-[13px] font-semibold text-slate-900 transition focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+      hasErr(k)
+        ? 'border-rose-500 bg-rose-50/75 ring-2 ring-rose-200'
+        : 'border-slate-200 bg-slate-50 focus:border-[#BE185D]'
+    } ${extra}`
+
+  const scrollToKey = (k) => {
+    requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-c-key="${k}"]`)
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }
+
+  const handleAutoDetect = async () => {
+    setDetecting(true)
+    setDetectMsg('')
+    try {
+      const loc = await detectCurrentLocation()
+      setForm((prev) => ({
+        ...prev,
+        state: loc.state || prev.state,
+        district: loc.district || prev.district,
+        area: loc.area || prev.area,
+        pincode: loc.pincode || prev.pincode,
+      }))
+      clearKey('state', 'district', 'area', 'pincode')
+      setDetectMsg(`✓ Detected ${loc.displayCity}`)
+    } catch {
+      setDetectMsg('Could not detect — please pick manually below.')
+    } finally {
+      setDetecting(false)
+    }
+  }
+
+  const handlePlaceOrder = () => {
+    const missing = []
+    if (!form.name.trim()) missing.push('name')
+    if (!form.email.trim() || !form.email.includes('@')) missing.push('email')
+    if (form.mobile.length !== 10) missing.push('mobile')
+    if (!form.state) missing.push('state')
+    if (!form.district) missing.push('district')
+    if (!form.area.trim()) missing.push('area')
+    if (form.pincode.length !== 6) missing.push('pincode')
+    if (form.paymentMode === 'upi' && !form.upiId.trim()) missing.push('upiId')
+    if (form.paymentMode === 'card') {
+      if (form.cardNumber.replace(/\s/g, '').length < 12) missing.push('cardNumber')
+      if (!form.cardExpiry.includes('/')) missing.push('cardExpiry')
+      if (form.cardCvv.length < 3) missing.push('cardCvv')
+    }
+
+    if (missing.length > 0) {
+      setMissingKeys(missing)
+      setFormError('Please fill the highlighted red field(s) to place your order.')
+      scrollToKey(missing[0])
+      return
+    }
+
+    setProcessing(true)
+    setFormError('')
+
+    setTimeout(() => {
+      const refId = `PC-B${Math.floor(1000 + Math.random() * 9000)}`
+      const eta = assignPickupDate(form.state, form.district)
+      const primary = cartItems[0]
+      const orderRecord = {
+        refId,
+        orderType: 'buy',
+        itemName:
+          cartItems.length === 1
+            ? primary.name
+            : `${primary.name} + ${cartItems.length - 1} more`,
+        variantLabel: `${primary.variant} • ${primary.color}`,
+        image: primary.image,
+        finalPrice: finalPayable,
+        items: cartItems.map((i) => ({ ...i })),
+        payoutMethod: form.paymentMode,
+        pickupBadge: form.paymentMode === 'cod' ? 'COD Confirmed' : 'Order Confirmed',
+        pickupDateText: eta.dateText.replace('Pickup', 'Delivery'),
+        customer: {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          mobile: form.mobile,
+          altMobile: form.altMobile,
+          state: form.state,
+          district: form.district,
+          area: form.area.trim(),
+          pincode: form.pincode,
+          upiId: form.paymentMode === 'upi' ? form.upiId.trim() : '',
+        },
+        createdAt: new Date().toISOString(),
+      }
+
+      setProcessing(false)
+      setConfirmedOrder(orderRecord)
+      setPopReady(false)
+      requestAnimationFrame(() => requestAnimationFrame(() => setPopReady(true)))
+      playOrderSuccessSound()
+    }, 850)
+  }
+
+  return (
+    <div className="flex min-h-[calc(100vh-4rem)] w-full flex-1 flex-col bg-slate-100/85 pb-28 md:pb-12">
+      {/* Sticky Clean White Top Bar */}
+      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-3 py-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => (step === 'checkout' ? setStep('cart') : onBackHome?.())}
+              aria-label="Back"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-800 hover:bg-slate-100 active:scale-95"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div>
+              <h2 className="text-[17px] font-extrabold tracking-tight text-slate-900">
+                {step === 'checkout'
+                  ? lang === 'hi' ? 'चेकआउट और पेमेंट' : 'Checkout & Payment'
+                  : lang === 'hi' ? 'मेरा कार्ट' : 'My Cart'}
+                {totalCount > 0 && (
+                  <span className="ml-1.5 rounded-full bg-pink-100 px-2 py-0.5 text-[11px] font-extrabold text-[#9D174D]">
+                    {totalCount}
+                  </span>
+                )}
+              </h2>
+            </div>
+          </div>
+
+          {cartItems.length > 0 && (
+            <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold">
+              <span
+                className={`rounded-full px-2 py-0.5 ${
+                  step === 'cart' ? 'bg-[#BE185D] text-white' : 'bg-emerald-100 text-emerald-700'
+                }`}
+              >
+                1. Cart
+              </span>
+              <span className="text-slate-300">›</span>
+              <span
+                className={`rounded-full px-2 py-0.5 ${
+                  step === 'checkout' ? 'bg-[#BE185D] text-white' : 'bg-slate-100 text-slate-500'
+                }`}
+              >
+                2. Pay
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-3xl flex-1 px-3 pt-3.5 sm:px-5">
+        {cartItems.length === 0 ? (
+          <div className="mt-6 rounded-3xl border border-slate-200 bg-white px-6 py-14 text-center shadow-xs">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-pink-50 text-4xl">
+              🛒
+            </div>
+            <h3 className="mt-4 text-lg font-extrabold text-slate-900">
+              {lang === 'hi' ? 'आपका कार्ट खाली है' : 'Your Cart is empty'}
+            </h3>
+            <p className="mx-auto mt-1 max-w-xs text-xs font-medium text-slate-500">
+              Browse certified phones, laptops & earbuds with 6-month warranty and fast delivery.
+            </p>
+            <button
+              type="button"
+              onClick={onBrowseBuy || onBackHome}
+              className="mt-5 cursor-pointer rounded-xl bg-gradient-to-r from-[#9D174D] to-[#DB2777] px-6 py-3 text-sm font-extrabold text-white shadow-md active:scale-95"
+            >
+              Browse Certified Phones →
+            </button>
+          </div>
+        ) : step === 'cart' ? (
+          <div className="space-y-3">
+            {/* Cart Items List */}
+            {cartItems.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs"
+              >
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-pink-50/70 p-1.5">
+                  <img
+                    src={entry.image}
+                    alt={entry.name}
+                    className="h-full w-full object-contain mix-blend-multiply"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-[14.5px] font-extrabold text-slate-900">
+                    {entry.name}
+                  </h3>
+                  <p className="text-[11.5px] font-medium text-slate-500">
+                    {entry.color} • {entry.variant}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-bold text-emerald-700">
+                    ✓ {entry.warranty || '6-Mo Warranty'} • Free Delivery
+                  </p>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <p className="text-[15px] font-black text-slate-900">
+                      {formatINR(entry.price * (entry.qty || 1))}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQty?.(entry.id, -1)}
+                          className="cursor-pointer px-2.5 py-1 text-xs font-black text-slate-700 hover:bg-slate-200"
+                        >
+                          −
+                        </button>
+                        <span className="min-w-[24px] text-center text-xs font-extrabold text-slate-900">
+                          {entry.qty || 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQty?.(entry.id, 1)}
+                          className="cursor-pointer px-2.5 py-1 text-xs font-black text-slate-700 hover:bg-slate-200"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveItem?.(entry.id)}
+                        className="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {/* Price Breakdown Card */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <h4 className="text-[13px] font-extrabold tracking-wide text-slate-800 uppercase">
+                Price Details
+              </h4>
+              <div className="mt-2.5 space-y-1.5 text-[13px]">
+                <div className="flex justify-between text-slate-600">
+                  <span>Price ({totalCount} item{totalCount === 1 ? '' : 's'})</span>
+                  <span className="font-bold text-slate-900">{formatINR(subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Delivery Charges</span>
+                  <span className="font-extrabold text-emerald-700">FREE</span>
+                </div>
+                <div className="flex justify-between text-emerald-700">
+                  <span>UPI Extra Instant Offer</span>
+                  <span className="font-extrabold">−₹1,500 at checkout</span>
+                </div>
+                <div className="flex justify-between border-t border-slate-100 pt-2.5 text-[15px] font-black text-slate-900">
+                  <span>Total Amount</span>
+                  <span>{formatINR(subtotal)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {/* Compact Order Summary Header */}
+            <div className="flex items-center gap-3 rounded-2xl border border-pink-100 bg-white p-3 shadow-xs">
+              <img
+                src={cartItems[0].image}
+                alt={cartItems[0].name}
+                className="h-12 w-12 shrink-0 rounded-xl bg-pink-50 object-contain p-1 mix-blend-multiply"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13.5px] font-extrabold text-slate-900">
+                  {cartItems[0].name}
+                  {cartItems.length > 1 ? ` + ${cartItems.length - 1} more` : ''}
+                </p>
+                <p className="truncate text-[11px] font-medium text-slate-500">
+                  {cartItems[0].color} • {cartItems[0].variant} • Qty {totalCount}
+                </p>
+              </div>
+              <p className="shrink-0 text-[15px] font-black text-[#9D174D]">
+                {formatINR(finalPayable)}
+              </p>
+            </div>
+
+            {/* Customer Details Card */}
+            <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <h3 className="text-[14px] font-extrabold text-slate-900">Customer Details</h3>
+              <div data-c-key="name">
+                <div className="flex justify-between">
+                  <label className="text-[12px] font-bold text-slate-700">Full Name *</label>
+                  {hasErr('name') && <span className="text-[11px] font-extrabold text-rose-600">Required</span>}
+                </div>
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => setField({ name: e.target.value })}
+                  placeholder="Enter your full name"
+                  className={inputCls('name')}
+                />
+              </div>
+
+              <div data-c-key="email">
+                <div className="flex justify-between">
+                  <label className="text-[12px] font-bold text-slate-700">Gmail / Email *</label>
+                  {hasErr('email') && <span className="text-[11px] font-extrabold text-rose-600">Valid email</span>}
+                </div>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setField({ email: e.target.value })}
+                  placeholder="example@gmail.com"
+                  className={inputCls('email')}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div data-c-key="mobile">
+                  <div className="flex justify-between">
+                    <label className="text-[12px] font-bold text-slate-700">Mobile Number *</label>
+                    {hasErr('mobile') && <span className="text-[11px] font-extrabold text-rose-600">10 digits</span>}
+                  </div>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={form.mobile}
+                    onChange={(e) => setField({ mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                    placeholder="10-digit mobile"
+                    className={inputCls('mobile')}
+                  />
+                </div>
+                <div>
+                  <label className="text-[12px] font-bold text-slate-700">Alt Mobile (Optional)</label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={form.altMobile}
+                    onChange={(e) => setField({ altMobile: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                    placeholder="Alternate number"
+                    className={inputCls('altMobile')}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Delivery Location Card (State -> District -> Area -> Pincode) */}
+            <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[14px] font-extrabold text-slate-900">Delivery Location</h3>
+                <button
+                  type="button"
+                  onClick={handleAutoDetect}
+                  disabled={detecting}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-pink-50 px-2.5 py-1 text-[11px] font-extrabold text-[#9D174D] hover:bg-pink-100 disabled:opacity-60"
+                >
+                  <span>{detecting ? '⏳' : '📍'}</span>
+                  <span>{detecting ? 'Fetching...' : 'Auto Detect'}</span>
+                </button>
+              </div>
+              {detectMsg && (
+                <p className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11.5px] font-bold text-emerald-700">
+                  {detectMsg}
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div data-c-key="state">
+                  <div className="flex justify-between">
+                    <label className="text-[12px] font-bold text-slate-700">1. State *</label>
+                    {hasErr('state') && <span className="text-[11px] font-extrabold text-rose-600">Required</span>}
+                  </div>
+                  <select
+                    value={form.state}
+                    onChange={(e) => setField({ state: e.target.value, district: '', area: '', pincode: '' })}
+                    className={inputCls('state', 'cursor-pointer')}
+                  >
+                    <option value="">-- Select State --</option>
+                    {STATE_NAMES.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div data-c-key="district">
+                  <div className="flex justify-between">
+                    <label className={`text-[12px] font-bold ${form.state ? 'text-slate-700' : 'text-slate-400'}`}>
+                      2. District *
+                    </label>
+                    {hasErr('district') && <span className="text-[11px] font-extrabold text-rose-600">Required</span>}
+                  </div>
+                  <select
+                    disabled={!form.state}
+                    value={form.district}
+                    onChange={(e) => setField({ district: e.target.value, area: '', pincode: '' })}
+                    className={inputCls('district', 'cursor-pointer')}
+                  >
+                    <option value="">-- Select District --</option>
+                    {hasCustomDistrict && <option value={form.district}>{form.district}</option>}
+                    {districtOptions.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div data-c-key="area">
+                <div className="flex justify-between">
+                  <label className={`text-[12px] font-bold ${form.district ? 'text-slate-700' : 'text-slate-400'}`}>
+                    3. House / Area / Block / Village *
+                  </label>
+                  {hasErr('area') && <span className="text-[11px] font-extrabold text-rose-600">Required</span>}
+                </div>
+                <input
+                  type="text"
+                  disabled={!form.district}
+                  value={form.area}
+                  onChange={(e) => setField({ area: e.target.value })}
+                  placeholder={form.district ? 'House no, area, block or village' : 'Select District first'}
+                  className={inputCls('area')}
+                />
+              </div>
+
+              <div data-c-key="pincode">
+                <div className="flex justify-between">
+                  <label className={`text-[12px] font-bold ${form.area.trim() ? 'text-slate-700' : 'text-slate-400'}`}>
+                    4. Pincode (6 digits) *
+                  </label>
+                  {hasErr('pincode') && <span className="text-[11px] font-extrabold text-rose-600">6 digits</span>}
+                </div>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={6}
+                  disabled={!form.area.trim()}
+                  value={form.pincode}
+                  onChange={(e) => setField({ pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+                  placeholder="6-digit pincode"
+                  className={inputCls('pincode', 'tracking-wider')}
+                />
+              </div>
+
+              {deliveryEta && (
+                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                  <span className="font-bold text-emerald-800">
+                    🚚 Free Delivery • {deliveryEta.dateText.replace('Pickup', 'Arrives')}
+                  </span>
+                </div>
+              )}
+            </section>
+
+            {/* Payment Mode Card */}
+            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <h3 className="text-[14px] font-extrabold text-slate-900">Payment Mode</h3>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  { id: 'upi', label: '⚡ UPI', sub: '₹1,500 OFF' },
+                  { id: 'card', label: '💳 Card', sub: 'Debit/Credit' },
+                  { id: 'cod', label: '💵 COD', sub: 'Pay on Delivery' },
+                  { id: 'emi', label: '📅 EMI', sub: 'No-Cost' },
+                ].map((pm) => {
+                  const active = form.paymentMode === pm.id
+                  return (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => setField({ paymentMode: pm.id })}
+                      className={`flex min-h-[58px] cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition active:scale-95 ${
+                        active
+                          ? 'border-[#BE185D] bg-pink-50/85 ring-1 ring-pink-300'
+                          : 'border-slate-200 bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="text-[12.5px] font-extrabold text-slate-900">{pm.label}</span>
+                      <span className={`text-[10px] font-bold ${pm.id === 'upi' ? 'text-emerald-700' : 'text-slate-500'}`}>
+                        {pm.sub}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {form.paymentMode === 'upi' && (
+                <div data-c-key="upiId" className="space-y-2 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {['GPay', 'PhonePe', 'Paytm', 'BHIM'].map((app) => (
+                      <button
+                        key={app}
+                        type="button"
+                        onClick={() => setField({ upiApp: app.toLowerCase() })}
+                        className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-extrabold ${
+                          form.upiApp === app.toLowerCase()
+                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            : 'border-emerald-200 bg-white text-emerald-800'
+                        }`}
+                      >
+                        {app}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex justify-between">
+                    <label className="text-[12px] font-bold text-slate-700">Enter UPI ID *</label>
+                    {hasErr('upiId') && <span className="text-[11px] font-extrabold text-rose-600">Required</span>}
+                  </div>
+                  <input
+                    type="text"
+                    value={form.upiId}
+                    onChange={(e) => setField({ upiId: e.target.value })}
+                    placeholder="yourname@okaxis / 9876543210@ybl"
+                    className={inputCls('upiId', 'bg-white')}
+                  />
+                  {upiDiscount > 0 && (
+                    <p className="text-[11.5px] font-extrabold text-emerald-700">
+                      ✓ Extra ₹1,500 UPI Instant Discount Applied!
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {form.paymentMode === 'card' && (
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                  <div data-c-key="cardNumber">
+                    <label className="text-[12px] font-bold text-slate-700">Card Number *</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={19}
+                      value={form.cardNumber}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/\D/g, '').slice(0, 16)
+                        setField({ cardNumber: raw.replace(/(.{4})/g, '$1 ').trim() })
+                      }}
+                      placeholder="1234 5678 9012 3456"
+                      className={inputCls('cardNumber', 'bg-white tracking-wider')}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div data-c-key="cardExpiry">
+                      <label className="text-[12px] font-bold text-slate-700">Expiry (MM/YY) *</label>
+                      <input
+                        type="text"
+                        maxLength={5}
+                        value={form.cardExpiry}
+                        onChange={(e) => {
+                          const v = e.target.value.replace(/\D/g, '').slice(0, 4)
+                          setField({ cardExpiry: v.length > 2 ? `${v.slice(0, 2)}/${v.slice(2)}` : v })
+                        }}
+                        placeholder="08/28"
+                        className={inputCls('cardExpiry', 'bg-white')}
+                      />
+                    </div>
+                    <div data-c-key="cardCvv">
+                      <label className="text-[12px] font-bold text-slate-700">CVV *</label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={3}
+                        value={form.cardCvv}
+                        onChange={(e) => setField({ cardCvv: e.target.value.replace(/\D/g, '').slice(0, 3) })}
+                        placeholder="123"
+                        className={inputCls('cardCvv', 'bg-white')}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {form.paymentMode === 'cod' && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs font-bold text-amber-900">
+                  💵 Pay {formatINR(finalPayable)} in Cash or UPI right when your device is delivered. Open-box inspection allowed!
+                </div>
+              )}
+
+              {form.paymentMode === 'emi' && (
+                <div className="space-y-2 rounded-xl border border-purple-200 bg-purple-50/60 p-3">
+                  <p className="text-xs font-bold text-[#4C1D95]">Choose No-Cost EMI Tenure:</p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[3, 6, 9, 12].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setField({ emiMonths: m })}
+                        className={`cursor-pointer rounded-lg border py-2 text-center text-[11px] font-extrabold ${
+                          form.emiMonths === m
+                            ? 'border-[#6D28D9] bg-[#6D28D9] text-white'
+                            : 'border-purple-200 bg-white text-[#4C1D95]'
+                        }`}
+                      >
+                        {m} Mo
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs font-extrabold text-[#5B21B6]">
+                    {formatINR(emiPerMonth)}/month × {form.emiMonths} months • 0% Interest
+                  </p>
+                </div>
+              )}
+
+              {formError && (
+                <p className="rounded-xl bg-rose-50 px-3 py-2 text-center text-xs font-bold text-rose-700">
+                  {formError}
+                </p>
+              )}
+            </section>
+          </div>
+        )}
+      </main>
+
+      {/* Sticky Bottom Action Bar */}
+      {cartItems.length > 0 && !confirmedOrder && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur md:bottom-0">
+          <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-semibold text-slate-500">
+                {upiDiscount > 0 ? 'After ₹1,500 UPI off' : 'Total Payable'}
+              </p>
+              <p className="text-lg leading-tight font-black text-slate-900">
+                {formatINR(step === 'cart' ? subtotal : finalPayable)}
+              </p>
+            </div>
+            {step === 'cart' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('checkout')
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+                className="flex-1 max-w-[240px] cursor-pointer rounded-xl bg-gradient-to-r from-[#9D174D] via-[#BE185D] to-[#DB2777] py-3 text-sm font-extrabold text-white shadow-md transition active:scale-[0.98]"
+              >
+                Proceed to Checkout →
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={processing}
+                onClick={handlePlaceOrder}
+                className="flex-1 max-w-[260px] cursor-pointer rounded-xl bg-gradient-to-r from-[#0F766E] to-[#10B981] py-3 text-sm font-extrabold text-white shadow-md transition active:scale-[0.98] disabled:opacity-75"
+              >
+                {processing
+                  ? 'Confirming Order...'
+                  : form.paymentMode === 'cod'
+                    ? `Place COD Order • ${formatINR(finalPayable)}`
+                    : `Pay & Order • ${formatINR(finalPayable)}`}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modern Celebratory Order Confirmed Popup (with Animation + Sound!) */}
+      {confirmedOrder && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div
+            className={`relative w-full max-w-sm overflow-hidden rounded-3xl bg-white p-6 text-center shadow-2xl transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              popReady ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-6 scale-90 opacity-0'
+            }`}
+          >
+            {/* Confetti burst dots */}
+            {CONFETTI_DOTS.map((cls, i) => (
+              <span
+                key={i}
+                aria-hidden="true"
+                className={`absolute h-2.5 w-2.5 animate-bounce rounded-full opacity-90 ${cls}`}
+                style={{ animationDelay: `${i * 75}ms` }}
+              />
+            ))}
+
+            {/* Animated Success Check Ring */}
+            <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
+              <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/35" />
+              <span className="absolute inset-1.5 rounded-full bg-emerald-100" />
+              <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-3xl font-black text-white shadow-lg">
+                ✓
+              </div>
+            </div>
+
+            <p className="mt-3 text-[11px] font-extrabold tracking-widest text-emerald-700 uppercase">
+              {confirmedOrder.refId} • Order Confirmed!
+            </p>
+            <h3 className="mt-1 text-2xl font-black text-slate-900">
+              Thank You, {confirmedOrder.customer.name.split(' ')[0]}! 🎉
+            </h3>
+            <p className="mt-0.5 text-xs font-medium text-slate-500">
+              Your order has been placed successfully with Phone City.
+            </p>
+
+            {/* Ordered Item Card */}
+            <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-left">
+              <img
+                src={confirmedOrder.image}
+                alt={confirmedOrder.itemName}
+                className="h-12 w-12 shrink-0 rounded-xl bg-white p-1 object-contain mix-blend-multiply shadow-xs"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-extrabold text-slate-900">
+                  {confirmedOrder.itemName}
+                </p>
+                <p className="truncate text-[11px] font-semibold text-slate-500">
+                  {confirmedOrder.variantLabel}
+                </p>
+              </div>
+              <p className="shrink-0 text-[13.5px] font-black text-emerald-700">
+                {formatINR(confirmedOrder.finalPrice)}
+              </p>
+            </div>
+
+            <div className="mt-3 space-y-1.5 rounded-2xl bg-emerald-50/70 p-3 text-left text-[11.5px] font-semibold text-emerald-900">
+              <div className="flex justify-between gap-2">
+                <span>Payment</span>
+                <span className="font-extrabold uppercase">{confirmedOrder.payoutMethod}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span>Est. Delivery</span>
+                <span className="font-extrabold">{confirmedOrder.pickupDateText}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span>Address</span>
+                <span className="truncate font-bold">
+                  {confirmedOrder.customer.area}, {confirmedOrder.customer.district}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const rec = confirmedOrder
+                  setConfirmedOrder(null)
+                  onOrderConfirmed?.(rec, 'orders')
+                  onTriggerToast?.(`Order ${rec.refId} added to My Orders!`)
+                }}
+                className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] py-3 text-sm font-extrabold text-white shadow-md active:scale-95"
+              >
+                View My Orders →
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const rec = confirmedOrder
+                  setConfirmedOrder(null)
+                  onOrderConfirmed?.(rec, 'home')
+                }}
+                className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 active:scale-95"
+              >
+                Continue Shopping
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

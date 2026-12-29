@@ -176,7 +176,7 @@ export function CategoriesPage({
   onSelectService,
   onSelectItem,
   onOpenCart,
-  cartCount = '2',
+  cartCount = 0,
 }) {
   const mode = activeService === 'buy' ? 'buy' : activeService === 'repair' ? 'repair' : 'sell'
   const cfg = MODE_CONFIG[mode]
@@ -740,9 +740,11 @@ export function CategoriesPage({
                   <circle cx="10" cy="19" r="1.4" fill="currentColor" />
                   <circle cx="17" cy="19" r="1.4" fill="currentColor" />
                 </svg>
-                <span className="absolute top-0.5 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-[#EF4444] text-[9px] font-extrabold text-white ring-2 ring-white">
-                  {cartCount}
-                </span>
+                {Number(cartCount) > 0 && (
+                  <span className="absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9px] font-extrabold text-white ring-2 ring-white">
+                    {cartCount}
+                  </span>
+                )}
               </button>
             </div>
           </div>

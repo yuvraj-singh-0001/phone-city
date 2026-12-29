@@ -1,6 +1,6 @@
 import { WhatsAppIcon } from '../common/Icons'
 
-export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTriggerToast, t }) {
+export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTriggerToast, cartCount = 0, t }) {
   const accentText =
     activeService === 'buy'
       ? 'text-[#9D174D]'
@@ -127,10 +127,7 @@ export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTr
       {/* Cart */}
       <button
         type="button"
-        onClick={() => {
-          onSelectTab('cart')
-          onTriggerToast('2 items in your Cart')
-        }}
+        onClick={() => onSelectTab('cart')}
         className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
       >
         {activeTab === 'cart' && (
@@ -152,9 +149,11 @@ export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTr
             <circle cx="10" cy="19" r="1.4" fill="currentColor" />
             <circle cx="17" cy="19" r="1.4" fill="currentColor" />
           </svg>
-          <span className="absolute -top-1.5 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#EF4444] text-[9px] font-extrabold text-white ring-2 ring-white">
-            2
-          </span>
+          {cartCount > 0 && (
+            <span className="absolute -top-1.5 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#EF4444] text-[9px] font-extrabold text-white ring-2 ring-white">
+              {cartCount}
+            </span>
+          )}
         </span>
         <span
           className={`text-[10px] font-semibold ${
