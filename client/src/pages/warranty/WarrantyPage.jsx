@@ -571,13 +571,15 @@ export function WarrantyPage({
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-3 pt-3 pb-24 sm:px-6 md:max-w-none md:px-4 md:pt-5 lg:px-8 xl:px-12">
+      {/* Unified Single-Row Warranty Toolbar on Desktop (Tabs + Check Search Together!) | Stacked on Mobile */}
+      <div className="space-y-3 lg:flex lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-4 lg:space-y-0 lg:rounded-2xl lg:border lg:border-emerald-200/70 lg:bg-white lg:px-3.5 lg:py-2.5 lg:shadow-[0_4px_18px_rgba(6,78,59,0.06)]">
       {/* Search Bar (Warranty Code / IMEI / Order ID) */}
       <form
         onSubmit={(e) => {
           e.preventDefault()
           runWarrantyCheck()
         }}
-        className={`flex items-center gap-2 rounded-2xl border border-emerald-200/80 bg-white px-3 py-2 shadow-[0_4px_16px_rgba(6,78,59,0.08)] transition-all duration-300 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100 ${
+        className={`flex items-center gap-2 rounded-2xl border border-emerald-200/80 bg-white px-3 py-2 shadow-[0_4px_16px_rgba(6,78,59,0.08)] transition-all duration-300 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100 lg:w-[min(36vw,430px)] lg:shrink-0 lg:rounded-xl lg:bg-slate-50/70 lg:px-3 lg:py-1.5 lg:shadow-none ${
           entered ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
         }`}
       >
@@ -607,7 +609,7 @@ export function WarrantyPage({
       {/* Separate Warranty Category Tabs */}
       <div
         ref={bodyTopRef}
-        className="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] lg:min-w-0 lg:pb-0 [&::-webkit-scrollbar]:hidden"
       >
         {FILTER_PILLS.map((pill) => {
           const active = activeTab === pill.id
@@ -638,6 +640,7 @@ export function WarrantyPage({
             </button>
           )
         })}
+      </div>
       </div>
 
       {/* ===== CATEGORY 1: OVERVIEW ===== */}
