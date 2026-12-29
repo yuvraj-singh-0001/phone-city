@@ -17,11 +17,14 @@ import { RepairPage } from './pages/repair/RepairPage'
 import { QuotePage } from './pages/quote/QuotePage'
 import { DeviceQuoteFlow } from './pages/quote/DeviceQuoteFlow'
 import { CategoriesPage } from './pages/categories/CategoriesPage'
+import { OrdersPage } from './pages/orders/OrdersPage'
+import { detectCurrentLocation } from './data/indiaLocations'
 import { ServiceTransitionOverlay } from './components/common/ServiceTransitionOverlay'
 
 function App() {
   const [lang, setLang] = useState('en')
   const [location, setLocation] = useState('Delhi NCR')
+  const [detectedLocation, setDetectedLocation] = useState(null)
   const [search, setSearch] = useState('')
   const [activeTab, setActiveTab] = useState('home')
   const [activeService, setActiveService] = useState('sell')
@@ -29,6 +32,13 @@ function App() {
   const [buyCondition, setBuyCondition] = useState('all')
   const [selectedBrand, setSelectedBrand] = useState(null)
   const [quoteItem, setQuoteItem] = useState(null)
+  const [orders, setOrders] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('phonecity_orders') || '[]')
+    } catch {
+      return []
+    }
+  })
   const [showLocationSheet, setShowLocationSheet] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const [toast, setToast] = useState('')
@@ -46,6 +56,45 @@ function App() {
     }
   }, [])
 
+  // Auto-detect real user location on first website visit (silently via GPS / IP fallback)
+  useEffect(() => {
+    let active = true
+    detectCurrentLocation()
+      .then((loc) => {
+        if (!active || !loc) return
+        setDetectedLocation(loc)
+        if (loc.displayCity) setLocation(loc.displayCity)
+      })
+      .catch(() => { })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const saveNewOrder = (order) => {
+    setOrders((prev) => {
+      const updated = [order, ...prev]
+      try {
+        localStorage.setItem('phonecity_orders', JSON.stringify(updated))
+      } catch {
+        // ignore storage quota errors
+      }
+      return updated
+    })
+  }
+
+  const updateOrder = (refId, patch) => {
+    setOrders((prev) => {
+      const updated = prev.map((o) => (o.refId === refId ? { ...o, ...patch } : o))
+      try {
+        localStorage.setItem('phonecity_orders', JSON.stringify(updated))
+      } catch {
+        // ignore storage quota errors
+      }
+      return updated
+    })
+  }
+
   useEffect(() => {
     if (isSwitchingRef.current) return
     setViewEntered(false)
@@ -59,7 +108,7 @@ function App() {
   useEffect(() => {
     const themeColor = quoteItem
       ? '#3B1178'
-      : activeTab === 'categories'
+      : activeTab === 'categories' || activeTab === 'account'
         ? '#FFFFFF'
         : activeService === 'buy'
           ? '#5B0F47'
@@ -181,8 +230,17 @@ function App() {
 
   const openQuote = (item) => {
     const mode = item.mode || (activeService === 'buy' ? 'buy' : activeService === 'repair' ? 'repair' : 'sell')
+    if (
+      mode === 'sell' &&
+      (item.category === 'phones' || item.category === 'laptops' || item.category === 'audio')
+    ) {
+      setSelectedBrand(null)
+      setQuoteItem({ ...item, mode: 'sell' })
+      pushNavState({ quoteId: null, fullQuoteId: item.id, location: false, menu: false })
+      return
+    }
     setSelectedBrand({ ...item, mode })
-    pushNavState({ quoteId: item.id, quoteMode: mode, location: false, menu: false })
+    pushNavState({ quoteId: item.id, quoteMode: mode, fullQuoteId: null, location: false, menu: false })
   }
 
   const handleSellSlideAction = (slide) => {
@@ -270,6 +328,7 @@ function App() {
         setActiveService('sell')
         setCategorySection('for-you')
         setSelectedBrand(null)
+        setQuoteItem(null)
         setShowLocationSheet(false)
         setShowMenu(false)
         return
@@ -319,63 +378,77 @@ function App() {
       />
 
       <div
-        className={`flex flex-1 flex-col transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          serviceTransition
+        className={`flex flex-1 flex-col transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${serviceTransition
             ? 'blur-[2.5px] opacity-80'
             : activeTab === 'categories' && !viewEntered
               ? 'translate-y-4 opacity-0'
               : 'blur-0 translate-y-0 opacity-100'
-        }`}
+          }`}
       >
-      {activeTab === 'categories' ? (
-        <CategoriesPage
-          lang={lang}
-          activeService={activeService}
-          initialSection={categorySection}
-          buyCondition={buyCondition}
-          onChangeBuyCondition={setBuyCondition}
-          onSelectService={(svc) => handleSelectService(svc, false)}
-          onSelectItem={openQuote}
-          onOpenCart={() => {
-            selectTab('cart')
-            triggerToast('2 items in your Cart')
-          }}
-        />
-      ) : activeService === 'buy' ? (
-        <>
-          <BuyPhonePage
+        {activeTab === 'account' ? (
+          <OrdersPage
+            orders={orders}
             lang={lang}
-            search={search}
-            onSearchChange={setSearch}
-            condition={buyCondition}
-            onChangeCondition={setBuyCondition}
-            entered={viewEntered}
-            headingGlow={headingGlow}
-            onSelectBrand={openBrandCatalog}
-            onSlideAction={handleBuySlideAction}
-            onViewAllCategories={() => {
-              setActiveService('buy')
+            onBackHome={() => {
+              setActiveService('sell')
+              selectTab('home')
+            }}
+            onBrowseSell={() => {
+              setActiveService('sell')
               selectTab('categories', 'for-you')
             }}
+            onUpdateOrder={updateOrder}
             onTriggerToast={triggerToast}
           />
-          <Footer t={t} location={location} />
-        </>
-      ) : activeService === 'repair' ? (
-        <>
-          <RepairPage
+        ) : activeTab === 'categories' ? (
+          <CategoriesPage
             lang={lang}
-            search={search}
-            onSearchChange={setSearch}
-            entered={viewEntered}
-            headingGlow={headingGlow}
-            onSelectBrand={openBrandCatalog}
-            onSelectRepairService={(rep) => {
-              const found = REPAIR_PARTS_CATALOG.find((s) => s.id === rep.id)
-              openQuote(
-                found
-                  ? { ...found, mode: 'repair' }
-                  : {
+            activeService={activeService}
+            initialSection={categorySection}
+            buyCondition={buyCondition}
+            onChangeBuyCondition={setBuyCondition}
+            onSelectService={(svc) => handleSelectService(svc, false)}
+            onSelectItem={openQuote}
+            onOpenCart={() => {
+              selectTab('cart')
+              triggerToast('2 items in your Cart')
+            }}
+          />
+        ) : activeService === 'buy' ? (
+          <>
+            <BuyPhonePage
+              lang={lang}
+              search={search}
+              onSearchChange={setSearch}
+              condition={buyCondition}
+              onChangeCondition={setBuyCondition}
+              entered={viewEntered}
+              headingGlow={headingGlow}
+              onSelectBrand={openBrandCatalog}
+              onSlideAction={handleBuySlideAction}
+              onViewAllCategories={() => {
+                setActiveService('buy')
+                selectTab('categories', 'for-you')
+              }}
+              onTriggerToast={triggerToast}
+            />
+            <Footer t={t} location={location} />
+          </>
+        ) : activeService === 'repair' ? (
+          <>
+            <RepairPage
+              lang={lang}
+              search={search}
+              onSearchChange={setSearch}
+              entered={viewEntered}
+              headingGlow={headingGlow}
+              onSelectBrand={openBrandCatalog}
+              onSelectRepairService={(rep) => {
+                const found = REPAIR_PARTS_CATALOG.find((s) => s.id === rep.id)
+                openQuote(
+                  found
+                    ? { ...found, mode: 'repair' }
+                    : {
                       id: rep.id,
                       name: lang === 'en' ? rep.nameEn : rep.nameHi,
                       partPriceText: `₹${Math.max(50, rep.priceValue - 150)}`,
@@ -387,37 +460,37 @@ function App() {
                       popular: `${rep.time} doorstep service`,
                       mode: 'repair',
                     },
-              )
-            }}
-            onSlideAction={handleRepairSlideAction}
-            onViewAllCategories={() => {
-              setActiveService('repair')
-              selectTab('categories', 'for-you')
-            }}
-            onTriggerToast={triggerToast}
-          />
-          <Footer t={t} location={location} />
-        </>
-      ) : (
-        <>
-          <SellPhoneHome
-            lang={lang}
-            t={t}
-            search={search}
-            onSearchChange={setSearch}
-            entered={viewEntered}
-            headingGlow={headingGlow}
-            onSelectBrand={openBrandCatalog}
-            onSlideAction={handleSellSlideAction}
-            onViewAllCategories={() => {
-              setActiveService('sell')
-              selectTab('categories', 'for-you')
-            }}
-            onTriggerToast={triggerToast}
-          />
-          <Footer t={t} location={location} />
-        </>
-      )}
+                )
+              }}
+              onSlideAction={handleRepairSlideAction}
+              onViewAllCategories={() => {
+                setActiveService('repair')
+                selectTab('categories', 'for-you')
+              }}
+              onTriggerToast={triggerToast}
+            />
+            <Footer t={t} location={location} />
+          </>
+        ) : (
+          <>
+            <SellPhoneHome
+              lang={lang}
+              t={t}
+              search={search}
+              onSearchChange={setSearch}
+              entered={viewEntered}
+              headingGlow={headingGlow}
+              onSelectBrand={openBrandCatalog}
+              onSlideAction={handleSellSlideAction}
+              onViewAllCategories={() => {
+                setActiveService('sell')
+                selectTab('categories', 'for-you')
+              }}
+              onTriggerToast={triggerToast}
+            />
+            <Footer t={t} location={location} />
+          </>
+        )}
       </div>
 
       <BottomNav
@@ -467,11 +540,19 @@ function App() {
       <LocationSheet
         open={showLocationSheet}
         location={location}
+        detectedLocation={detectedLocation}
         t={t}
         onSelect={(city) => {
           setLocation(city)
+          setDetectedLocation(null)
           closeTopOverlay(() => setShowLocationSheet(false))
           triggerToast(`Pickup city set to ${city}`)
+        }}
+        onDetected={(loc) => {
+          setDetectedLocation(loc)
+          const label = loc.displayCity || loc.district || loc.state
+          if (label) setLocation(label)
+          triggerToast(`Location set to ${label}${loc.pincode ? ` (${loc.pincode})` : ''}`)
         }}
         onClose={() => closeTopOverlay(() => setShowLocationSheet(false))}
       />
@@ -498,30 +579,32 @@ function App() {
         <QuotePage
           item={quoteItem}
           location={location}
+          detectedLocation={detectedLocation}
           onClose={() => closeTopOverlay(() => setQuoteItem(null))}
-          onConfirmBooking={(lockedPrice, variantLbl, payout) => {
-            triggerToast(
-              `Pickup booked for ${quoteItem.name} (${variantLbl}) • ₹${lockedPrice.toLocaleString('en-IN')} via ${payout.toUpperCase()}`,
-            )
+          onConfirmBooking={(order) => {
+            saveNewOrder(order)
+            triggerToast(`Order ${order.refId} placed! Assigned: ${order.pickupDateText}`)
             setQuoteItem(null)
-            setActiveTab('home')
+            setActiveTab('account')
             setActiveService('sell')
-            pushNavState({ tab: 'home', service: 'sell', quoteId: null, fullQuoteId: null })
+            window.scrollTo({ top: 0, behavior: 'instant' })
+            pushNavState({ tab: 'account', service: 'sell', quoteId: null, fullQuoteId: null })
           }}
         />
       )}
       {quoteItem && (quoteItem.category === 'laptops' || quoteItem.category === 'audio') && (
         <DeviceQuoteFlow
           item={quoteItem}
+          detectedLocation={detectedLocation}
           onClose={() => closeTopOverlay(() => setQuoteItem(null))}
-          onConfirmBooking={(lockedPrice, label, payout) => {
-            triggerToast(
-              `Pickup booked for ${quoteItem.name} (${label}) • ₹${lockedPrice.toLocaleString('en-IN')} via ${payout.toUpperCase()}`,
-            )
+          onConfirmBooking={(order) => {
+            saveNewOrder(order)
+            triggerToast(`Order ${order.refId} placed! Assigned: ${order.pickupDateText}`)
             setQuoteItem(null)
-            setActiveTab('home')
+            setActiveTab('account')
             setActiveService('sell')
-            pushNavState({ tab: 'home', service: 'sell', quoteId: null, fullQuoteId: null })
+            window.scrollTo({ top: 0, behavior: 'instant' })
+            pushNavState({ tab: 'account', service: 'sell', quoteId: null, fullQuoteId: null })
           }}
         />
       )}

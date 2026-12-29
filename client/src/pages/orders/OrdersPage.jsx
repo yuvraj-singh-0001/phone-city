@@ -1,0 +1,897 @@
+import { useEffect, useMemo, useState } from 'react'
+
+function formatINR(num) {
+  return `₹${Math.max(0, Math.round(num || 0)).toLocaleString('en-IN')}`
+}
+
+function formatDate(iso) {
+  if (!iso) return 'Just now'
+  try {
+    return new Date(iso).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+  } catch {
+    return 'Recent'
+  }
+}
+
+function formatDateTime(iso) {
+  if (!iso) return 'Just now'
+  try {
+    return new Date(iso).toLocaleString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+    })
+  } catch {
+    return 'Recent'
+  }
+}
+
+function getOrderStatus(order) {
+  if (order.status === 'cancelled') return 'cancelled'
+  if (order.status === 'completed') return 'completed'
+  return 'scheduled'
+}
+
+const STATUS_META = {
+  scheduled: {
+    labelEn: 'Pickup Assigned',
+    labelHi: 'पिकअप असाइन हुआ',
+    pill: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    dot: 'bg-emerald-500',
+    strip: 'bg-purple-50/80 text-[#4C1D95] border-purple-100',
+  },
+  completed: {
+    labelEn: 'Completed',
+    labelHi: 'पूरा हुआ',
+    pill: 'bg-blue-50 text-blue-700 ring-blue-200',
+    dot: 'bg-blue-500',
+    strip: 'bg-blue-50/70 text-blue-800 border-blue-100',
+  },
+  cancelled: {
+    labelEn: 'Cancelled',
+    labelHi: 'कैंसल हुआ',
+    pill: 'bg-rose-50 text-rose-700 ring-rose-200',
+    dot: 'bg-rose-500',
+    strip: 'bg-rose-50/70 text-rose-700 border-rose-100',
+  },
+}
+
+const FILTER_TABS = [
+  { id: 'all', labelEn: 'All', labelHi: 'सभी' },
+  { id: 'scheduled', labelEn: 'Active', labelHi: 'एक्टिव' },
+  { id: 'completed', labelEn: 'Completed', labelHi: 'पूरे हुए' },
+  { id: 'cancelled', labelEn: 'Cancelled', labelHi: 'कैंसल' },
+]
+
+const RESCHEDULE_SLOTS = [
+  { id: 'today-eve', label: 'Today, 4 PM – 7 PM', badge: 'Express Pickup' },
+  { id: 'tom-morn', label: 'Tomorrow, 10 AM – 1 PM', badge: 'Scheduled' },
+  { id: 'tom-eve', label: 'Tomorrow, 4 PM – 7 PM', badge: 'Scheduled' },
+  { id: 'day2', label: 'In 2 Days, 11 AM – 3 PM', badge: 'Scheduled' },
+]
+
+function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onTriggerToast, onSellAgain }) {
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [showReschedule, setShowReschedule] = useState(false)
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  if (!order) return null
+
+  const statusKey = getOrderStatus(order)
+  const meta = STATUS_META[statusKey]
+  const isCancelled = statusKey === 'cancelled'
+  const isCompleted = statusKey === 'completed'
+
+  const copyRef = async () => {
+    try {
+      await navigator.clipboard.writeText(order.refId)
+      onTriggerToast?.(`Copied ${order.refId}`)
+    } catch {
+      onTriggerToast?.(`Order ID: ${order.refId}`)
+    }
+  }
+
+  const handleReschedule = (slot) => {
+    onUpdateOrder?.(order.refId, {
+      pickupDateText: slot.label,
+      pickupBadge: slot.badge,
+      rescheduledAt: new Date().toISOString(),
+    })
+    setShowReschedule(false)
+    onTriggerToast?.(`Pickup rescheduled: ${slot.label}`)
+  }
+
+  const handleConfirmCancel = () => {
+    onUpdateOrder?.(order.refId, {
+      status: 'cancelled',
+      cancelledAt: new Date().toISOString(),
+    })
+    setConfirmCancel(false)
+    onTriggerToast?.(`Order ${order.refId} cancelled`)
+  }
+
+  const timelineSteps = isCancelled
+    ? [
+        {
+          title: 'Price Locked & Order Placed',
+          sub: formatDateTime(order.createdAt),
+          state: 'done',
+        },
+        {
+          title: 'Order Cancelled',
+          sub: formatDateTime(order.cancelledAt) || 'Cancelled by you',
+          state: 'cancelled',
+        },
+      ]
+    : [
+        {
+          title: 'Price Locked & Request Sent',
+          sub: formatDateTime(order.createdAt),
+          state: 'done',
+        },
+        {
+          title: 'Phone City Verification',
+          sub: 'Order verified • Zero hidden fees',
+          state: 'done',
+        },
+        {
+          title: 'Pickup Executive Assigned',
+          sub: order.pickupDateText || 'Date assigned based on your area',
+          state: isCompleted ? 'done' : 'current',
+        },
+        {
+          title: 'Doorstep Check & Device Pickup',
+          sub: 'Quick 5-min condition check at your location',
+          state: isCompleted ? 'done' : 'pending',
+        },
+        {
+          title: `Instant Payment (${(order.payoutMethod || 'UPI').toUpperCase()})`,
+          sub: `${formatINR(order.finalPrice)} paid before handover`,
+          state: isCompleted ? 'done' : 'pending',
+        },
+      ]
+
+  const addressLine = [
+    order.customer?.area,
+    order.customer?.district,
+    order.customer?.state,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-[2px] md:items-center md:p-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Order Details"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-3xl bg-slate-50 shadow-2xl md:max-w-lg md:rounded-3xl"
+      >
+        {/* Sticky Sheet Top Bar */}
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Back to orders"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100 active:scale-95"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div className="min-w-0">
+              <h3 className="text-[15px] font-extrabold text-slate-900">
+                {lang === 'hi' ? 'ऑर्डर डिटेल्स' : 'Order Details'}
+              </h3>
+              <p className="truncate text-[11px] font-semibold text-slate-500">
+                Order ID: {order.refId}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={copyRef}
+            className="shrink-0 cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95"
+          >
+            Copy ID
+          </button>
+        </div>
+
+        {/* Scrollable Sheet Body */}
+        <div className="flex-1 space-y-3 overflow-y-auto p-3.5 pb-6">
+          {/* Device Summary Card */}
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+            <div className="flex items-start gap-3">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-purple-50 p-1.5">
+                <img
+                  src={order.image}
+                  alt={order.itemName}
+                  className={`h-full w-full object-contain mix-blend-multiply ${isCancelled ? 'grayscale opacity-70' : ''}`}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ring-1 ${meta.pill}`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                    {lang === 'hi' ? meta.labelHi : meta.labelEn}
+                  </span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                    Sell Order
+                  </span>
+                </div>
+                <h4 className="mt-1.5 text-[15px] font-extrabold leading-snug text-slate-900">
+                  {order.itemName}
+                </h4>
+                <p className="text-xs font-medium text-slate-500">
+                  Variant: {order.variantLabel || 'Standard'} • Placed {formatDate(order.createdAt)}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">
+              <span className="text-xs font-semibold text-slate-500">
+                {isCancelled ? 'Quoted Payout' : 'Locked Payout Amount'}
+              </span>
+              <span
+                className={`text-lg font-black ${
+                  isCancelled ? 'text-slate-400 line-through' : 'text-emerald-700'
+                }`}
+              >
+                {formatINR(order.finalPrice)}
+              </span>
+            </div>
+          </div>
+
+          {/* Vertical Tracking Timeline */}
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+            <h5 className="text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+              {lang === 'hi' ? 'ऑर्डर ट्रैकिंग' : 'Order Tracking'}
+            </h5>
+            <div className="mt-3.5 space-y-0">
+              {timelineSteps.map((st, idx) => {
+                const isLast = idx === timelineSteps.length - 1
+                const dotColor =
+                  st.state === 'done'
+                    ? 'bg-emerald-500 ring-emerald-100'
+                    : st.state === 'current'
+                      ? 'bg-[#6D28D9] ring-purple-100'
+                      : st.state === 'cancelled'
+                        ? 'bg-rose-500 ring-rose-100'
+                        : 'bg-slate-200 ring-slate-100'
+                const lineColor =
+                  st.state === 'done' ? 'bg-emerald-400' : 'bg-slate-200'
+
+                return (
+                  <div key={st.title} className="relative flex gap-3 pb-4 last:pb-0">
+                    {!isLast && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute top-4 left-[7px] h-full w-[2px] ${lineColor}`}
+                      />
+                    )}
+                    <span
+                      className={`relative z-10 mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ring-4 ${dotColor}`}
+                    >
+                      {st.state === 'done' && (
+                        <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-white" fill="none" stroke="currentColor" strokeWidth="2.2">
+                          <path d="M2.5 6.2 5 8.5l4.5-5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                      {st.state === 'current' && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                      )}
+                      {st.state === 'cancelled' && (
+                        <span className="text-[9px] leading-none font-black text-white">✕</span>
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`text-[13px] font-bold leading-tight ${
+                          st.state === 'pending'
+                            ? 'text-slate-400'
+                            : st.state === 'cancelled'
+                              ? 'text-rose-700'
+                              : 'text-slate-900'
+                        }`}
+                      >
+                        {st.title}
+                      </p>
+                      <p className="mt-0.5 text-[11.5px] font-medium text-slate-500">
+                        {st.sub}
+                      </p>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Pickup Address & Customer Details */}
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+            <h5 className="text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+              Pickup & Customer Details
+            </h5>
+            <div className="mt-2.5 space-y-2 text-[12.5px] text-slate-700">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 text-sm">👤</span>
+                <div className="min-w-0">
+                  <p className="font-extrabold text-slate-900">{order.customer?.name || 'Customer'}</p>
+                  <p className="text-xs text-slate-500">
+                    {order.customer?.mobile && (
+                      <a href={`tel:${order.customer.mobile}`} className="font-semibold text-[#6D28D9]">
+                        +91 {order.customer.mobile}
+                      </a>
+                    )}
+                    {order.customer?.altMobile ? ` • Alt: ${order.customer.altMobile}` : ''}
+                  </p>
+                  {order.customer?.email && (
+                    <p className="truncate text-[11.5px] text-slate-500">{order.customer.email}</p>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 border-t border-slate-100 pt-2">
+                <span className="mt-0.5 text-sm">📍</span>
+                <p className="leading-relaxed font-medium text-slate-700">
+                  {addressLine || 'Address not provided'}
+                  {order.customer?.pincode ? ` — ${order.customer.pincode}` : ''}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Payment & Verification Info */}
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+            <h5 className="text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+              Payment & Verification
+            </h5>
+            <div className="mt-2.5 divide-y divide-slate-100 text-xs">
+              <div className="flex items-center justify-between py-2">
+                <span className="font-medium text-slate-500">Payout Method</span>
+                <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-extrabold text-emerald-700">
+                  {(order.payoutMethod || 'UPI').toUpperCase()}
+                </span>
+              </div>
+              {order.imei && (
+                <div className="flex items-center justify-between py-2">
+                  <span className="font-medium text-slate-500">IMEI Number</span>
+                  <span className="font-mono font-bold text-slate-800">{order.imei}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between py-2">
+                <span className="font-medium text-slate-500">Photos Uploaded</span>
+                <span className="font-bold text-slate-800">
+                  {order.photoCount > 0 ? `${order.photoCount} photo(s) attached` : 'None (check on visit)'}
+                </span>
+              </div>
+              {order.customer?.upiId && (
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <span className="font-medium text-slate-500">Saved UPI ID</span>
+                  <span className="truncate font-bold text-emerald-700">{order.customer.upiId}</span>
+                </div>
+              )}
+              {order.customer?.qrUrl && (
+                <div className="flex items-center justify-between py-2">
+                  <span className="font-medium text-slate-500">Payment QR Code</span>
+                  <img
+                    src={order.customer.qrUrl}
+                    alt="Saved payment QR"
+                    className="h-12 w-12 rounded-lg border border-slate-200 object-cover"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Reschedule Picker */}
+          {!isCancelled && !isCompleted && showReschedule && (
+            <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-3.5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-extrabold text-[#4C1D95]">Choose New Pickup Slot</p>
+                <button
+                  type="button"
+                  onClick={() => setShowReschedule(false)}
+                  className="cursor-pointer text-xs font-bold text-slate-500"
+                >
+                  Close
+                </button>
+              </div>
+              <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {RESCHEDULE_SLOTS.map((slot) => (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    onClick={() => handleReschedule(slot)}
+                    className={`cursor-pointer rounded-xl border bg-white px-3 py-2 text-left text-xs font-bold transition active:scale-[0.98] ${
+                      order.pickupDateText === slot.label
+                        ? 'border-[#6D28D9] text-[#5B21B6] ring-1 ring-purple-300'
+                        : 'border-slate-200 text-slate-700 hover:border-purple-300'
+                    }`}
+                  >
+                    {slot.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Cancel Confirmation */}
+          {!isCancelled && !isCompleted && confirmCancel && (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5">
+              <p className="text-xs font-extrabold text-rose-800">
+                Cancel order {order.refId}?
+              </p>
+              <p className="mt-0.5 text-[11.5px] text-rose-700">
+                Your locked price {formatINR(order.finalPrice)} will be released.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleConfirmCancel}
+                  className="flex-1 cursor-pointer rounded-xl bg-rose-600 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-rose-700 active:scale-95"
+                >
+                  Yes, Cancel Order
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmCancel(false)}
+                  className="flex-1 cursor-pointer rounded-xl border border-slate-300 bg-white py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95"
+                >
+                  Keep Order
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Help Card */}
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-xs shadow-xs">
+            <div>
+              <p className="font-bold text-slate-800">Need help with this order?</p>
+              <p className="text-[11px] text-slate-500">Phone City Support • 9 AM – 9 PM</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onTriggerToast?.(`Support requested for ${order.refId}`)}
+              className="cursor-pointer rounded-full bg-emerald-50 px-3 py-1.5 font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 active:scale-95"
+            >
+              Chat Help
+            </button>
+          </div>
+        </div>
+
+        {/* Sticky Bottom Action Bar */}
+        <div className="flex shrink-0 items-center gap-2.5 border-t border-slate-200 bg-white px-4 py-3">
+          {isCancelled ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose()
+                onSellAgain?.()
+              }}
+              className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] py-2.5 text-sm font-extrabold text-white shadow-md transition active:scale-[0.98]"
+            >
+              Sell Another Device
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmCancel(false)
+                  setShowReschedule((v) => !v)
+                }}
+                className="flex-1 cursor-pointer rounded-xl border border-purple-200 bg-purple-50 py-2.5 text-xs font-extrabold text-[#5B21B6] transition hover:bg-purple-100 active:scale-95"
+              >
+                Reschedule Pickup
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowReschedule(false)
+                  setConfirmCancel((v) => !v)
+                }}
+                className="cursor-pointer rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-xs font-extrabold text-rose-600 transition hover:bg-rose-50 active:scale-95"
+              >
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function OrdersPage({
+  orders,
+  lang = 'en',
+  onBackHome,
+  onBrowseSell,
+  onUpdateOrder,
+  onTriggerToast,
+}) {
+  const [entered, setEntered] = useState(false)
+  const [query, setQuery] = useState('')
+  const [showSearch, setShowSearch] = useState(false)
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [selectedRef, setSelectedRef] = useState(null)
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setEntered(true)))
+    return () => cancelAnimationFrame(id)
+  }, [])
+
+  const selectedOrder = useMemo(
+    () => orders.find((o) => o.refId === selectedRef) || null,
+    [orders, selectedRef],
+  )
+
+  const counts = useMemo(() => {
+    const map = { all: orders.length, scheduled: 0, completed: 0, cancelled: 0 }
+    orders.forEach((o) => {
+      map[getOrderStatus(o)] += 1
+    })
+    return map
+  }, [orders])
+
+  const totalActiveValue = useMemo(
+    () =>
+      orders
+        .filter((o) => getOrderStatus(o) !== 'cancelled')
+        .reduce((sum, o) => sum + (o.finalPrice || 0), 0),
+    [orders],
+  )
+
+  const filteredOrders = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return orders.filter((order) => {
+      if (statusFilter !== 'all' && getOrderStatus(order) !== statusFilter) return false
+      if (!q) return true
+      const hay = [
+        order.refId,
+        order.itemName,
+        order.variantLabel,
+        order.customer?.district,
+        order.customer?.area,
+        order.customer?.state,
+        order.customer?.pincode,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+      return hay.includes(q)
+    })
+  }, [orders, query, statusFilter])
+
+  return (
+    <div className="flex min-h-[calc(100vh-4rem)] w-full flex-1 flex-col bg-slate-100/80 pb-24 md:min-h-0 md:pb-12">
+      {/* Dedicated Sticky White Orders Top Bar (NO Home Purple Header on mobile!) */}
+      <div className="sticky top-0 z-20 border-b border-slate-200/90 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={onBackHome}
+              aria-label="Back to home"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-800 transition hover:bg-slate-100 active:scale-95"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="truncate text-[18px] font-extrabold tracking-tight text-slate-900 md:text-xl">
+                {lang === 'hi' ? 'मेरे ऑर्डर' : 'My Orders'}
+              </h2>
+              {orders.length > 0 && (
+                <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-purple-100 px-1.5 text-[11px] font-extrabold text-[#5B21B6]">
+                  {orders.length}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {orders.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSearch((s) => !s)
+                  if (showSearch) setQuery('')
+                }}
+                aria-label="Search orders"
+                className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition active:scale-95 ${
+                  showSearch
+                    ? 'bg-purple-100 text-[#5B21B6]'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="2.1">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onBrowseSell || onBackHome}
+              className="cursor-pointer rounded-full bg-[#6D28D9] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#5B21B6] active:scale-95"
+            >
+              + {lang === 'hi' ? 'बेचें' : 'Sell'}
+            </button>
+          </div>
+        </div>
+
+        {/* Expandable Inline Search Bar */}
+        {showSearch && orders.length > 0 && (
+          <div className="mx-auto w-full max-w-4xl px-3 pb-3 sm:px-6">
+            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-purple-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-purple-100">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+              </svg>
+              <input
+                type="text"
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  lang === 'hi'
+                    ? 'ऑर्डर ID, फ़ोन या शहर खोजें...'
+                    : 'Search by Order ID, phone model, city...'
+                }
+                className="w-full bg-transparent text-[13px] font-medium text-slate-800 outline-none placeholder:text-slate-400"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="cursor-pointer text-xs font-bold text-slate-400 hover:text-slate-700"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Filter Pills Strip */}
+        {orders.length > 0 && (
+          <div className="mx-auto flex w-full max-w-4xl items-center gap-2 overflow-x-auto px-3 pb-2.5 sm:px-6">
+            {FILTER_TABS.map((tab) => {
+              const active = statusFilter === tab.id
+              const count = counts[tab.id]
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition active:scale-95 ${
+                    active
+                      ? 'border-[#5B21B6] bg-[#5B21B6] text-white shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  <span>{lang === 'hi' ? tab.labelHi : tab.labelEn}</span>
+                  <span
+                    className={`rounded-full px-1.5 text-[10px] font-extrabold ${
+                      active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Main Orders Content */}
+      <main className="mx-auto w-full max-w-4xl flex-1 px-3 pt-3.5 sm:px-6">
+        {orders.length === 0 ? (
+          <div className="mt-6 rounded-3xl border border-slate-200/80 bg-white px-6 py-14 text-center shadow-xs">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-purple-50 text-4xl shadow-inner">
+              📦
+            </div>
+            <h3 className="mt-4 text-lg font-extrabold text-slate-900">
+              {lang === 'hi' ? 'अभी कोई ऑर्डर नहीं है' : 'No orders yet'}
+            </h3>
+            <p className="mx-auto mt-1.5 max-w-xs text-[13px] font-medium leading-relaxed text-slate-500">
+              {lang === 'hi'
+                ? 'अपना पुराना फ़ोन, लैपटॉप या ईयरबड्स चुनकर कीमत लॉक करें और फ्री पिकअप बुक करें।'
+                : 'Pick a phone, laptop, or earbuds to lock your best price and schedule a free doorstep pickup.'}
+            </p>
+            <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
+              <button
+                type="button"
+                onClick={onBrowseSell || onBackHome}
+                className="cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] px-6 py-3 text-sm font-extrabold text-white shadow-md transition active:scale-95"
+              >
+                {lang === 'hi' ? 'अभी बेचना शुरू करें' : 'Start Selling Now'}
+              </button>
+              <button
+                type="button"
+                onClick={onBackHome}
+                className="cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-6 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95"
+              >
+                {lang === 'hi' ? 'होम पर जाएं' : 'Go to Home'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Compact Orders Summary Strip */}
+            <div className="mb-3 grid grid-cols-2 gap-2.5">
+              <div className="rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-xs">
+                <p className="text-[10.5px] font-bold tracking-wide text-slate-400 uppercase">
+                  Active Pickups
+                </p>
+                <p className="mt-0.5 text-lg font-black text-[#5B21B6]">
+                  {counts.scheduled}
+                  <span className="ml-1 text-xs font-semibold text-slate-400">
+                    order{counts.scheduled === 1 ? '' : 's'}
+                  </span>
+                </p>
+              </div>
+              <div className="rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-xs">
+                <p className="text-[10.5px] font-bold tracking-wide text-slate-400 uppercase">
+                  Total Locked Value
+                </p>
+                <p className="mt-0.5 text-lg font-black text-emerald-700">
+                  {formatINR(totalActiveValue)}
+                </p>
+              </div>
+            </div>
+
+            {filteredOrders.length === 0 ? (
+              <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+                <p className="text-sm font-extrabold text-slate-800">No matching orders found</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Try another search term or switch filter tab.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('')
+                    setStatusFilter('all')
+                  }}
+                  className="mt-3.5 cursor-pointer rounded-full bg-slate-900 px-4 py-1.5 text-xs font-bold text-white transition active:scale-95"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredOrders.map((order, idx) => {
+                  const statusKey = getOrderStatus(order)
+                  const meta = STATUS_META[statusKey]
+                  const isCancelled = statusKey === 'cancelled'
+                  const shortCity = [order.customer?.area, order.customer?.district]
+                    .filter(Boolean)
+                    .join(', ')
+
+                  return (
+                    <article
+                      key={order.refId}
+                      style={{ transitionDelay: `${Math.min(idx * 55, 220)}ms` }}
+                      onClick={() => setSelectedRef(order.refId)}
+                      className={`group cursor-pointer overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-purple-200 hover:shadow-[0_6px_20px_rgba(91,33,182,0.08)] active:scale-[0.99] ${
+                        entered ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                      }`}
+                    >
+                      {/* Top Meta Bar */}
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3.5 py-2">
+                        <div className="flex min-w-0 items-center gap-2 text-[11px]">
+                          <span className="font-extrabold text-slate-700">#{order.refId}</span>
+                          <span className="text-slate-300">•</span>
+                          <span className="truncate font-medium text-slate-500">
+                            {formatDate(order.createdAt)}
+                          </span>
+                        </div>
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 ${meta.pill}`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                          {lang === 'hi' ? meta.labelHi : meta.labelEn}
+                        </span>
+                      </div>
+
+                      {/* Main Product Row */}
+                      <div className="flex items-center gap-3 px-3.5 py-3">
+                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-purple-50/80 p-1.5">
+                          <img
+                            src={order.image}
+                            alt={order.itemName}
+                            className={`h-full w-full object-contain mix-blend-multiply transition group-hover:scale-105 ${
+                              isCancelled ? 'opacity-60 grayscale' : ''
+                            }`}
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[14.5px] font-extrabold text-slate-900">
+                            {order.itemName}
+                          </h3>
+                          <p className="mt-0.5 truncate text-[11.5px] font-medium text-slate-500">
+                            {order.variantLabel || 'Standard'} • Sell Order
+                            {shortCity ? ` • ${shortCity}` : ''}
+                          </p>
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <span
+                              className={`text-[15px] font-black ${
+                                isCancelled ? 'text-slate-400 line-through' : 'text-emerald-700'
+                              }`}
+                            >
+                              {formatINR(order.finalPrice)}
+                            </span>
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-slate-500 uppercase">
+                              {order.payoutMethod || 'UPI'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-5 w-5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#6D28D9]"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                        >
+                          <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </div>
+
+                      {/* Pickup Schedule Strip */}
+                      <div
+                        className={`mx-3.5 mb-2.5 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11.5px] font-bold ${meta.strip}`}
+                      >
+                        <span className="truncate">
+                          {isCancelled
+                            ? '✕ Order cancelled — price lock released'
+                            : `🚚 Pickup: ${order.pickupDateText || 'Date will be assigned'}`}
+                        </span>
+                        <span className="shrink-0 text-[10.5px] font-extrabold underline-offset-2 group-hover:underline">
+                          {isCancelled ? 'Details' : 'Track ›'}
+                        </span>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </>
+        )}
+      </main>
+
+      {/* Full Order Details & Live Tracking Drawer */}
+      <OrderDetailSheet
+        order={selectedOrder}
+        lang={lang}
+        onClose={() => setSelectedRef(null)}
+        onUpdateOrder={onUpdateOrder}
+        onTriggerToast={onTriggerToast}
+        onSellAgain={onBrowseSell || onBackHome}
+      />
+    </div>
+  )
+}

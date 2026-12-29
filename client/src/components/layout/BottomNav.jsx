@@ -89,13 +89,10 @@ export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTr
         </span>
       </button>
 
-      {/* Account */}
+      {/* Orders */}
       <button
         type="button"
-        onClick={() => {
-          onSelectTab('account')
-          onTriggerToast('Account profile')
-        }}
+        onClick={() => onSelectTab('account')}
         className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-1"
       >
         {activeTab === 'account' && (
@@ -104,13 +101,19 @@ export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, onTr
         <svg
           viewBox="0 0 24 24"
           className={`h-5 w-5 ${activeTab === 'account' ? 'text-[#6D28D9]' : 'text-slate-500'}`}
-          fill="none"
+          fill={activeTab === 'account' ? 'currentColor' : 'none'}
           stroke="currentColor"
           strokeWidth="1.8"
         >
-          <circle cx="12" cy="12" r="9" />
-          <circle cx="12" cy="9.5" r="2.8" />
-          <path d="M7.2 18.2a5.8 5.8 0 0 1 9.6 0" strokeLinecap="round" />
+          <path
+            d="M4.5 7.5 12 3.5l7.5 4v9L12 20.5l-7.5-4v-9Z"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M4.5 7.5 12 11.5l7.5-4M12 11.5v9"
+            strokeLinejoin="round"
+            className={activeTab === 'account' ? 'stroke-white' : ''}
+          />
         </svg>
         <span
           className={`text-[10px] font-semibold ${

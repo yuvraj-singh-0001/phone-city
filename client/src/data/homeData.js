@@ -202,7 +202,7 @@ export const UI_TEXT = {
     nav: {
       home: 'Home',
       categories: 'Categories',
-      account: 'Account',
+      account: 'Orders',
       cart: 'Cart',
       support: 'Support',
     },
@@ -226,7 +226,7 @@ export const UI_TEXT = {
     nav: {
       home: 'होम',
       categories: 'कैटेगरी',
-      account: 'अकाउंट',
+      account: 'ऑर्डर',
       cart: 'कार्ट',
       support: 'सपोर्ट',
     },

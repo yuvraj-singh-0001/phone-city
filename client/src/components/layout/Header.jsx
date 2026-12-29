@@ -74,7 +74,7 @@ export function Header({
   return (
     <header
       className={`relative w-full bg-gradient-to-b text-white transition-colors duration-500 ${headerGradient} ${
-        activeTab === 'categories' ? 'hidden md:block' : ''
+        activeTab === 'categories' || activeTab === 'account' ? 'hidden md:block' : ''
       }`}
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(circle_at_top_right,rgba(196,181,253,0.28),transparent_65%)]" />
@@ -114,7 +114,7 @@ export function Header({
                 type="button"
                 onClick={() => {
                   onSelectTab(item.id)
-                  if (item.id !== 'home' && item.id !== 'categories') {
+                  if (item.id !== 'home' && item.id !== 'categories' && item.id !== 'account') {
                     onTriggerToast(`${item.label} selected`)
                   }
                 }}
@@ -176,8 +176,8 @@ export function Header({
           </div>
         </div>
 
-        {/* 4 Service Switcher Cards — hidden on Categories view */}
-        {activeTab !== 'categories' && (
+        {/* 4 Service Switcher Cards — hidden on Categories & Orders views */}
+        {activeTab !== 'categories' && activeTab !== 'account' && (
           <div className="mt-3 grid grid-cols-4 gap-2 sm:gap-2.5 md:mt-4 md:gap-3.5">
             {QUICK_ACTION_STYLES.map((item, idx) => {
               const Icon = item.icon
@@ -230,7 +230,7 @@ export function Header({
         )}
 
         {/* Location & Rewards Row */}
-        {activeTab !== 'categories' && (
+        {activeTab !== 'categories' && activeTab !== 'account' && (
           <div className="mt-3 flex items-center justify-between gap-2 pt-0.5 md:mt-4">
             <button
               type="button"

@@ -12,6 +12,8 @@ import simpleIphoneBackBroken from '../../assets/quote/simple-iphone-back-broken
 import quoteBoxImg from '../../assets/quote/quote-box.png'
 import quoteChargerImg from '../../assets/quote/quote-charger.png'
 import quoteShieldImg from '../../assets/quote/quote-verified-shield.png'
+import { CustomerPickupForm } from '../../components/quote/CustomerPickupForm'
+import { assignPickupDate } from '../../data/indiaLocations'
 
 function formatINR(num) {
   return `₹${Math.max(0, Math.round(num)).toLocaleString('en-IN')}`
@@ -307,7 +309,7 @@ function RealPhoneHeroStage({ item, state, basePrice, isIphone, step, lastCutLab
   )
 }
 
-export function QuotePage({ item, onClose, onConfirmBooking }) {
+export function QuotePage({ item, detectedLocation, onClose, onConfirmBooking }) {
   const isIphone = item?.brandId === 'apple'
   const variants = useMemo(() => buildVariants(item), [item])
 
@@ -325,6 +327,22 @@ export function QuotePage({ item, onClose, onConfirmBooking }) {
   const [formError, setFormError] = useState('')
   const [submittedRef, setSubmittedRef] = useState(null)
   const [state, setState] = useState(EMPTY_STATE)
+  const [customer, setCustomer] = useState(() => ({
+    name: '',
+    email: '',
+    mobile: '',
+    altMobile: '',
+    state: detectedLocation?.state || '',
+    district: detectedLocation?.district || '',
+    area: detectedLocation?.area || '',
+    pincode: detectedLocation?.pincode || '',
+    payoutMethod: '',
+    upiId: '',
+    qrUrl: '',
+    qrName: '',
+    savePayment: false,
+  }))
+  const [submittedOrder, setSubmittedOrder] = useState(null)
 
   useEffect(() => {
     setStep(0)
@@ -453,8 +471,32 @@ export function QuotePage({ item, onClose, onConfirmBooking }) {
   const imeiValid = imei.length === 15
 
   const handleLockAndSubmit = () => {
-    if (!pickupSlot || !payoutMethod) {
-      setFormError('Please select a pickup slot and payment method.')
+    if (!customer.name.trim()) {
+      setFormError('Please enter your full name.')
+      return
+    }
+    if (!customer.email.trim() || !customer.email.includes('@')) {
+      setFormError('Please enter a valid Gmail / email address.')
+      return
+    }
+    if (customer.mobile.length !== 10) {
+      setFormError('Please enter a valid 10-digit mobile number.')
+      return
+    }
+    if (!customer.state || !customer.district || !customer.area.trim() || customer.pincode.length !== 6) {
+      setFormError('Please complete State → District → Area/Village → 6-digit Pincode.')
+      return
+    }
+    if (!customer.payoutMethod) {
+      setFormError('Please select a payment mode (UPI / QR / Bank / Cash).')
+      return
+    }
+    if (customer.payoutMethod === 'upi' && !customer.upiId.includes('@')) {
+      setFormError('Please enter a valid UPI ID (e.g. name@upi).')
+      return
+    }
+    if (customer.payoutMethod === 'qr' && !customer.qrUrl) {
+      setFormError('Please upload your payment QR code image.')
       return
     }
     if (!allChecked) {
@@ -466,7 +508,24 @@ export function QuotePage({ item, onClose, onConfirmBooking }) {
       return
     }
     setFormError('')
-    setSubmittedRef(`PC-${Math.floor(1000 + Math.random() * 9000)}`)
+    const refId = `PC-${Math.floor(1000 + Math.random() * 9000)}`
+    const schedule = assignPickupDate(customer.state, customer.district)
+    const order = {
+      refId,
+      itemName: item.name,
+      variantLabel: state.variantLabel || 'Standard',
+      image: item.image,
+      finalPrice,
+      payoutMethod: customer.payoutMethod,
+      pickupBadge: schedule.badge,
+      pickupDateText: schedule.dateText,
+      imei: imeiValid ? imei : '',
+      photoCount: uploadedPhotoCount,
+      customer: { ...customer },
+      createdAt: new Date().toISOString(),
+    }
+    setSubmittedOrder(order)
+    setSubmittedRef(refId)
   }
 
   if (!item) return null
@@ -474,32 +533,37 @@ export function QuotePage({ item, onClose, onConfirmBooking }) {
   const titles = [item.name, 'Display Condition', 'Body & Issues', 'Final Valuation', 'Lock Price & Pickup']
   const isVerify = step === 4
 
-  if (submittedRef) {
+  if (submittedRef && submittedOrder) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-[#2B0C62] via-[#541DB0] to-[#0F766E] p-5 text-white">
         <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center text-slate-900 shadow-2xl">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-600 shadow-inner">
-            ✓
+          <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
+            <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/35" />
+            <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-3xl font-black text-white shadow-lg">
+              ✓
+            </div>
           </div>
           <p className="mt-3 text-xs font-extrabold tracking-widest text-emerald-700 uppercase">
-            Price Locked • {submittedRef}
+            Order Placed • {submittedRef}
           </p>
           <h2 className="mt-1 text-3xl font-black text-slate-900">{formatINR(finalPrice)}</h2>
-          <p className="mt-1 text-sm font-medium text-slate-500">
+          <p className="mt-1 text-sm font-bold text-slate-600">
             {item.name} ({state.variantLabel})
           </p>
           <div className="mt-4 space-y-2 rounded-2xl bg-slate-50 p-3.5 text-left text-xs text-slate-600">
-            <div className="flex justify-between">
-              <span>Pickup Slot</span>
-              <span className="font-bold text-slate-800">{pickupSlot === 'today' ? 'Today, 4–8 PM' : 'Tomorrow, 10–12 PM'}</span>
+            <div className="flex justify-between gap-2">
+              <span>Assigned Pickup</span>
+              <span className="text-right font-extrabold text-[#5B21B6]">{submittedOrder.pickupDateText}</span>
             </div>
             <div className="flex justify-between">
               <span>Payout</span>
-              <span className="font-bold text-slate-800">{payoutMethod.toUpperCase()}</span>
+              <span className="font-bold text-slate-800">{submittedOrder.payoutMethod.toUpperCase()}</span>
             </div>
-            <div className="flex justify-between">
-              <span>IMEI</span>
-              <span className="font-bold text-slate-800">{imeiValid ? `•••• ${imei.slice(-4)}` : 'Verify at pickup'}</span>
+            <div className="flex justify-between gap-2">
+              <span>Address</span>
+              <span className="truncate font-bold text-slate-800">
+                {customer.area}, {customer.district}
+              </span>
             </div>
             <div className="flex justify-between">
               <span>Photos Attached</span>
@@ -508,10 +572,10 @@ export function QuotePage({ item, onClose, onConfirmBooking }) {
           </div>
           <button
             type="button"
-            onClick={() => onConfirmBooking(finalPrice, state.variantLabel, payoutMethod)}
+            onClick={() => onConfirmBooking(submittedOrder)}
             className="mt-5 w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] py-3 text-sm font-extrabold text-white shadow-lg transition hover:brightness-105 active:scale-95"
           >
-            Done • Back to Home
+            View My Orders →
           </button>
         </div>
       </div>
@@ -1033,48 +1097,11 @@ export function QuotePage({ item, onClose, onConfirmBooking }) {
                   </div>
                 </div>
 
-                <div>
-                  <p className="mb-1.5 text-[13px] font-extrabold text-slate-900">Select Pickup Slot</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      ['today', 'Today, 4–8 PM'],
-                      ['tomorrow', 'Tomorrow, 10–12 PM'],
-                    ].map(([id, lbl]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => { setPickupSlot(id); setFormError('') }}
-                        className={`cursor-pointer rounded-xl border py-2.5 text-[13px] font-bold ${
-                          pickupSlot === id ? 'border-[#6D28D9] bg-purple-50 text-[#5B21B6]' : 'border-slate-200 bg-white text-slate-700'
-                        }`}
-                      >
-                        {lbl}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="mb-1.5 text-[13px] font-extrabold text-slate-900">Payment Method</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      ['upi', '⚡ UPI'],
-                      ['bank', '🏦 Bank'],
-                      ['cash', '💵 Cash'],
-                    ].map(([id, lbl]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => { setPayoutMethod(id); setFormError('') }}
-                        className={`cursor-pointer rounded-xl border py-2.5 text-[13px] font-bold ${
-                          payoutMethod === id ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-700'
-                        }`}
-                      >
-                        {lbl}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <CustomerPickupForm
+                  value={customer}
+                  onChange={setCustomer}
+                  onError={setFormError}
+                />
 
                 <div className="rounded-xl border border-slate-200 p-3.5">
                   <div className="flex items-center justify-between">
@@ -1211,7 +1238,7 @@ export function QuotePage({ item, onClose, onConfirmBooking }) {
               onClick={() => (step < 4 ? goStep(step + 1) : handleLockAndSubmit())}
               className={`flex-1 cursor-pointer rounded-xl bg-gradient-to-r py-3 text-[14px] font-extrabold text-white shadow-lg transition active:scale-[0.98] ${
                 isVerify
-                  ? allChecked && pickupSlot && payoutMethod
+                  ? allChecked && customer.state && customer.district && customer.payoutMethod
                     ? 'from-[#0F766E] to-[#10B981]'
                     : 'from-slate-400 to-slate-500'
                   : canAdvance

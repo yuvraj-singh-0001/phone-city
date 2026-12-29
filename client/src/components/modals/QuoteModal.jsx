@@ -16,7 +16,6 @@ export function QuoteModal({ item, lang, t, onClose, onGetQuote }) {
 
   if (!item) return null
 
-  const canSwitchModes = Boolean(item.buyPrice && item.repairPrice && item.marketPrice)
   const isPhoneModel = Boolean(item.brandId && item.marketPrice)
   const partBreakdown = isPhoneModel ? getModelAllRepairBreakdown(item) : []
   const activePart =
@@ -67,9 +66,9 @@ export function QuoteModal({ item, lang, t, onClose, onGetQuote }) {
         : t.getExactPrice
 
   const styleMap = {
-    sell: { price: 'text-[#6D28D9]', btn: 'from-[#6D28D9] to-[#7C3AED]', activeTab: 'bg-white text-[#6D28D9] shadow-xs' },
-    buy: { price: 'text-[#BE185D]', btn: 'from-[#BE185D] to-[#EC4899]', activeTab: 'bg-white text-[#BE185D] shadow-xs' },
-    repair: { price: 'text-[#0E7490]', btn: 'from-[#0E7490] to-[#06B6D4]', activeTab: 'bg-white text-[#0E7490] shadow-xs' },
+    sell: { price: 'text-[#6D28D9]', btn: 'from-[#6D28D9] to-[#7C3AED]' },
+    buy: { price: 'text-[#BE185D]', btn: 'from-[#BE185D] to-[#EC4899]' },
+    repair: { price: 'text-[#0E7490]', btn: 'from-[#0E7490] to-[#06B6D4]' },
   }
 
   const displayImage =
@@ -85,28 +84,6 @@ export function QuoteModal({ item, lang, t, onClose, onGetQuote }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 md:hidden" />
-
-        {/* Compare Sell / Buy / Repair prices in 1 tap for any device! */}
-        {canSwitchModes && (
-          <div className="mb-3.5 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
-            {[
-              { id: 'sell', labelEn: 'Sell', labelHi: 'बेचें' },
-              { id: 'buy', labelEn: 'Buy', labelHi: 'खरीदें' },
-              { id: 'repair', labelEn: 'Repair', labelHi: 'रिपेयर' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setModalMode(tab.id)}
-                className={`cursor-pointer rounded-lg py-1.5 text-xs font-extrabold transition ${
-                  modalMode === tab.id ? styleMap[tab.id].activeTab : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                {lang === 'en' ? tab.labelEn : tab.labelHi}
-              </button>
-            ))}
-          </div>
-        )}
 
         <div className="flex items-center gap-4">
           <img

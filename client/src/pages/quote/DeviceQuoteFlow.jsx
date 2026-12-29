@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { CustomerPickupForm } from '../../components/quote/CustomerPickupForm'
+import { assignPickupDate } from '../../data/indiaLocations'
 
 function formatINR(num) {
   return `₹${Math.max(0, Math.round(num)).toLocaleString('en-IN')}`
@@ -152,7 +154,7 @@ const EARBUDS_QUESTIONS = [
   },
 ]
 
-export function DeviceQuoteFlow({ item, onClose, onConfirmBooking }) {
+export function DeviceQuoteFlow({ item, detectedLocation, onClose, onConfirmBooking }) {
   const isLaptop = item?.category === 'laptops'
   const questions = isLaptop ? LAPTOP_QUESTIONS : EARBUDS_QUESTIONS
   const startBase = item?.priceValue || (isLaptop ? 42000 : 8500)
@@ -168,6 +170,22 @@ export function DeviceQuoteFlow({ item, onClose, onConfirmBooking }) {
   const [checks, setChecks] = useState({ owner: false, noLock: false, noEmi: false })
   const [formError, setFormError] = useState('')
   const [submittedRef, setSubmittedRef] = useState(null)
+  const [submittedOrder, setSubmittedOrder] = useState(null)
+  const [customer, setCustomer] = useState(() => ({
+    name: '',
+    email: '',
+    mobile: '',
+    altMobile: '',
+    state: detectedLocation?.state || '',
+    district: detectedLocation?.district || '',
+    area: detectedLocation?.area || '',
+    pincode: detectedLocation?.pincode || '',
+    payoutMethod: '',
+    upiId: '',
+    qrUrl: '',
+    qrName: '',
+    savePayment: false,
+  }))
 
   useEffect(() => {
     setStep(0)
@@ -221,8 +239,32 @@ export function DeviceQuoteFlow({ item, onClose, onConfirmBooking }) {
   }
 
   const handleLock = () => {
-    if (!pickupSlot || !payoutMethod) {
-      setFormError('Please select a pickup slot and payment method.')
+    if (!customer.name.trim()) {
+      setFormError('Please enter your full name.')
+      return
+    }
+    if (!customer.email.trim() || !customer.email.includes('@')) {
+      setFormError('Please enter a valid Gmail / email address.')
+      return
+    }
+    if (customer.mobile.length !== 10) {
+      setFormError('Please enter a valid 10-digit mobile number.')
+      return
+    }
+    if (!customer.state || !customer.district || !customer.area.trim() || customer.pincode.length !== 6) {
+      setFormError('Please complete State → District → Area/Village → 6-digit Pincode.')
+      return
+    }
+    if (!customer.payoutMethod) {
+      setFormError('Please select a payment mode (UPI / QR / Bank / Cash).')
+      return
+    }
+    if (customer.payoutMethod === 'upi' && !customer.upiId.includes('@')) {
+      setFormError('Please enter a valid UPI ID (e.g. name@upi).')
+      return
+    }
+    if (customer.payoutMethod === 'qr' && !customer.qrUrl) {
+      setFormError('Please upload your payment QR code image.')
       return
     }
     if (!allChecked) {
@@ -230,31 +272,50 @@ export function DeviceQuoteFlow({ item, onClose, onConfirmBooking }) {
       return
     }
     setFormError('')
-    setSubmittedRef(`PC-${Math.floor(1000 + Math.random() * 9000)}`)
+    const refId = `PC-${Math.floor(1000 + Math.random() * 9000)}`
+    const schedule = assignPickupDate(customer.state, customer.district)
+    const order = {
+      refId,
+      itemName: item.name,
+      variantLabel: isLaptop ? answers.variant || 'Laptop' : 'Earbuds',
+      image: item.image,
+      finalPrice,
+      payoutMethod: customer.payoutMethod,
+      pickupBadge: schedule.badge,
+      pickupDateText: schedule.dateText,
+      photoCount: uploadedCount,
+      customer: { ...customer },
+      createdAt: new Date().toISOString(),
+    }
+    setSubmittedOrder(order)
+    setSubmittedRef(refId)
   }
 
   if (!item) return null
 
-  if (submittedRef) {
+  if (submittedRef && submittedOrder) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-[#2B0C62] via-[#541DB0] to-[#0F766E] p-5 text-white">
         <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center text-slate-900 shadow-2xl">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-600">
-            ✓
+          <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
+            <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/35" />
+            <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-3xl font-black text-white shadow-lg">
+              ✓
+            </div>
           </div>
           <p className="mt-3 text-xs font-extrabold tracking-widest text-emerald-700 uppercase">
-            Price Locked • {submittedRef}
+            Order Placed • {submittedRef}
           </p>
           <h2 className="mt-1 text-3xl font-black text-slate-900">{formatINR(finalPrice)}</h2>
           <p className="mt-1 text-sm font-medium text-slate-500">{item.name}</p>
           <div className="mt-4 space-y-2 rounded-2xl bg-slate-50 p-3.5 text-left text-xs text-slate-600">
-            <div className="flex justify-between">
-              <span>Pickup Slot</span>
-              <span className="font-bold text-slate-800">{pickupSlot === 'today' ? 'Today, 4–8 PM' : 'Tomorrow, 10–12 PM'}</span>
+            <div className="flex justify-between gap-2">
+              <span>Assigned Pickup</span>
+              <span className="text-right font-extrabold text-[#5B21B6]">{submittedOrder.pickupDateText}</span>
             </div>
             <div className="flex justify-between">
               <span>Payout</span>
-              <span className="font-bold text-slate-800">{payoutMethod.toUpperCase()}</span>
+              <span className="font-bold text-slate-800">{submittedOrder.payoutMethod.toUpperCase()}</span>
             </div>
             <div className="flex justify-between">
               <span>Photos Attached</span>
@@ -263,10 +324,10 @@ export function DeviceQuoteFlow({ item, onClose, onConfirmBooking }) {
           </div>
           <button
             type="button"
-            onClick={() => onConfirmBooking(finalPrice, isLaptop ? 'Laptop' : 'Audio', payoutMethod)}
+            onClick={() => onConfirmBooking(submittedOrder)}
             className="mt-5 w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#5E22B8] to-[#7C3AED] py-3 text-sm font-extrabold text-white shadow-lg active:scale-95"
           >
-            Done • Back to Home
+            View My Orders →
           </button>
         </div>
       </div>
@@ -385,48 +446,11 @@ export function DeviceQuoteFlow({ item, onClose, onConfirmBooking }) {
                   </div>
                 </div>
 
-                <div>
-                  <p className="mb-1.5 text-[13px] font-extrabold text-slate-900">Select Pickup Slot</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      ['today', 'Today, 4–8 PM'],
-                      ['tomorrow', 'Tomorrow, 10–12 PM'],
-                    ].map(([id, lbl]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => { setPickupSlot(id); setFormError('') }}
-                        className={`cursor-pointer rounded-xl border py-2.5 text-[13px] font-bold ${
-                          pickupSlot === id ? 'border-[#6D28D9] bg-purple-50 text-[#5B21B6]' : 'border-slate-200 bg-white text-slate-700'
-                        }`}
-                      >
-                        {lbl}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="mb-1.5 text-[13px] font-extrabold text-slate-900">Payment Method</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      ['upi', '⚡ UPI'],
-                      ['bank', '🏦 Bank'],
-                      ['cash', '💵 Cash'],
-                    ].map(([id, lbl]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => { setPayoutMethod(id); setFormError('') }}
-                        className={`cursor-pointer rounded-xl border py-2.5 text-[13px] font-bold ${
-                          payoutMethod === id ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-700'
-                        }`}
-                      >
-                        {lbl}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <CustomerPickupForm
+                  value={customer}
+                  onChange={setCustomer}
+                  onError={setFormError}
+                />
 
                 <div className="rounded-xl border border-slate-200 p-3.5">
                   <label htmlFor="pc-serial-input" className="text-[13px] font-extrabold text-slate-900">
@@ -556,7 +580,7 @@ export function DeviceQuoteFlow({ item, onClose, onConfirmBooking }) {
                   ? allAnswered
                     ? 'from-[#6D28D9] to-[#8B5CF6]'
                     : 'from-slate-400 to-slate-500'
-                  : allChecked && pickupSlot && payoutMethod
+                  : allChecked && customer.state && customer.district && customer.payoutMethod
                     ? 'from-[#0F766E] to-[#10B981]'
                     : 'from-slate-400 to-slate-500'
               }`}
