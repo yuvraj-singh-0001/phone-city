@@ -29,8 +29,8 @@ export function SellPhoneHome({
 
   return (
     <>
-      {/* Search Strip */}
-      <section className="relative z-30 w-full border-b border-purple-100 bg-[#F2ECFD]">
+      {/* Search Strip (Mobile only — Desktop uses unified top Flipkart-style bar) */}
+      <section className="relative z-30 w-full border-b border-purple-100 bg-[#F2ECFD] md:hidden">
         <div className="mx-auto w-full max-w-6xl px-3 py-2.5 sm:px-6 md:py-3.5 lg:px-8">
           <div className="relative">
           <div className="flex items-center gap-2.5 rounded-xl border border-purple-200/80 bg-white px-3.5 py-3 shadow-[0_2px_8px_rgba(109,40,217,0.08)] md:px-4 md:py-3.5">

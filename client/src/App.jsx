@@ -6,6 +6,7 @@ import {
 } from './data/catalogData'
 import { REPAIR_PARTS_CATALOG } from './data/repairCatalogData'
 import { Header } from './components/layout/Header'
+import { DesktopHeader } from './components/layout/DesktopHeader'
 import { BottomNav } from './components/layout/BottomNav'
 import { Footer } from './components/layout/Footer'
 import { QuoteModal } from './components/modals/QuoteModal'
@@ -16,6 +17,7 @@ import {
 } from './components/modals/NotificationDrawer'
 import { VoiceSearchModal } from './components/modals/VoiceSearchModal'
 import { CameraScanModal } from './components/modals/CameraScanModal'
+import { AboutUsModal } from './components/modals/AboutUsModal'
 import { SellPhoneHome } from './pages/sell-phone/SellPhoneHome'
 import { BuyPhonePage } from './pages/buy-phone/BuyPhonePage'
 import { ProductDetailPage } from './pages/buy-phone/ProductDetailPage'
@@ -84,6 +86,7 @@ function App() {
   })
   const [showVoiceModal, setShowVoiceModal] = useState(false)
   const [showCameraModal, setShowCameraModal] = useState(false)
+  const [showAboutModal, setShowAboutModal] = useState(false)
   const [coinCount, setCoinCount] = useState(() => {
     try {
       const val = Number(localStorage.getItem('phonecity_coins'))
@@ -757,7 +760,29 @@ function App() {
 
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-white">
-      <Header
+      {/* Mobile Header — 100% unchanged on phones (< md) */}
+      <div className="md:hidden">
+        <Header
+          lang={lang}
+          onChangeLang={setLang}
+          t={t}
+          activeTab={activeTab}
+          onSelectTab={selectTab}
+          activeService={activeService}
+          onSelectService={handleSelectService}
+          location={location}
+          onOpenLocation={openLocationSheet}
+          onOpenMenu={openMenuDrawer}
+          onOpenRewards={() => selectTab('rewards')}
+          coinCount={coinCount}
+          unreadCount={unreadNotifications}
+          onTriggerToast={triggerToast}
+          navItems={navItems}
+        />
+      </div>
+
+      {/* Desktop Flipkart-Style 2-Row Header (md+ only) */}
+      <DesktopHeader
         lang={lang}
         onChangeLang={setLang}
         t={t}
@@ -767,12 +792,25 @@ function App() {
         onSelectService={handleSelectService}
         location={location}
         onOpenLocation={openLocationSheet}
-        onOpenMenu={openMenuDrawer}
+        onOpenNotifications={openMenuDrawer}
         onOpenRewards={() => selectTab('rewards')}
+        onOpenAbout={() => setShowAboutModal(true)}
+        onOpenVoice={() => setShowVoiceModal(true)}
+        onOpenCamera={() => setShowCameraModal(true)}
+        search={search}
+        onSearchChange={setSearch}
+        onSearchSubmit={(q) => openSearchCatalog(q, activeService === 'warranty' ? 'sell' : activeService)}
+        onSelectSearchItem={(item) =>
+          openSearchCatalog(item?.name || search, activeService === 'warranty' ? 'sell' : activeService, {
+            repairFilter: item?.repairPartType || item?.category || 'all',
+          })
+        }
+        onViewAllCategories={() => {
+          selectTab('categories', 'for-you')
+        }}
         coinCount={coinCount}
+        cartCount={totalCartCount}
         unreadCount={unreadNotifications}
-        onTriggerToast={triggerToast}
-        navItems={navItems}
       />
 
       <div
@@ -1208,6 +1246,15 @@ function App() {
           }
           triggerToast(`Scanned: “${detectedModel}”`)
         }}
+      />
+
+      {/* About Phone City Modal (Opened from Desktop Header About Us button) */}
+      <AboutUsModal
+        open={showAboutModal}
+        lang={lang}
+        location={location}
+        onClose={() => setShowAboutModal(false)}
+        onNavigate={(tab) => selectTab(tab)}
       />
 
       {/* Cinematic blur + flying service icon transition */}
