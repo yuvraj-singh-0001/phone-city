@@ -3,9 +3,9 @@ import {
   BuyRefurbIcon,
   CoinIcon,
   LocationPinIcon,
-  QuoteClockIcon,
   RepairIcon,
   SellPhoneIcon,
+  WarrantyShieldIcon,
   WhatsAppIcon,
 } from '../common/Icons'
 
@@ -32,11 +32,11 @@ const QUICK_ACTION_STYLES = [
     activeText: 'text-[#4C1D95]',
   },
   {
-    id: 'quote',
-    icon: QuoteClockIcon,
-    accentBar: 'border-b-[#7C3AED]',
-    checkBg: 'bg-[#7C3AED]',
-    activeText: 'text-[#4C1D95]',
+    id: 'warranty',
+    icon: WarrantyShieldIcon,
+    accentBar: 'border-b-[#F59E0B]',
+    checkBg: 'bg-[#10B981]',
+    activeText: 'text-[#064E3B]',
   },
 ]
 
@@ -56,11 +56,14 @@ export function Header({
 }) {
   const isBuyTheme = activeService === 'buy'
   const isRepairTheme = activeService === 'repair'
+  const isWarrantyTheme = activeService === 'warranty'
   const headerGradient = isBuyTheme
     ? 'from-[#5B0F47] via-[#831843] to-[#BE185D]'
     : isRepairTheme
       ? 'from-[#0C2D57] via-[#0E5A78] to-[#0D9488]'
-      : 'from-[#5E22B8] via-[#6D28D9] to-[#7D36D6]'
+      : isWarrantyTheme
+        ? 'from-[#064E3B] via-[#065F46] to-[#0F766E]'
+        : 'from-[#5E22B8] via-[#6D28D9] to-[#7D36D6]'
   const locationLabel = isBuyTheme
     ? lang === 'en'
       ? 'Express Delivery'
@@ -69,7 +72,11 @@ export function Header({
       ? lang === 'en'
         ? 'Doorstep Repair in 60 Mins'
         : '60 मिनट में डोरस्टेप रिपेयर'
-      : t.pickupPrefix
+      : isWarrantyTheme
+        ? lang === 'en'
+          ? 'Warranty Support Center'
+          : 'वारंटी सपोर्ट सेंटर'
+        : t.pickupPrefix
 
   return (
     <header

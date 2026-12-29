@@ -190,7 +190,7 @@ export const HERO_SLIDES = [
 export const UI_TEXT = {
   en: {
     tagline: 'SELL • BUY • REPAIR',
-    actions: ['Sell Phone', 'Buy Phone', 'Repair', '60s Quote'],
+    actions: ['Sell Phone', 'Buy Phone', 'Repair', 'Warranty'],
     pickupPrefix: 'Instant Doorstep Pickup',
     searchPlaceholder: 'Search iPhone, Samsung, OnePlus to Sell or Buy...',
     selectBrand: 'Select Your Brand to Sell',
@@ -214,7 +214,7 @@ export const UI_TEXT = {
   },
   hi: {
     tagline: 'सेल • बाय • रिपेयर',
-    actions: ['फ़ोन बेचें', 'फ़ोन खरीदें', 'रिपेयर', '60s कोट'],
+    actions: ['फ़ोन बेचें', 'फ़ोन खरीदें', 'रिपेयर', 'वारंटी'],
     pickupPrefix: 'इंस्टेंट डोरस्टेप पिकअप',
     searchPlaceholder: 'बेचने या खरीदने के लिए iPhone, Samsung खोजें...',
     selectBrand: 'बेचने के लिए ब्रांड चुनें',

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import sellPhoneImg from '../../assets/icon-sell-phone.png'
 import buyPhoneImg from '../../assets/icon-buy-phone.png'
 import repairImg from '../../assets/icon-repair.png'
+import quoteShieldImg from '../../assets/quote/quote-verified-shield.png'
 
 const SERVICE_META = {
   sell: {
@@ -30,6 +31,15 @@ const SERVICE_META = {
     glow: 'bg-cyan-400/55',
     sweep: 'from-transparent via-cyan-300/90 to-transparent',
     pill: 'bg-[#0E7490] text-white',
+  },
+  warranty: {
+    image: quoteShieldImg,
+    labelEn: 'Warranty Care',
+    labelHi: 'वारंटी केयर',
+    veil: 'bg-emerald-950/20',
+    glow: 'bg-amber-300/55',
+    sweep: 'from-transparent via-emerald-300/90 to-transparent',
+    pill: 'bg-[#065F46] text-white',
   },
 }
 

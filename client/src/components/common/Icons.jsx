@@ -32,14 +32,40 @@ export function RepairIcon() {
   )
 }
 
-export function QuoteClockIcon() {
+export function WarrantyShieldIcon() {
   return (
-    <svg viewBox="0 0 48 48" className="h-8 w-8 drop-shadow-xs md:h-9 md:w-9" fill="none">
-      <circle cx="27" cy="24" r="14" fill="#F5F3FF" stroke="#6D28D9" strokeWidth="2.4" />
-      <path d="M27 16v8l5.5 3.5" stroke="#5B21B6" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M16 11L9 25h7l-4 14 12-16h-7l4-12h-5Z" fill="#FACC15" stroke="#B45309" strokeWidth="1.4" strokeLinejoin="round" />
+    <svg viewBox="0 0 48 48" className="h-8 w-8 drop-shadow-sm md:h-9 md:w-9" fill="none">
+      <defs>
+        <linearGradient id="warShieldGold" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FEF08A" />
+          <stop offset="55%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#B45309" />
+        </linearGradient>
+        <linearGradient id="warShieldEmerald" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#10B981" />
+          <stop offset="100%" stopColor="#064E3B" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M24 4L8 10.5V22.5C8 33.2 14.9 41.3 24 44.5C33.1 41.3 40 33.2 40 22.5V10.5L24 4Z"
+        fill="url(#warShieldEmerald)"
+        stroke="url(#warShieldGold)"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M17.5 24.2L22 28.8L31.2 19.2"
+        stroke="#FEF08A"
+        strokeWidth="3.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   )
+}
+
+export function QuoteClockIcon() {
+  return <WarrantyShieldIcon />
 }
 
 export function CoinIcon({ className = 'h-4 w-4' }) {

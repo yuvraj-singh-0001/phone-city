@@ -16,6 +16,7 @@ import { BuyPhonePage } from './pages/buy-phone/BuyPhonePage'
 import { ProductDetailPage } from './pages/buy-phone/ProductDetailPage'
 import { RepairPage } from './pages/repair/RepairPage'
 import { RepairBookingPage } from './pages/repair/RepairBookingPage'
+import { WarrantyPage } from './pages/warranty/WarrantyPage'
 import { QuotePage } from './pages/quote/QuotePage'
 import { DeviceQuoteFlow } from './pages/quote/DeviceQuoteFlow'
 import { CategoriesPage } from './pages/categories/CategoriesPage'
@@ -184,7 +185,9 @@ function App() {
             ? '#5B0F47'
             : activeService === 'repair'
               ? '#0C2D57'
-              : '#5E22B8'
+              : activeService === 'warranty'
+                ? '#064E3B'
+                : '#5E22B8'
 
     let meta = document.querySelector('meta[name="theme-color"]')
     if (!meta) {
@@ -244,11 +247,11 @@ function App() {
   }
 
   const handleSelectService = (serviceId, openCatalogForOther = false, sourceRect = null) => {
-    const resolvedTarget = serviceId === 'quote' ? 'sell' : serviceId
+    const resolvedTarget = serviceId === 'quote' ? 'warranty' : serviceId
     const isMajorSwitch =
       openCatalogForOther &&
       sourceRect &&
-      (serviceId === 'sell' || serviceId === 'buy' || serviceId === 'repair') &&
+      (serviceId === 'sell' || serviceId === 'buy' || serviceId === 'repair' || serviceId === 'warranty') &&
       (serviceId !== activeService || activeTab !== 'home')
 
     if (isMajorSwitch) {
@@ -298,7 +301,7 @@ function App() {
     }
 
     setActiveService(serviceId)
-    if (openCatalogForOther && (serviceId === 'buy' || serviceId === 'repair' || serviceId === 'sell')) {
+    if (openCatalogForOther && (serviceId === 'buy' || serviceId === 'repair' || serviceId === 'sell' || serviceId === 'warranty')) {
       setActiveTab('home')
       window.scrollTo({ top: 0, behavior: 'instant' })
       pushNavState({ tab: 'home', service: serviceId, quoteId: null })
@@ -615,6 +618,26 @@ function App() {
                 selectTab('categories', 'for-you')
               }}
               onTriggerToast={triggerToast}
+            />
+            <Footer t={t} location={location} />
+          </>
+        ) : activeService === 'warranty' ? (
+          <>
+            <WarrantyPage
+              lang={lang}
+              orders={orders}
+              location={location}
+              detectedLocation={detectedLocation}
+              entered={viewEntered}
+              headingGlow={headingGlow}
+              onTriggerToast={triggerToast}
+              onAddPlanToCart={(entry) => {
+                addToCart(entry)
+                setCartStartCheckout(false)
+                setActiveTab('cart')
+                window.scrollTo({ top: 0, behavior: 'instant' })
+                pushNavState({ tab: 'cart', quoteId: null, fullQuoteId: null })
+              }}
             />
             <Footer t={t} location={location} />
           </>

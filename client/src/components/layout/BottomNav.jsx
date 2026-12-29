@@ -6,19 +6,25 @@ export function BottomNav({ activeTab, activeService = 'sell', onSelectTab, cart
       ? 'text-[#9D174D]'
       : activeService === 'repair'
         ? 'text-[#0891B2]'
-        : 'text-[#6D28D9]'
+        : activeService === 'warranty'
+          ? 'text-[#047857]'
+          : 'text-[#6D28D9]'
   const accentBar =
     activeService === 'buy'
       ? 'bg-[#9D174D]'
       : activeService === 'repair'
         ? 'bg-[#0891B2]'
-        : 'bg-[#6D28D9]'
+        : activeService === 'warranty'
+          ? 'bg-[#047857]'
+          : 'bg-[#6D28D9]'
   const accentPill =
     activeService === 'buy'
       ? 'bg-pink-100/80'
       : activeService === 'repair'
         ? 'bg-cyan-100/80'
-        : 'bg-purple-100/80'
+        : activeService === 'warranty'
+          ? 'bg-emerald-100/80'
+          : 'bg-purple-100/80'
 
   return (
     <nav
