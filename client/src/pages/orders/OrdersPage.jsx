@@ -248,13 +248,23 @@ function OrderDetailSheet({ order, lang, onClose, onUpdateOrder, onOpenHelp, onT
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={copyRef}
-            className="shrink-0 cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95"
-          >
-            Copy ID
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={copyRef}
+              className="cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95"
+            >
+              Copy ID
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenHelp?.(order)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-extrabold text-emerald-700 transition hover:bg-emerald-100 active:scale-95"
+            >
+              <span>💬</span>
+              <span>{lang === 'hi' ? 'हेल्प' : 'Help'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Sheet Body */}
