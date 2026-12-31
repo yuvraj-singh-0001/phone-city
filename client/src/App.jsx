@@ -37,8 +37,21 @@ import { detectCurrentLocation } from './data/indiaLocations'
 import { ServiceTransitionOverlay } from './components/common/ServiceTransitionOverlay'
 import { RecentlyViewedStrip } from './components/common/RecentlyViewedStrip'
 import { CustomerReviewsStrip } from './components/common/CustomerReviewsStrip'
+import { AdminApp } from './admin/AdminApp'
 
-function App() {
+function checkIsAdminRoute() {
+  if (typeof window === 'undefined') return false
+  const { pathname, hash, search } = window.location
+  return (
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    hash === '#admin' ||
+    hash.startsWith('#admin/') ||
+    new URLSearchParams(search).get('admin') === '1'
+  )
+}
+
+function StoreApp() {
   const [lang, setLang] = useState('en')
   const [location, setLocation] = useState('Delhi NCR')
   const [detectedLocation, setDetectedLocation] = useState(null)
@@ -1551,6 +1564,34 @@ function App() {
       )}
     </div>
   )
+}
+
+function App() {
+  const [isAdmin, setIsAdmin] = useState(checkIsAdminRoute)
+
+  useEffect(() => {
+    const sync = () => setIsAdmin(checkIsAdminRoute())
+    window.addEventListener('popstate', sync)
+    window.addEventListener('hashchange', sync)
+    return () => {
+      window.removeEventListener('popstate', sync)
+      window.removeEventListener('hashchange', sync)
+    }
+  }, [])
+
+  if (isAdmin) {
+    return (
+      <AdminApp
+        onExitStore={() => {
+          window.history.pushState({}, '', '/')
+          setIsAdmin(false)
+          window.scrollTo({ top: 0, behavior: 'instant' })
+        }}
+      />
+    )
+  }
+
+  return <StoreApp />
 }
 
 export default App
